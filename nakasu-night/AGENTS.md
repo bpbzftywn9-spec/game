@@ -20,6 +20,7 @@ web/
   og.jpg            SNSで共有されたときに出る画像（1200×630）。og:image・canonical は https://nakasu-night.com を指す
   _headers          Cloudflare Pages の応答ヘッダー（キャッシュなど）
   cut/              カットシーン（画像 c0〜c6, s0〜s2, y1〜y3 / 動画 v0〜v3）
+  bgm/              BGM（Suno で作った12曲。MP3 96kbps、音量をそろえ、前後の無音とフェードアウトを切った。合計約23MB。silence.mp3 は iPhone の準備用）
   tex/              街の写真の素材（外壁・店先・博多駅・櫛田神社・屋台・川沿い・デパート・木・地面・夜空。AIで生成。出どころは assets-source/README.md）
 tests/
   full_playthrough.py  全章の自動通しテスト（Playwright）
@@ -82,6 +83,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `Ads`, `ADSENSE_CLIENT`, `AD_GAP` | 広告（Google AdSense の H5 ゲーム広告）。`ADSENSE_CLIENT` が空なら広告なし。区切りの全画面広告（`Ads.soon` をミッション終了・病院から起きたあと・店を出たときに呼び、遊べる状態に戻ったら出す。3分に1回まで）と、ごほうび広告（`Ads.reward`：ポーズ画面の10,000円、病院送りの治療費0円）。広告の間は `mode='ad'` で止める。「広告なし」（`PREM.noads`）を持つ人には区切りの広告を出さない。`?adtest=1` でテスト表示（`#adfake`） |
 | `btnJ`, `btnC`, `updVertical`, `groundAt`, `crouchPose`, `aimBone`, `LOWH`, `CROUCHP` | ジャンプ（Space／「跳」ボタン。高さ1.3m以下の低い塀や台は越えられ、上に乗れる。店の中は除く）としゃがむ（C／「屈」ボタンで切り替え。ゆっくり歩き、警察に見つかる距離が約半分）。しゃがむ姿勢は、足の向きを直接合わせて（`aimBone`）足の裏が地面に着く高さまで体を下げる |
 | `addStairs`, `STAIRS`, `stairGround`, `STEP`, `ROOFOBJ`, `updVertical` | 非常階段から屋上へ（2026年11月29日）。外階段は折り返しの段と踊り場で、1段の上がり幅 `r` をビルの高さに合わせ、いちばん上の踊り場が屋上と同じ高さになる。`STAIRS` は [x,z,向き,ビルの高さ,r,段の数]。`stairGround` が段・踊り場の高さを計算し、段の上では横に落ちないように押さえる。立てる面は、いまの高さ＋`STEP`（0.6m）より低い屋上・塀・段だけ。屋上では設備（`ROOFOBJ`：室外機の箱・受水槽）にぶつかる。4.7mより高いところから落ちると最大30のダメージ（体力は1残る）。高さが1.6m以上違う相手の攻撃・車・会話は届かない。屋上にいると警察に見つかりにくい。場面が変わって6m以上瞬間移動したら、その場の地面へ下ろす |
+| `Music`, `BGM_VOL`, `BGM_ROOM` | BGM（2026年11月30日）。場面ごとに曲を選ぶ（`Music.pick`）：タイトル・エンディング＝nakasu_night、店の中＝店ごと（BGM_ROOM）、ボス戦＝boss_battle、けんか・手配中＝street_fight（終わって4秒続ける）、運転中＝night_drive、那珂川沿いの屋台通り＝yatai_river、中洲＝nakasu_night、天神・薬院＝tenjin_city、博多・呉服町＝hakata_town。エリアの境目は1.2秒待ってから2秒で入れ替え、終わりの2.5秒を次の頭と重ねてループ。`<audio>` を3つ使い回す（iPhone のため最初のタップで準備＝`unlock`）。動画・広告中は止め、会話・メニュー・スマホ・店のメニューでは半分の音量。曲が鳴らせないときは電子音（`bgmTick`）。まだない曲：title_theme・talk_warm・tension・victory・hospital・ending・wanted_chase |
 | `Ref`, `normRef` | 紹介コード。紹介リンク（`?ref=コード`）か、タイトル画面・プレミアムショップの「紹介コードを入力」で、決済サーバーの `/api/ref` に1回だけ登録（変更不可）。通信前に入れたコードは `nakasu_ref_pending` に取っておき、つながったら登録する。集計はサーバーの `/admin/referrals`（`docs/premium.md`） |
 | `FACES_M`, `FACES_F`, `FACE_PLAYER`, `faceTex`, `addHair`, `femHair`, `stripWoman`, `FOUT` | 人物の見た目のバリエーション。男性は顔12種＋主人公専用（顔のテクスチャに眉・ひげ・しわ・傷を描き、髪型・頭の形・体格を変える）。女性は顔8種（肌の色×髪型5種：元のおだんご・ボブ・ロング・ポニーテール・まとめ髪）と服装8種（`FOUT`） |
 | `manageDealers`, `aiDealer`, `dealerBounty`, `S.clock` | 売人。ゲーム内の時計（1秒＝1分、20:00〜翌6:00をくり返す）で22時〜4時に街灯の下に出る。倒すと商店会から報奨金（手配度は上がらない） |
@@ -152,6 +154,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 - 公開の準備（2026年11月29日、オーナーの指示「この状態で公開」）：`NAKASU_API_URL` に Render のサーバーを入れ、作業ブランチを既定ブランチ（`claude/gta6-yakuza-mobile-game-yoz8wt`）に反映した（オーナーの承認済み）。Render の決済サーバーが中洲ナイト・紹介コードに対応。Cloudflare Pages の本番ブランチは既定ブランチにする。手元（localhost）では本番のサーバーにつながない。
 - ジャンプ・しゃがむを追加し、呉服町・博多・天神・薬院を実際の地理に合わせて広げた（2026年11月29日、オーナーの指示）。世界の広さを 500m四方から 800m×780m に。天神は西の大名・天神北・大正通り、薬院は南の浄水通り、博多は博多駅の筑紫口と筑紫通り、呉服町は北と、東長寺の五重塔・承天寺・承天寺通り・博多千年門。物語の地点（`POS`）は動かしていない。店の中（`ROOMS`）は世界の外の x=1300 へ移した。同日公開（オーナーの承認済み）。スマホの実機での重さは未確認。経路探索（`navPath`）の格子は縦横別の大きさにした。店名はすべて架空。
 - 非常階段を上って屋上へ上がれるようにした（2026年11月29日、オーナーの指示）。上の表の `addStairs`〜`updVertical`。同日公開（オーナーの承認済み）。
+- BGMを入れた（2026年11月30日、オーナーの指示）：Googleドライブの「中洲ナイトBGM」の12曲（MP3）を、音量をそろえて `web/bgm/` に置き、場面ごとに切り替える（上の表の `Music`）。Suno の有料プランで作った曲かどうかは、公開前にオーナーに確認する。
 
 ## 7. 次にやること（オーナーの指示を待つ）
 
@@ -162,7 +165,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 - **広告（進行中、2026年11月29日）**：紹介ページ `about.html` と共有用の画像 `og.jpg` を公開した。オーナーが独自ドメイン **nakasu-night.com** を Cloudflare で買い、Pages につないだ。`index.html` の先頭のスクリプトが、旧アドレス `nakasu-night.pages.dev` で開いた人を新しいドメインへ移す（セーブ・ログイン情報・画質・紹介コードを URL の # で運ぶ。プレビュー用のアドレスは移さない）。公開の前に、オーナーが Render の `NAKASU_URL` を `https://nakasu-night.com/` にし、`CORS_ORIGINS` に `https://nakasu-night.pages.dev` を入れる。AdSense にはオーナーが日本で申し込んだ（サイト運営者 ID `ca-pub-5137024824015020`）。サイトの確認用に `index.html`・`about.html` の meta と `web/ads.txt` を入れた。2026年11月29日に公開した（旧アドレスからの移動も同時に公開）。オーナーが AdSense で確認を済ませ、審査をリクエストした（2026年11月29日、結果待ち。結果はオーナーにメールで届く）。審査が通ったら H5 ゲーム広告に申し込み、承認後に `ADSENSE_CLIENT` に ID を入れる（それまでは広告は出ず、プレミアムショップの「広告なし」も出さない）。サイト運営者 ID（ca-pub-…）をもらったら `ADSENSE_CLIENT` に入れ、`web/ads.txt` を作り、`?adtest=1` で Google のテスト広告を確かめる（`docs/cloudflare-pages.md`）。
 
 
-- **BGMの組み込み（進行中）**：1曲目がドライブの「中洲ナイトBGM」フォルダにある（2026年11月28日）。Google ドライブのコネクタで読み、96kbps の MP3 に変換して `web/bgm/` に置く。いまの電子音のBGM（`bgmTick`）は、曲の読み込み中と読み込めないときの代わりとして残す。場面に入ったときに読み込み、ループ位置を合わせて切れ目なく回し、エリアや店の切り替えは1.5秒で入れ替え、けんか・手配・ボス戦はすぐ切り替える。店の中と会話中は音量を下げ、動画の間は止める。♪ボタン（`bMute`）で消せること、スマホでは最初のタップ後に鳴ることを保つ。優先Aの9曲がそろったら一度組み込み、全章の通しテストと動画でオーナーに確認してもらう。
+- **BGM**：ドライブの「中洲ナイトBGM」の12曲を組み込んだ（2026年11月30日）。残りの曲（タイトル・会話・緊張・勝利・病院送り・エンディング・手配中）ができたら、同じフォルダに入れてもらい、`Music.pick` と `BGM_VOL` に足す。
 
 - 必要に応じて：博多エリアのサブストーリー、警察の架空名への置き換え、スマホでの動作の重さの確認。
 - App Store版：`docs/unity-appstore-plan.md` のフェーズ U0 から。

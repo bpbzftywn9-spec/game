@@ -1696,7 +1696,7 @@ $('dlgwrap').addEventListener('pointerdown',e=>{e.preventDefault();advance();});
 
 // ================= AUDIO =================
 let AC=null,master=null,muted=false,sirenO=null,sirenG=null,NBUF=null;
-function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.55;master.connect(AC.destination);
+function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.55;master.connect(AC.destination);Music.unlock();
   NBUF=AC.createBuffer(1,AC.sampleRate*.6,AC.sampleRate);const d=NBUF.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   sirenO=AC.createOscillator();sirenO.type='square';const lp=AC.createBiquadFilter();lp.frequency.value=1800;sirenG=AC.createGain();sirenG.gain.value=0;sirenO.connect(lp);lp.connect(sirenG);sirenG.connect(master);sirenO.start();}catch(e){AC=null;}}
 function tone(f,d,type,vol,slide,at){if(!AC||muted)return;const t=at||AC.currentTime;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.02);}
@@ -1705,13 +1705,49 @@ const SFX={jump:()=>{noise(.09,.18,2400,0,1);tone(330,.12,'sine',.08,520);},land
   heat:()=>{noise(.55,.9,700);tone(80,.6,'sawtooth',.3,30);},coin:()=>{tone(1200,.08,'square',.07);tone(1800,.14,'square',.07,0,AC&&AC.currentTime+.08);},hurt:()=>{noise(.15,.45,1200);tone(220,.15,'sawtooth',.14,110);},
   crash:()=>{noise(.35,.7,600);tone(70,.3,'sine',.4,30);},ui:()=>tone(660,.05,'square',.05),splash:()=>{noise(.6,.5,1400);}};
 let bgmNext=0,bgmStep=0;const BASS=[45,0,45,52,48,0,47,43,45,0,45,52,50,48,47,0];
-function bgmTick(){if(!AC||muted||mode==='title'||mode==='loading'||mode==='cut')return;const chase=S.wanted>0||!!S.boss;const spb=60/(chase?140:90)/2;
+function bgmTick(){if(!AC||muted||mode==='title'||mode==='loading'||mode==='cut'||Music.covers())return;/* 曲（Music）が鳴らせる場面では電子音は鳴らさない */const chase=S.wanted>0||!!S.boss;const spb=60/(chase?140:90)/2;
   if(bgmNext<AC.currentTime)bgmNext=AC.currentTime+.05;
   while(bgmNext<AC.currentTime+.25){const n=BASS[bgmStep%16];if(n)tone(440*Math.pow(2,(n-69)/12),spb*.9,'triangle',.11,0,bgmNext);
     if(bgmStep%4===0)tone(120,.18,'sine',chase?.35:.22,40,bgmNext);if(chase&&bgmStep%4===2)noise(.12,.25,1500,bgmNext);if(bgmStep%2===1)noise(.03,.06,7000,bgmNext,1);
     if(!chase&&bgmStep%16===0)tone(440*Math.pow(2,(pick([69,72,76,74])-69)/12),spb*6,'sine',.035,0,bgmNext);
     bgmNext+=spb;bgmStep++;}}
 $('bMute').onclick=()=>{initAudio();muted=!muted;$('bMute').textContent=muted?'×':'♪';if(sirenG)sirenG.gain.value=0;};
+
+// ================= BGM（Suno で作った曲。web/bgm/、2026年11月30日） =================
+// 場面ごとに曲を選び（Music.pick）、終わりの2.5秒を次の頭と重ねて切れ目なく回す。曲は必要になったときに <audio> で少しずつ読み込む。
+// iPhone は「ユーザーが触ったときに鳴らした <audio>」でないと後から鳴らせないので、最初のタップで3つの <audio> を鳴らして準備する（unlock）。
+// 曲がない場面と、準備できなかったときは、これまでの電子音（bgmTick）。♪ボタンで消える。動画・広告の間は止め、会話・メニュー・スマホの間は小さくする。
+const BGM_VOL={nakasu_night:.8,tenjin_city:.8,hakata_town:.8,yatai_river:.8,night_drive:.8,snack_gekko:.6,bar_yahman:.65,izakaya_hotaru:.6,club_luminas:.65,bar_gen:.6,street_fight:.85,boss_battle:.9};
+const BGM_ROOM={snack:'snack_gekko',yahman:'bar_yahman',izakaya:'izakaya_hotaru',club:'club_luminas',bar:'bar_gen'};
+const Music={pool:[],bus:null,ok:false,cur:null,want:null,since:0,fightEnd:0,
+  unlock(){if(this.pool.length||!AC)return;try{this.bus=AC.createGain();this.bus.gain.value=0;this.bus.connect(AC.destination);
+      for(let i=0;i<3;i++){const el=new Audio();el.preload='auto';el.src='bgm/silence.mp3';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(el).connect(g);g.connect(this.bus);
+        const p=el.play();if(p&&p.catch)p.catch(()=>{});this.pool.push({el,g,name:null,busy:false,ending:0,t0:0});}
+      this.ok=true;}catch(e){console.warn('bgm',e);this.ok=false;}},
+  start(name,fade){const v=this.pool.find(o=>!o.busy)||this.pool.reduce((a,b)=>a.t0<b.t0?a:b);const t=AC.currentTime;
+    v.busy=true;v.name=name;v.t0=t;v.ending=0;v.el.src='bgm/'+name+'.mp3';const p=v.el.play();if(p&&p.catch)p.catch(()=>{});
+    v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(0,t);v.g.gain.linearRampToValueAtTime(BGM_VOL[name]||.8,t+fade);return v;},
+  stop(v,fade){if(!v||!v.busy||v.ending)return;const t=AC.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.linearRampToValueAtTime(0,t+fade);v.ending=t+fade;},
+  pick(){if(muted||!this.ok)return null;if(mode==='cut'||mode==='ad'||mode==='loading')return 'off';
+    if(mode==='title'||mode==='ending')return 'nakasu_night';
+    if(S.room){for(const k in ROOMS)if(S.room===ROOMS[k])return BGM_ROOM[k]||null;return null;}
+    if(S.boss)return 'boss_battle';
+    const now=AC.currentTime;if(S.wanted>0||hostiles().some(h=>dist(h,P)<16))this.fightEnd=now+4;if(now<this.fightEnd)return 'street_fight';// けんか・手配中（終わっても4秒は続ける）
+    if(P.car)return 'night_drive';
+    if(P.x>-16&&P.x<4&&P.z>0&&P.z<72)return 'yatai_river';// 那珂川沿いの屋台通り
+    if(nakasu(P.x,P.z))return 'nakasu_night';if(P.x<-30)return 'tenjin_city';if(P.x>=84)return 'hakata_town';
+    return this.cur?this.cur.name:'nakasu_night';},
+  covers(){return this.ok&&!muted&&!!this.want&&this.want!=='off';},
+  update(dt){if(!AC||!this.ok||!P)return;const w=this.pick(),now=AC.currentTime;
+    if(w!==this.want){this.want=w;this.since=now;}// 選んだ曲が変わった時刻（実時間。描画が遅くても1.2秒で切り替わる）
+    const urgent=w==='street_fight'||w==='boss_battle'||w==='off'||!!S.room||mode==='title'||!this.cur,cn=this.cur?this.cur.name:null;
+    if(!w||w==='off'){if(this.cur){this.stop(this.cur,.6);this.cur=null;}}
+    else if(w!==cn&&(urgent||now-this.since>1.2)){if(this.cur)this.stop(this.cur,urgent?.6:2);this.cur=this.start(w,urgent?.5:2);}// エリアの境目では1.2秒待ってから
+    const c=this.cur;if(c&&isFinite(c.el.duration)&&c.el.duration>5&&c.el.currentTime>c.el.duration-2.6){this.stop(c,2.5);this.cur=this.start(c.name,2.5);}// 終わりと頭を重ねてループ
+    const duck=mode==='talk'||mode==='phone'||mode==='shop'||mode==='pause'||mode==='dead'?.5:1;this.bus.gain.setTargetAtTime(muted?0:.55*duck,now,.25);
+    for(const v of this.pool)if(v.busy&&v.ending&&now>v.ending+.05){v.el.pause();v.busy=false;v.ending=0;v.name=null;}}};
+addEventListener('pointerdown',()=>initAudio(),{capture:true,once:true});// タイトル画面の最初のタップで音の準備（タイトルでも曲が鳴る）
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(!Ads.busy)AC.resume();});
 
 // ================= MOVEMENT / COLLISION =================
 function collide(e,r){let hit=false;const list=e===P&&(P.y||0)>2&&!S.room?BLD.concat(ROOFOBJ.filter(b=>b.h-3<P.y&&Math.abs(b.x0-P.x)<12&&Math.abs(b.z0-P.z)<12)):BLD;for(const b of list){if(e.x+r<b.x0||e.x-r>b.x1||e.z+r<b.z0||e.z-r>b.z1)continue;if(e===P&&e.y+STEP>=b.h&&!S.room)continue;const cx=clamp(e.x,b.x0,b.x1),cz=clamp(e.z,b.z0,b.z1);const dx=e.x-cx,dz=e.z-cz;const d=Math.hypot(dx,dz);
@@ -2728,7 +2764,7 @@ function frame(now){requestAnimationFrame(frame);let rdt=Math.min(.05,(now-last)
   goalPil.material.opacity=.2+.1*Math.sin(now/200);
   if(P&&mode!=='title'&&mode!=='loading'){updObjective();if(mode==='play')updRoute(rdt);updHUD();drawMap();updWP();}
   if(S.goal)goalPil.position.set(S.goal.x,20,S.goal.z);
-  bgmTick();Ads.tick();updCamera(rdt);if(composer&&Q>0){finalPass.uniforms.time.value=(now/1000)%10;composer.render(rdt);}else R.render(scene,cam);
+  Music.update(rdt);bgmTick();Ads.tick();updCamera(rdt);if(composer&&Q>0){finalPass.uniforms.time.value=(now/1000)%10;composer.render(rdt);}else R.render(scene,cam);
   if(snapCb){const cb=snapCb;snapCb=null;let url='';try{const src=R.domElement,sz=Math.min(src.width,src.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(src,(src.width-sz)/2,(src.height-sz)/2,sz,sz,0,0,320,320);url=c.toDataURL('image/jpeg',.72);}catch(e){}cb(url);}}
 
 // ================= START =================
@@ -2750,7 +2786,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC}};
 }
 </script>
 </body></html>
