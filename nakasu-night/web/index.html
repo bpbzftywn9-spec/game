@@ -1153,7 +1153,9 @@ Object.assign(ROOMS,{gIzakaya:{n:'居酒屋',cx:1300,cz:340,w:16,d:12,col:0x3a26
   gSnack:{n:'スナック',cx:1300,cz:460,w:14,d:10,col:0x3a1a2a,light:0xff7ab0,style:'snack',out:OUT0},gRamen:{n:'らーめん',cx:1300,cz:520,w:12,d:10,col:0xe0d4b8,floor:0x5a4a3a,light:0xfff0d0,style:'ramen',out:OUT0},
   gCafe:{n:'喫茶',cx:1300,cz:580,w:12,d:10,col:0x4a3424,light:0xffd8a0,style:'cafe',out:OUT0},gShop:{n:'店',cx:1300,cz:640,w:14,d:12,col:0xeeeeee,floor:0xc8c8c8,light:0xffffff,style:'shop',noBar:1,out:OUT0},
   mall:{n:'ショッピングモール',cx:1300,cz:730,w:30,d:24,col:0xcdc3b4,floor:0x9a8a74,light:0xfff4e0,style:'mall',noBar:1,out:OUT0},hbar:{n:'会員制',cx:1300,cz:820,w:16,d:12,col:0x120818,light:0xb04aff,style:'hbar',out:OUT0}});
-const MALLB=[['apparel',-1,-5,'服を見る','APPAREL',0x2a3a5a],['acc',-1,5,'アクセサリー','ACCESSORY',0x5a2a4a],['food',1,5,'フードコート','FOOD COURT',0x6a4a1a],['drug',1,-5,'ドラッグストア','DRUG STORE',0x1a5a4a]];
+// モールの店。[id, 壁（-1左・1右・0奥）, 位置, 印の文字, 看板, 色]。奥の壁の4店（ラーメン・居酒屋・映画館・アイス）は2026年11月30日に追加（広告を見ると無料でもらえる）
+const MALLB=[['apparel',-1,-5,'服を見る','APPAREL',0x2a3a5a],['acc',-1,5,'アクセサリー','ACCESSORY',0x5a2a4a],['food',1,5,'フードコート','FOOD COURT',0x6a4a1a],['drug',1,-5,'ドラッグストア','DRUG STORE',0x1a5a4a],
+  ['ramen',0,-11,'ラーメン','RAMEN',0x8a2418],['izakaya',0,-6,'居酒屋','IZAKAYA',0x5a3418],['ice',0,6,'アイス','ICE CREAM',0xe890b8],['cinema',0,11,'映画館','CINEMA',0x141418]];
 /* 部屋の明かりは共通の1つ（＋ディスコの4つ）を、入った部屋へ動かす（明かりの数を増やさない） */
 const RL=new THREE.PointLight(0xffffff,0,26,1.4);RL.position.set(0,-50,0);scene.add(RL);
 const DISCO=[0,1,2,3].map(()=>{const l=new THREE.PointLight(0xffffff,0,15,1.6);l.position.set(0,-50,0);scene.add(l);return l;});
@@ -1198,7 +1200,15 @@ function buildRoom(r){const {cx,cz,w,d}=r;box(w,.2,d,r.floor||(r.col===0x4a1a34?
   else if(r.style==='mall'){// テナント・エスカレーター・ベンチ・植木
     for(let i=-6;i<=6;i++){box(.05,.02,d-.6,0x7a6a58,cx+i*2.2,.005,cz);}for(let i=-5;i<=5;i++)box(w-.6,.02,.05,0x7a6a58,cx,.006,cz+i*2.2);
     for(const [xx,zz] of [[-7,-7],[7,-7],[-7,7],[7,7]]){box(.8,4.5,.8,0xe8e0d0,cx+xx,2.25,cz+zz);BLD.push({x0:cx+xx-.4,x1:cx+xx+.4,z0:cz+zz-.4,z1:cz+zz+.4,h:5});}
-    for(const [id,side,dz,lab,en,col] of MALLB){const bx=cx+side*(w/2-1.4),bz=cz+dz;box(2.4,3.2,5,col,bx,1.6,bz);BLD.push({x0:bx-1.2,x1:bx+1.2,z0:bz-2.5,z1:bz+2.5,h:3.4});
+    for(const [id,side,dz,lab,en,col] of MALLB){if(!side){// 奥の壁の店：手前を向いた店構え
+        const bx=cx+dz,bz=cz+d/2-1.2,hh=id==='cinema'?4.2:3.2;box(4.4,hh,2.4,col,bx,hh/2,bz);BLD.push({x0:bx-2.2,x1:bx+2.2,z0:bz-1.2,z1:bz+1.2,h:hh+.2});
+        box(3.8,2.1,.06,bas(id==='cinema'?0x2a2a3a:tint('#'+col.toString(16).padStart(6,'0'),1.7)),bx,1.25,bz-1.22);
+        const sg=new THREE.Mesh(new THREE.PlaneGeometry(4,1),signTex(en,id==='cinema'?'#ffd84a':'#ffffff',false).m);sg.position.set(bx,3.75,bz-1.26);sg.rotation.y=Math.PI;scene.add(sg);
+        if(id==='cinema'){for(let k=0;k<3;k++)box(1,1.5,.04,bas(pick([0x3a6aff,0xff3d8b,0xffb238,0x3de0ff])),bx-1.2+k*1.2,1.4,bz-1.27);for(let k=0;k<12;k++)box(.12,.12,.06,bas(0xffe9a0),bx-2.1+k*.38,hh-.05,bz-1.27);}
+        else if(id==='ice')for(let k=0;k<5;k++)box(.4,.5,.4,bas(pick([0xfff0f4,0xffc8dc,0xc8f0ff,0xfff0b0,0xd8b090])),bx-1.6+k*.8,1.25,bz-1.5);
+        else for(let k=0;k<4;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),bas(0xff4a22));m.scale.y=1.3;m.position.set(bx-1.5+k,2.7,bz-1.45);scene.add(m);}
+        continue;}
+      const bx=cx+side*(w/2-1.4),bz=cz+dz;box(2.4,3.2,5,col,bx,1.6,bz);BLD.push({x0:bx-1.2,x1:bx+1.2,z0:bz-2.5,z1:bz+2.5,h:3.4});
       box(.06,2.2,4.4,bas(tint('#'+col.toString(16).padStart(6,'0'),1.9)),bx-side*1.22,1.3,bz);for(let k=0;k<3;k++)box(.3,1.1,.5,bas(pick([0xffffff,0xffd8a0,0xff9ec4,0x9fe8c8])),bx-side*1.4,.75,bz-1.4+k*1.4);
       const sg=new THREE.Mesh(new THREE.PlaneGeometry(4,1),signTex(en,'#ffffff',false).m);sg.position.set(bx-side*1.25,3.7,bz);sg.rotation.y=-side*Math.PI/2;scene.add(sg);}
     const es=box(2.2,.25,8,0xa0a4aa,cx,2,cz+d/2-6.5);es.rotation.x=.5;for(const sx of [-1,1])box(.2,1,8,0x8a9aa8,cx+sx*1.2,2.6,cz+d/2-6.5).rotation.x=.5;BLD.push({x0:cx-1.4,x1:cx+1.4,z0:cz+d/2-10.5,z1:cz+d/2-1,h:6});
@@ -2179,7 +2189,7 @@ function refreshMarkers(){if(!markers.length){makeMarker('main',POS.snack,'main'
     makeMarker('shop',{x:-3.4,z:12+2*9.2+1.6},'yatai','屋台');makeMarker('shop',{x:-3.4,z:12+4*9.2+1.6},'yatai','屋台');makeMarker('shop',POS.shopN,'conv','買う');makeMarker('shop',{x:POS.yahman.x+2.2,z:POS.yahman.z},'yahman','入る');makeMarker('shop',{x:2.4,z:-34},'izakaya','入る');makeMarker('shop',{x:-99.8,z:-52},'club','入る');
     for(const v in VENUES){const r=ROOMS[VENUES[v].room];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'cnt_'+v,'注文');c.venue=v;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'exit_'+v,'出る');x.venue=v;}makeMarker('shop',POS.shopT,'conv','買う');makeMarker('shop',{x:POS.snack.x,z:POS.snack.z+3},'snack','入る');
     for(const [k,lab] of [['gRamen','注文'],['gCafe','注文'],['gShop','買う']]){const r=ROOMS[k];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'gc_'+k,lab);c.room=k;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'gx_'+k,'出る');x.room=k;}
-    {const M=ROOMS.mall;for(const [id,side,dz,lab] of MALLB){const c=makeMarker('shop',{x:M.cx+side*(M.w/2-4.2),z:M.cz+dz},'mb_'+id,lab);c.room='mall';c.booth=id;}const x=makeMarker('exit',{x:M.cx-M.w/2+1.3,z:M.cz-M.d/2+1.2},'gx_mall','出る');x.room='mall';}
+    {const M=ROOMS.mall;for(const [id,side,dz,lab] of MALLB){const c=makeMarker('shop',side?{x:M.cx+side*(M.w/2-4.2),z:M.cz+dz}:{x:M.cx+dz,z:M.cz+M.d/2-3.6},'mb_'+id,lab);c.room='mall';c.booth=id;}const x=makeMarker('exit',{x:M.cx-M.w/2+1.3,z:M.cz-M.d/2+1.2},'gx_mall','出る');x.room='mall';}
     for(const d of MALLDOORS){const m=makeMarker('shop',{x:d.x,z:d.z},'md_'+d.nm,'入る');m.door=d;}
     makeMarker('main',POS.snack,'s2','話す');}
   for(const m of markers){let on=!mission&&!S.room;if(m.venue)on=!mission&&S.venue===m.venue;else if(m.room)on=!mission&&S.room===ROOMS[m.room];else if(m.id==='s2')on=on&&S.ch>=7&&(!S.s2||(S.s2===1&&(S.s2n||0)>=S2.goal));else if(m.id==='izakaya'||m.id==='club')on=on&&S.ch>=1;if(m.id==='main'){on=on&&S.ch<7;if(S.ch<7){m.p=MAINLOC[S.ch];m.label=S.ch===6?'向かう':'話す';}}else if(m.id==='yahman')on=on&&S.ch>=3&&S.ch!==4;else if(m.id==='snack')on=on&&S.ch>=1;else if(m.k==='sub')on=on&&S.ch>=1&&(m.id==='fight'||!S.subs[m.id]);
@@ -2206,13 +2216,27 @@ const GENMENU={ramen:{sub:'博多の豚骨。ゲーム内の飲食はフィク�
 function openGenMenu(cat,title){const M=GENMENU[cat]||GENMENU.shop;const box=shopPanel(title,M.sub);shopItems(box,M.items);}
 let premFromShop=false;
 function openPremShop(cat){mode='shop';premFromShop=true;openPrem(cat);}
-function openBooth(id){if(id==='apparel')openPremShop('outfit');else if(id==='acc')openPremShop('acc');else if(id==='food')openGenMenu('food','フードコート');else openGenMenu('drug','ドラッグストア');}
+// モールの奥の店：品書き（ゲーム内のお金）と、広告を見ると無料でもらえるもの（店ごとに3分に1回）
+const MALL_AD_CD=180;
+const MALLSHOP={ramen:{n:'らーめん 一福 モール店',sub:'博多の豚骨。ゲーム内の飲食はフィクションです。',items:GENMENU.ramen.items,ad:['📺 広告を見て、ラーメン一杯 無料','体力 全回復',()=>{P.hp=S.maxhp;}]},
+  izakaya:{n:'居酒屋 えびす丸 モール店',sub:'お酒は20歳になってから。ゲーム内の飲食はフィクションです。',items:[['生ビール',600,'体力 +20',()=>heal(20)],['焼鳥の盛り合わせ',900,'体力 +35',()=>heal(35)],['もつ鍋',1800,'体力 全回復',()=>heal(999)]],
+    ad:['📺 広告を見て、もつ鍋 無料','体力 全回復＋ヒートゲージ 満タン',()=>{P.hp=S.maxhp;P.heat=100;}]},
+  cinema:{n:'ムービーシアター',sub:'上映中の作品はすべて架空です。',items:[['映画を観る（2時間）',1800,'体力・ヒートゲージ 全回復',()=>{if(P.hp>=S.maxhp&&P.heat>=100)return false;P.hp=S.maxhp;P.heat=100;}],['ポップコーン',500,'体力 +20',()=>heal(20)]],
+    ad:['📺 予告編（広告）を見て、映画の無料券','体力・ヒートゲージ 全回復。1日1回目は最大体力 +5（上限200）',()=>{P.hp=S.maxhp;P.heat=100;if(S.cineDay!==jstDay()&&S.maxhp<200){S.cineDay=jstDay();S.maxhp=Math.min(200,S.maxhp+5);P.hp=S.maxhp;toast('最大体力 +5',2);}}]},
+  ice:{n:'アイスクリーム ゆきみ',sub:'',items:[['ソフトクリーム',350,'ヒートゲージ +20',()=>heatUp(20)],['パフェ',800,'体力 +30・ヒートゲージ +30',()=>{if(P.hp>=S.maxhp&&P.heat>=100)return false;heal(30);P.heat=Math.min(100,P.heat+30);}]],
+    ad:['📺 広告を見て、トリプルアイス 無料','ヒートゲージ 満タン＋体力 +60',()=>{P.heat=100;P.hp=Math.min(S.maxhp,P.hp+60);}]}};
+function openMallShop(id){const M=MALLSHOP[id];const box=shopPanel(M.n,M.sub);
+  if(Ads.mode!=='off'){const left=MALL_AD_CD-(Ads.now()-((Ads.shopT||{})[id]??-1e9));
+    if(left>0){const b=itemBtn(box,'📺 広告のごほうび',`次は あと${Math.ceil(left/60)}分（店ごとに3分に1回）`,'—',()=>{});b.disabled=true;b.style.opacity='.55';}
+    else{const b=itemBtn(box,M.ad[0],M.ad[1],'無料',()=>{});b.style.borderColor='#3de0ff';Ads.reward('mall_'+id,b,()=>{(Ads.shopT||(Ads.shopT={}))[id]=Ads.now();M.ad[2]();SFX.coin();toast(M.ad[0].replace(/^📺 (予告編（広告）|広告)を見て、/,'')+' を受け取った',2.6);updHUD();save();if($('shop').style.display!=='none')openMallShop(id);},'flex');}}
+  shopItems(box,M.items);}
+function openBooth(id){if(MALLSHOP[id]){openMallShop(id);return;}if(id==='apparel')openPremShop('outfit');else if(id==='acc')openPremShop('acc');else if(id==='food')openGenMenu('food','フードコート');else openGenMenu('drug','ドラッグストア');}
 // 商業施設の入口（名前はすべて一般的な呼び方。実在の施設名は使わない）
 const MALLDOORS=[{x:150.4,z:48,ry:-Math.PI/2,cat:'mall',nm:'運河沿いのショッピングモール'},{x:228.6,z:5.5,ry:-Math.PI/2,cat:'mall',nm:'博多駅の駅ビル'},{x:-122.6,z:-133,ry:Math.PI/2,cat:'mall',nm:'天神の百貨店'}];
 function nearShopDoor(){let best=null,bd=1.4;const fx=Math.sin(P.a),fz=Math.cos(P.a);for(const d of SHOPDOORS){const dx=d.x-P.x,dz=d.z-P.z;if(Math.abs(dx)>bd||Math.abs(dz)>bd)continue;const dd=Math.hypot(dx,dz);if(dd<bd&&-(fx*Math.sin(d.ry)+fz*Math.cos(d.ry))>.25){bd=dd;best=d;}}return best;}
 async function enterShopDoor(d){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const out={x:d.x,z:d.z,a:d.ry};
   if(d.cat==='izakaya'||d.cat==='bar'||d.cat==='snack'){const v='g_'+d.cat,V=VENUES[v],r=ROOMS[V.room];V.n=d.nm;r.out=out;setRoomSign(r,d.nm);await enterVenue(v);return;}
-  const key=d.cat==='mall'?'mall':d.cat==='ramen'?'gRamen':d.cat==='cafe'?'gCafe':'gShop',r=ROOMS[key];r.out=out;r.n=d.nm;setRoomSign(r,d.nm);S.shopIn=d;await enterRoom(r);card(d.nm,d.cat==='mall'?'服・アクセサリー・フードコート':'');refreshMarkers();}
+  const key=d.cat==='mall'?'mall':d.cat==='ramen'?'gRamen':d.cat==='cafe'?'gCafe':'gShop',r=ROOMS[key];r.out=out;r.n=d.nm;setRoomSign(r,d.nm);S.shopIn=d;await enterRoom(r);card(d.nm,d.cat==='mall'?'服・ラーメン・居酒屋・映画館・アイス':'');refreshMarkers();}
 $('bShopClose').onclick=()=>{$('shop').style.display='none';mode='play';};
 // ================= ONLINE（決済サーバー：仁義サンシャインと共用） =================
 // 決済サーバー（Render）のURL。末尾の / は付けない。空のままだと課金は「準備中」になる。
@@ -2428,9 +2452,9 @@ const Ads={test:(()=>{try{const q=new URLSearchParams(location.search).get('adte
     const o={type:'next',name,beforeAd:()=>this.pause(),afterAd:()=>this.resume(),adBreakDone:()=>this.resume()};
     if(this.mode==='google')adBreak(o);else if(this.mode==='fake'){this.last=t;this.fake(o,false);}},
   // ごほうび広告：広告が用意できたらボタンを出し、押されたら流す。最後まで見たら onReward
-  reward(name,btn,onReward){btn.style.display='none';if(this.mode==='off'||this.busy)return;
+  reward(name,btn,onReward,disp){btn.style.display='none';if(this.mode==='off'||this.busy)return;
     const o={type:'reward',name,beforeAd:()=>this.pause(),afterAd:()=>this.resume(),
-      beforeReward:show=>{btn.style.display='block';btn.onclick=()=>{btn.style.display='none';show();};},
+      beforeReward:show=>{btn.style.display=disp||'block';btn.onclick=()=>{btn.style.display='none';show();};},
       adViewed:()=>{try{onReward();}catch(e){console.warn(e);}},adDismissed:()=>toast('最後まで見ると、ごほうびがもらえます',2.4),
       adBreakDone:()=>{this.resume();}};
     if(this.mode==='google')adBreak(o);else this.fake(o,true);},
@@ -2780,7 +2804,7 @@ function cleanupMission(){runToken++;mission=null;waiters.length=0;for(const a o
 $('bRevive').onclick=()=>{$('dead').style.display='none';cleanupMission();S.venue=null;if(P.car)exitCar(true);S.room=null;scene.fog.near=40;scene.fog.far=200;S.wanted=0;
   for(const c of cars.slice())if(c.police)removeCar(c);if(Ads.freeHosp)Ads.freeHosp=false;else S.money=Math.floor(S.money*.9);$('bAdHosp').style.display='none';P.hp=S.maxhp;P.down=false;P.downT=0;P.x=POS.hosp.x;P.z=POS.hosp.z;P.a=Math.PI/2;camYaw=P.a;mode='play';refreshMarkers();save();
   post('博多中央病院から、ガラの悪い人が退院していった','@天神OL日記');Ads.soon('hospital');};
-function save(){const d={v:2,s2:S.s2||0,s2n:S.s2n||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
+function save(){const d={v:2,cineDay:S.cineDay||'',s2:S.s2||0,s2n:S.s2n||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
 function load(){try{return JSON.parse(localStorage.getItem('nakasu_night_v1')||'null');}catch(e){return null;}}
 
 // ================= MENUS =================
@@ -2792,7 +2816,7 @@ const openSpon=()=>{$('spon').style.display='flex';};$('bSpon').onclick=openSpon
 $('bTitle').onclick=()=>{save();location.reload();};
 $('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast('第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
 function begin(data){initAudio();Ads.start=Ads.now();document.body.classList.remove('ttl');$('title').style.display='none';mode='play';
-  if(data){S.money=data.money||0;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
+  if(data){S.money=data.money||0;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.cineDay=data.cineDay||'';S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
   P.x=POS.start.x;P.z=POS.start.z;P.a=Math.PI/2;
   if(data){try{const r=JSON.parse(sessionStorage.getItem('nakasu_ret')||'null');sessionStorage.removeItem('nakasu_ret');if(r&&walkable(r.x,r.z)){P.x=r.x;P.z=r.z;}}catch(e){}}
   camYaw=P.a;refreshMarkers();S.nextEnc=S.t+25;setTimeout(()=>Net.pullGrants(),1500);
@@ -2921,7 +2945,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
 }
 </script>
 </body></html>
