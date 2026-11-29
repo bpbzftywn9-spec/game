@@ -1970,12 +1970,13 @@ function openShop(k){const s=SHOPS[k];mode='shop';$('shoph').textContent=s.h;$('
 $('bShopClose').onclick=()=>{$('shop').style.display='none';mode='play';};
 // ================= ONLINE（決済サーバー：仁義サンシャインと共用） =================
 // 決済サーバー（Render）のURL。末尾の / は付けない。空のままだと課金は「準備中」になる。
-const NAKASU_API_URL='';
+const NAKASU_API_URL='https://jingi-sunshine.onrender.com';
 const IS_LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 // 手元（localhost）での確認用：?api=http://localhost:8787 で決済サーバーを指定できる（この端末に記憶）。
 const DEV_API=IS_LOCAL?(()=>{const q=new URLSearchParams(location.search).get('api');if(q!==null){if(q)lsSet('nakasu_dev_api',q);else{try{localStorage.removeItem('nakasu_dev_api');}catch(e){}}}return lsGet('nakasu_dev_api')||'';})():'';
-const Net={api:(DEV_API||NAKASU_API_URL).replace(/\/$/,''),ready:false,token:null,me:null,prices:{},
+// 手元（localhost）では本番のサーバーにつながない（?api= で指定したときだけつなぐ）。
+const Net={api:(DEV_API||(IS_LOCAL?'':NAKASU_API_URL)).replace(/\/$/,''),ready:false,token:null,me:null,prices:{},
   async req(m,p,body){const h={'Content-Type':'application/json'};if(this.token)h.Authorization='Bearer '+this.token;
     const r=await fetch(this.api+p,{method:m,headers:h,body:body===undefined?undefined:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
     if(!r.ok)throw Object.assign(new Error(j.error||'通信エラー（'+r.status+'）'),{status:r.status});return j;},

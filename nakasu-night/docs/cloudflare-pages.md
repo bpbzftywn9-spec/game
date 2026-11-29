@@ -1,6 +1,6 @@
 # Web版を Cloudflare Pages で公開する手順
 
-公開するのは `nakasu-night/web/` フォルダだけです（約13MB、いちばん大きいファイルでも約2MB）。
+公開するのは `nakasu-night/web/` フォルダだけです（約25MB・72ファイル、いちばん大きいファイルでも約2.2MB）。
 ビルドは不要で、静的ファイルをそのまま配信します。
 
 ## 費用
@@ -15,7 +15,7 @@
 | `web/_headers` | ゲーム本体は毎回更新を確認し、素材は1日キャッシュ。基本的なセキュリティヘッダー |
 | `wrangler.toml` | プロジェクト名 `nakasu-night`、公開フォルダ `web` |
 
-外部から読み込むのは Google Fonts（Dela Gothic One）だけです。
+外部から読み込むのは Google Fonts（Dela Gothic One、看板用の Noto Sans JP / Noto Serif JP）と、決済サーバー（Render）です。広告を有効にすると Google AdSense も読み込みます。
 
 ## 公開の手順（どちらか一方）
 
@@ -23,7 +23,7 @@
 1. Cloudflare のアカウントを作り、ダッシュボードで **Workers & Pages → 作成 → Pages → Git に接続** を選ぶ。
 2. GitHub と連携して、このリポジトリを選ぶ。
 3. ビルドの設定：
-   - 本番ブランチ：公開したいブランチ（このリポジトリの既定ブランチは `claude/gta6-yakuza-mobile-game-yoz8wt`。中洲ナイトが入っているブランチを選ぶ）
+   - 本番ブランチ：`claude/gta6-yakuza-mobile-game-yoz8wt`（このリポジトリの既定ブランチ。決済サーバーの Render もこのブランチを使う）
    - フレームワーク：なし
    - ビルドコマンド：空欄
    - ビルド出力ディレクトリ：`web`
@@ -42,11 +42,12 @@ npm run deploy           # = wrangler pages deploy（wrangler.toml の設定で 
 初回はプロジェクトの作成を聞かれるので、本番ブランチ名を答えます。
 
 ## 課金を有効にする（決済サーバーは「仁義サンシャイン」と共用）
-1. Cloudflare Pages のURLが決まったら、Render の環境変数 `NAKASU_URL` に入れる（例 `https://nakasu-night.pages.dev/`）。
-2. `web/index.html` の `const NAKASU_API_URL=''` に Render のサーバーのURLを入れてプッシュする。
-3. 詳しくはリポジトリ直下の `DEPLOY.md`「7. 仁義 中洲ナイトの販売もこのサーバーで行う」。
+1. Cloudflare Pages のURLが決まったら、Render の環境変数 `NAKASU_URL` に入れる（例 `https://nakasu-night.pages.dev/`。最後の `/` まで）。
+2. `web/index.html` の `NAKASU_API_URL` には、Render のサーバー `https://jingi-sunshine.onrender.com` を入れてある（2026年11月29日）。手元（localhost）では本番のサーバーにつながない（`?api=` で指定したときだけ）。
+3. `https://jingi-sunshine.onrender.com/api/health` で `"nakasuSalesOpen":true` になれば販売が始まる。
+4. 詳しくはリポジトリ直下の `DEPLOY.md`「7. 仁義 中洲ナイトの販売もこのサーバーで行う」。
 
-どちらかが未設定のあいだ、課金アイテムは「準備中」と表示され、買えない（ゲームはそのまま遊べる）。
+`NAKASU_URL` が未設定のあいだ、課金アイテムは「準備中」と表示され、買えない（ゲームはそのまま遊べる）。
 
 ## 広告を有効にする（Google AdSense の H5 ゲーム広告）
 広告の仕組みはゲームに入っている。`web/index.html` の `ADSENSE_CLIENT` が空のあいだは、広告は出ない。

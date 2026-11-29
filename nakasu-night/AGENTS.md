@@ -144,8 +144,11 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 - BGMをSunoで作る準備（2026年11月26日、オーナーの指示）：シーンごとの曲とSuno用プロンプトを、Claude Docs の「仁義 中洲ナイト BGM制作指示書（Suno用プロンプト）」（https://claude.ai/artifact/BkDVq13CJwZmFWyoysQ5k8 ）にまとめた。全19曲、ファイル名は一覧のとおり（`nakasu_night`、`yatai_river`、`snack_gekko`、`bar_yahman_a`/`bar_yahman_b`、`street_fight`、`boss_battle`、`wanted_chase`、`title_theme`、`ending` など）。曲はオーナーが Suno の有料プランで作り、WAV で Google ドライブの「中洲ナイトBGM」フォルダに入れる。Suno のプランの料金はオーナーの判断。
 - 紹介コードを追加（2026年11月28日、オーナーの指示）：プロモーターごとのコードで流入元を記録し、紹介経由の売上（Stripe手数料と返金を引いた額）の20%を紹介者に払う。タイトル画面とプレミアムショップに入力欄、紹介リンクで自動登録。サーバーに集計ページ `/admin/referrals`（パスワード `ADMIN_KEY`）。仕様は `docs/premium.md`、設定は `DEPLOY.md`。プライバシーポリシーに紹介コードを追記した。プロモーター本人の購入を対象にするかは未決定。
 - 広告を追加（2026年11月29日、オーナーの指示）：収益は広告で得る。区切りの全画面広告（3分に1回まで）と、見たい人だけのごほうび広告。800円の買い切り「広告なし」で区切りの広告がずっと出なくなる。紹介者の20%は課金だけで計算。AdSense の申し込み（独自ドメインが必要な見込み）はオーナーが行い、`ADSENSE_CLIENT` はまだ空。利用規約とプライバシーポリシーに追記した。
+- 公開の準備（2026年11月29日、オーナーの指示「この状態で公開」）：`NAKASU_API_URL` に Render のサーバーを入れ、作業ブランチを既定ブランチ（`claude/gta6-yakuza-mobile-game-yoz8wt`）に反映した（オーナーの承認済み）。Render の決済サーバーが中洲ナイト・紹介コードに対応。Cloudflare Pages の本番ブランチは既定ブランチにする。手元（localhost）では本番のサーバーにつながない。
 
 ## 7. 次にやること（オーナーの指示を待つ）
+
+- **公開**：オーナーが Cloudflare のアカウントを作り、Pages を GitHub につなぐ（本番ブランチ `claude/gta6-yakuza-mobile-game-yoz8wt`、ルート `nakasu-night`、出力 `web`）。URLが出たら Render の `NAKASU_URL` に入れ、`/api/health` の `nakasuSalesOpen` を確かめる（`docs/cloudflare-pages.md`）。
 
 - **広告**：オーナーが独自ドメインを用意して AdSense と H5 ゲーム広告に申し込む。サイト運営者 ID（ca-pub-…）をもらったら `ADSENSE_CLIENT` に入れ、`web/ads.txt` を作り、`?adtest=1` で Google のテスト広告を確かめる（`docs/cloudflare-pages.md`）。
 
