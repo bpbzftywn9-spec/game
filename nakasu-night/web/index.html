@@ -853,7 +853,7 @@ function addHouse(x0,x1,z0,z1,h){const b={x0,x1,z0,z1,h};BLD.push(b);const g=bld
   for(let f=0;f<6;f++){if(f===2||f===3)continue;for(let i=0;i<4;i++){const k=f*4+i;uv.setXY(k,uv.getX(k)*16/6.5,uv.getY(k)*16/h);}}
   g.translate((x0+x1)/2,0,(z0+z1)/2);addGeo('house',g);return b;}
 // ---- 建物の形：道や広い隙間に面した面だけ窓のある外壁にし、となりのビルと接する面は窓の少ない横の壁にする（日本の雑居ビルの並び方）。外階段・航空障害灯・アンテナ ----
-const PEND=[],SIDEK=['side1','side2','side3'],STAIRS=[];// STAIRS：外階段の位置（テスト用）
+const PEND=[],SIDEK=['side1','side2','side3'],STAIRS=[],ROOFOBJ=[];// ROOFOBJ：屋上の設備（室外機の箱・受水槽）。屋上を歩くときだけぶつかる・乗れる// STAIRS：外階段の位置（テスト用）
 function splitBox(g,mask){const ix=g.index.array,a=[],b=[];for(let f=0;f<6;f++){const t=mask[f]?a:b;for(let i=0;i<6;i++)t.push(ix[f*6+i]);}const ga=g.clone(),gb=g.clone();ga.setIndex(a);gb.setIndex(b);return [ga,gb];}
 // 面の外側 d m の点（面の中ほど3か所）
 function facePts(b,s,d){const r=[];for(const t of [.2,.5,.8]){if(s==='+x')r.push([b.x1+d,b.z0+(b.z1-b.z0)*t]);else if(s==='-x')r.push([b.x0-d,b.z0+(b.z1-b.z0)*t]);else if(s==='+z')r.push([b.x0+(b.x1-b.x0)*t,b.z1+d]);else r.push([b.x0+(b.x1-b.x0)*t,b.z0-d]);}return r;}
@@ -868,16 +868,17 @@ function flushBld(){const SX=['+x','-x','+z','-z'],FI={'+x':0,'-x':1,'+z':4,'-z'
     if(m.every(v=>v)){addGeo(key,g);continue;}const [ga,gb]=splitBox(g,m);addGeo(key,ga);addGeo(key==='apt'||key==='apt2'?'side2':SIDEK[Math.abs(Math.round(b.x0*7+b.z0*13))%3],gb);}
   PEND.length=0;}
 // 外階段（折り返し階段。鉄骨の柱と腰壁）。b の面 s に、となりと2.6m以上あいているところだけ
-function addStairs(b,s){const FH=3.2,nf=Math.floor(b.h/FH),Lr=2.6,len=Lr+1.8;const along=(s==='+x'||s==='-x')?[b.z0,b.z1]:[b.x0,b.x1];if(along[1]-along[0]<len+1||nf<3)return false;
+// 外階段（折り返し）。1つの段は長さ Lr、上がる高さ r。いちばん上の踊り場が屋上と同じ高さになるので、そこから屋上へ歩いて出られる（stairGround）
+function addStairs(b,s){const FH=3.2,nf=Math.max(3,Math.round(b.h/FH)),Lr=2.6,len=Lr+1.8,r=b.h/(nf*2);if(Math.floor(b.h/FH)<3)return false;const along=(s==='+x'||s==='-x')?[b.z0,b.z1]:[b.x0,b.x1];if(along[1]-along[0]<len+1||nf<3)return false;
   const uc=Math.random()<.5?along[0]+len/2+.3:along[1]-len/2-.3;const ry={'+x':Math.PI/2,'-x':-Math.PI/2,'+z':0,'-z':Math.PI}[s];const nx=Math.sin(ry),nz=Math.cos(ry);
   for(let i=0;i<3;i++){const d=[1,1.8,2.6][i],ax=(s==='+x'?b.x1+d:s==='-x'?b.x0-d:0),az=(s==='+z'?b.z1+d:s==='-z'?b.z0-d:0);const px=(s==='+x'||s==='-x')?ax:uc,pz=(s==='+x'||s==='-x')?uc:az;if(onWay(px,pz)||!freeAt(px,pz,b))return false;}
   const ox=(s==='+x'?b.x1:s==='-x'?b.x0:uc),oz=(s==='+x'||s==='-x')?uc:(s==='+z'?b.z1:b.z0);const parts=[];
   const P=(w,h,d,x,y,z,rz)=>{const g=new THREE.BoxGeometry(w,h,d);if(rz)g.rotateZ(rz);g.translate(x,y,z);parts.push(g);};
-  const ang=Math.atan2(FH/2,Lr),fl=Math.hypot(FH/2,Lr);
-  for(let j=0;j<nf*2;j++){const y0=j*FH/2,dir=j%2?-1:1,lane=j%2?1.55:.55;P(fl,.12,.95,0,y0+FH/4,lane,dir*ang);P(fl,.85,.04,0,y0+FH/4+.48,j%2?2.07:1.03,dir*ang);// 段と、段に沿った斜めの腰壁
-    const yl=(j+1)*FH/2,ex=dir>0?Lr/2+.45:-Lr/2-.45;P(.9,.14,2.1,ex,yl,1.05);P(.04,1,2.1,ex+(dir>0?.45:-.45),yl+.5,1.05);P(.9,1,.04,ex,yl+.5,2.08);}
-  for(const x of [-len/2,len/2])P(.14,nf*FH+1,.14,x,(nf*FH+1)/2,2.08);
-  for(const g of parts){g.rotateY(ry);g.translate(ox,0,oz);addGeo('stair',g);}STAIRS.push([ox,oz,ry,b.h]);return true;}
+  const ang=Math.atan2(r,Lr),fl=Math.hypot(r,Lr);
+  for(let j=0;j<nf*2;j++){const y0=j*r,dir=j%2?-1:1,lane=j%2?1.55:.55;P(fl,.12,.95,0,y0+r/2,lane,dir*ang);P(fl,.85,.04,0,y0+r/2+.48,j%2?2.07:1.03,dir*ang);// 段と、段に沿った斜めの腰壁
+    const yl=(j+1)*r,ex=dir>0?Lr/2+.45:-Lr/2-.45;P(.9,.14,2.1,ex,yl,1.05);P(.04,1,2.1,ex+(dir>0?.45:-.45),yl+.5,1.05);if(j<nf*2-1)P(.9,1,.04,ex,yl+.5,2.08);}
+  for(const x of [-len/2,len/2])P(.14,b.h+1,.14,x,(b.h+1)/2,2.08);
+  for(const g of parts){g.rotateY(ry);g.translate(ox,0,oz);addGeo('stair',g);}STAIRS.push([ox,oz,ry,b.h,r,nf*2]);return true;}
 function bldExtras(){for(const b of BLD){if(!b.kind)continue;
     // 外階段
     if('NHTEY'.includes(b.kind)&&b.h>=10&&b.h<=36&&Math.random()<.4&&b.open){const cs=['+x','-x','+z','-z'].filter(s=>!b.open[s]);const all=cs.length?cs:['+x','-x','+z','-z'].filter(s=>s!==faceToOpen(b));for(const s of all.sort(()=>Math.random()-.5))if(addStairs(b,s))break;}
@@ -1040,8 +1041,8 @@ function buildWorld(){
   // rooftop clutter
   for(const b of BLD.slice()){if(b.h<10||Math.random()<.35)continue;
     if(b.kind&&'NHEY'.includes(b.kind)&&b.h<34&&Math.random()<.45){// 受水槽（パネルの水槽を鉄の脚にのせる）
-      const tw=rand(1.8,2.6),td=rand(1.6,2.4),th=rand(1.4,2),x=rand(b.x0+tw/2+.6,b.x1-tw/2-.6),z=rand(b.z0+td/2+.6,b.z1-td/2-.6);addGeo('tank',boxGeo(tw,th,td,x,b.h+.6+th/2,z));for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1]])addGeo('upole',boxGeo(.1,.6,.1,x+dx*(tw/2-.1),b.h+.3,z+dz*(td/2-.1)));}
-    else{const n=ri(1,3);for(let i=0;i<n;i++){const w=rand(1.2,3),d=rand(1.2,3);addGeo('roof',boxGeo(w,rand(.8,2.2),d,rand(b.x0+w/2+.5,b.x1-w/2-.5)||b.x0+1,b.h+.6,rand(b.z0+d/2+.5,b.z1-d/2-.5)||b.z0+1));}}
+      const tw=rand(1.8,2.6),td=rand(1.6,2.4),th=rand(1.4,2),x=rand(b.x0+tw/2+.6,b.x1-tw/2-.6),z=rand(b.z0+td/2+.6,b.z1-td/2-.6);addGeo('tank',boxGeo(tw,th,td,x,b.h+.6+th/2,z));ROOFOBJ.push({x0:x-tw/2,x1:x+tw/2,z0:z-td/2,z1:z+td/2,h:b.h+.6+th});for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1]])addGeo('upole',boxGeo(.1,.6,.1,x+dx*(tw/2-.1),b.h+.3,z+dz*(td/2-.1)));}
+    else{const n=ri(1,3);for(let i=0;i<n;i++){const w=rand(1.2,3),d=rand(1.2,3),hh=rand(.8,2.2),x=rand(b.x0+w/2+.5,b.x1-w/2-.5)||b.x0+1,z=rand(b.z0+d/2+.5,b.z1-d/2-.5)||b.z0+1;addGeo('roof',boxGeo(w,hh,d,x,b.h+.6,z));ROOFOBJ.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h:b.h+.6+hh/2});}}
     if(b.kind&&'TNH'.includes(b.kind)&&b.h>=12&&b.h<45&&Math.random()<.18){// 屋上の広告看板（鉄骨の枠つき）
       const s=faceToOpen(b),len=(s==='+x'||s==='-x')?b.z1-b.z0:b.x1-b.x0,bw=Math.min(len*.85,10),bh=bw*.5,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;let x,z,ry;
       if(s==='+x'){x=b.x1-1;z=cz;ry=Math.PI/2;}else if(s==='-x'){x=b.x0+1;z=cz;ry=-Math.PI/2;}else if(s==='+z'){z=b.z1-1;x=cx;ry=0;}else{z=b.z0+1;x=cx;ry=Math.PI;}
@@ -1713,7 +1714,7 @@ function bgmTick(){if(!AC||muted||mode==='title'||mode==='loading'||mode==='cut'
 $('bMute').onclick=()=>{initAudio();muted=!muted;$('bMute').textContent=muted?'×':'♪';if(sirenG)sirenG.gain.value=0;};
 
 // ================= MOVEMENT / COLLISION =================
-function collide(e,r){let hit=false;for(const b of BLD){if(e.x+r<b.x0||e.x-r>b.x1||e.z+r<b.z0||e.z-r>b.z1)continue;if(e===P&&b.h<=LOWH&&e.y>=b.h-.3&&!S.room)continue;const cx=clamp(e.x,b.x0,b.x1),cz=clamp(e.z,b.z0,b.z1);const dx=e.x-cx,dz=e.z-cz;const d=Math.hypot(dx,dz);
+function collide(e,r){let hit=false;const list=e===P&&(P.y||0)>2&&!S.room?BLD.concat(ROOFOBJ.filter(b=>b.h-3<P.y&&Math.abs(b.x0-P.x)<12&&Math.abs(b.z0-P.z)<12)):BLD;for(const b of list){if(e.x+r<b.x0||e.x-r>b.x1||e.z+r<b.z0||e.z-r>b.z1)continue;if(e===P&&e.y+STEP>=b.h&&!S.room)continue;const cx=clamp(e.x,b.x0,b.x1),cz=clamp(e.z,b.z0,b.z1);const dx=e.x-cx,dz=e.z-cz;const d=Math.hypot(dx,dz);
   if(d<1e-4){const l=e.x-b.x0,rr=b.x1-e.x,t=e.z-b.z0,bt=b.z1-e.z;const m=Math.min(l,rr,t,bt);if(m===l)e.x=b.x0-r;else if(m===rr)e.x=b.x1+r;else if(m===t)e.z=b.z0-r;else e.z=b.z1+r;hit=true;}
   else if(d<r){e.x=cx+dx/d*r;e.z=cz+dz/d*r;hit=true;}}return hit;}
 const blockedAt=(x,z)=>!S.room&&(isWater(x,z)||outB(x,z));
@@ -1725,13 +1726,25 @@ function moveEnt(e,dx,dz,r){const ox=e.x,oz=e.z;let nx=ox+dx,nz=oz+dz;let hit=fa
 // ジャンプ：Space か「跳」ボタン。高さ1.3mまでの低い壁や台（BLD の h≦LOWH）は飛び越えられ、上に乗れる（店の中は除く）。
 // しゃがむ：C か「屈」ボタンで切り替え。ゆっくり歩き、警察に見つかりにくくなる（updWanted）。攻撃・回避・ジャンプ・乗車で立ち上がる。
 const LOWH=1.3,JUMPV=7.2,GRAV=24;const CROUCHP={sp:.25,th:1.35,kn:.5,spr:.14,arm:-.45,fore:-.6};// th=太ももの前への角度 kn=すねを後ろへ倒す角度（ラジアン）
-function groundAt(x,z,r,y){let g=0;if(S.room)return 0;for(const b of BLD){if(b.h>LOWH||y<b.h-.3)continue;if(x+r<b.x0||x-r>b.x1||z+r<b.z0||z-r>b.z1)continue;if(b.h>g)g=b.h;}return g;}
+// 立っている面の高さ：建物の屋上・低い塀（いまの高さ＋STEP より低い面だけ。高い壁はよじ登れない）と、外階段の段・踊り場
+const STEP=.6;
+function stairGround(x,z,y){let best=-1,lane=null;for(const s of STAIRS){const dx=x-s[0],dz=z-s[1];if(dx*dx+dz*dz>40)continue;const c=Math.cos(s[2]),sn=Math.sin(s[2]);const u=dx*c-dz*sn,w=dx*sn+dz*c;if(w<-.05||w>2.2||Math.abs(u)>2.3)continue;
+  const r=s[4],n=s[5];for(let j=0;j<n;j++){const ev=j%2===0,L=ev?.55:1.55;let h=-1,fl=false;
+    if(Math.abs(u)<=1.3&&Math.abs(w-L)<=.55){h=j*r+((ev?u+1.3:1.3-u)/2.6)*r;fl=true;}else{const ex=ev?1.75:-1.75;if(Math.abs(u-ex)<=.5&&w>=0&&w<=2.15)h=(j+1)*r;}
+    if(h>=0&&h<=y+STEP&&h>best){best=h;lane=fl?{L,c,sn,ox:s[0],oz:s[1]}:null;}}}return {h:best,lane};}
+function groundAt(x,z,r,y){if(S.room){P.lane=null;return 0;}let g=0;for(const b of BLD){if(y+STEP<b.h)continue;if(x+r<b.x0||x-r>b.x1||z+r<b.z0||z-r>b.z1)continue;if(b.h>g)g=b.h;}
+  if(y>2)for(const b of ROOFOBJ){if(y+STEP<b.h||x+r<b.x0||x-r>b.x1||z+r<b.z0||z-r>b.z1)continue;if(b.h>g)g=b.h;}
+  const st=stairGround(x,z,y);if(st.h>g){g=st.h;P.lane=st.lane;}else P.lane=null;return g;}
 function airborne(){return (P.vy||0)!==0||P.y>(P.gy||0)+.02;}
 function btnJ(){if(P.car||P.down||P.downT>0||P.dodge>0||P.act||P.hitT>0||airborne())return;setCrouch(false);P.vy=JUMPV;SFX.jump();}
 function setCrouch(on){if(!!P.crouch===on)return;P.crouch=on;$('bC').classList.toggle('on',on);}
 function btnC(){if(P.car||P.downT>0)return;if(airborne())return;setCrouch(!P.crouch);}
-function updVertical(dt){const gy=groundAt(P.x,P.z,P.r*.7,P.y);P.gy=gy;
-  if(P.y>gy+.001||P.vy>0){P.vy-=GRAV*dt;P.y+=P.vy*dt;if(P.y<=gy){P.y=gy;if(P.vy<-4)SFX.land();P.vy=0;}}else{P.y=gy;P.vy=0;}}
+function updVertical(dt){if(P._lx!==undefined&&Math.hypot(P.x-P._lx,P.z-P._lz)>6){P.y=groundAt(P.x,P.z,P.r*.7,0);P.vy=0;}// 場面が変わって瞬間移動したときは、その場の地面へ
+  const gy=groundAt(P.x,P.z,P.r*.7,P.y);P.gy=gy;if((P.vy||0)<=0&&P.y>gy&&P.y-gy<=.45)P.y=gy;// 階段を下りるときは足もとに吸いつける
+  if(P.y>gy+.001||P.vy>0){P.vy-=GRAV*dt;P.y+=P.vy*dt;if(P.y<=gy){P.y=gy;if(P.vy<-4)SFX.land();
+      if(P.vy<-15){P.hp=Math.max(1,P.hp-Math.min(30,(-P.vy-15)*2.5));P.hitT=.35;updHUD();toast('高いところから落ちた！',1.4);}P.vy=0;}}else{P.y=gy;P.vy=0;}
+  if(P.lane&&P.y-gy<.3){const l=P.lane,dx=P.x-l.ox,dz=P.z-l.oz;const u=dx*l.c-dz*l.sn;let w=dx*l.sn+dz*l.c;const wc=clamp(w,l.L-.42,l.L+.42);if(wc!==w){P.x=l.ox+u*l.c+wc*l.sn;P.z=l.oz-u*l.sn+wc*l.c;}}// 段の上では、横の手すりから落ちない
+  P._lx=P.x;P._lz=P.z;}
 
 // ================= INPUT =================
 const keys={};const stick={id:null,ox:0,oy:0,x:0,y:0};const lookP={id:null,lx:0};
@@ -1768,7 +1781,7 @@ function startAtk(k){const f=nearestFoe(4.2);if(f)P.a=Math.atan2(f.x-P.x,f.z-P.z
   else P.act={k:'k',n:0,t:0,dur:.5,hitAt:.22,hit:false};SFX.whiff();}
 function btnD(){if(P.car||P.downT>0||P.dcd>0||airborne())return;const mv=getMove();P.act=null;P.dodge=.32;P.inv=.4;P.dcd=.55;P.da=mv.m>.2?Math.atan2(mv.x,mv.z):P.a+Math.PI;}
 function doHit(act){const range=act.k==='k'?2.3:1.95,cone=act.k==='k'?1.0:.9;let dmg=(act.k==='k'?17:act.n===3?15:9)*atkNow();const kb=act.k==='k'?9:act.n===3?7:2.2;let any=false;
-  for(const e of actors.slice()){if(e===P||e.down||e.npc||e.dead)continue;const d=dist(e,P);if(d>range+e.r)continue;const ang=Math.atan2(e.x-P.x,e.z-P.z);if(Math.abs(angDiff(P.a,ang))>cone)continue;
+  for(const e of actors.slice()){if(e===P||e.down||e.npc||e.dead||Math.abs((e.y||0)-(P.y||0))>1.6)continue;const d=dist(e,P);if(d>range+e.r)continue;const ang=Math.atan2(e.x-P.x,e.z-P.z);if(Math.abs(angDiff(P.a,ang))>cone)continue;
     hurtActor(e,dmg,ang,kb,act.k==='k');any=true;}
   if(any){P.heat=Math.min(100,P.heat+(act.k==='k'?11:7)*heatNow());hitstop=.055;shake=Math.max(shake,.18);(act.k==='k'?SFX.kick:SFX.hit)();}}
 function hurtActor(e,dmg,ang,kb,isKick){
@@ -1788,7 +1801,7 @@ function knockOut(e,ang){e.down=true;e.dead=true;e.hp=0;e.deadT=0;e.kx=Math.sin(
 function panic(src){for(const a of actors)if(a.type==='ped'&&!a.hostile&&!a.npc&&dist(a,src)<16){a.flee=rand(4,7);a.fleeOff=rand(-.5,.5);}}
 function crimeSeen(n){if(S.crimeCd>0)return;for(const a of actors)if(a.type==='cop'&&!a.down&&dist(a,P)<38){addWanted(n);S.crimeCd=6;return;}if(Math.random()<.25)post(pick(['中洲で人が殴られとる…','今、天神でケンカ見た。こわ','オッサンが通行人どついとった']));}
 function addWanted(n){const was=S.wanted;S.wanted=clamp(S.wanted+n,0,5);S.lostT=0;if(S.wanted>was){toast(`手配度 ${'★'.repeat(S.wanted)}`,1.6);if(was===0)post(pick(['天神でパトカー何台も走っとる','中洲、サイレン鳴りっぱなし','警察が誰か追いよる！']),'@博多っ子速報');}}
-function hurtPlayer(dmg,src){if(P.inv>0)return;if(P.car){if(P.car.bike){exitCar(true);toast('バイクから落とされた！',1.6);}else{P.car.hp-=dmg*.6;return;}}P.hp-=dmg;P.hitT=.3;P.act=null;P.regenT=0;const a=src?Math.atan2(P.x-src.x,P.z-src.z):P.a+Math.PI;P.kx=Math.sin(a)*(dmg>=16?9:4);P.kz=Math.cos(a)*(dmg>=16?9:4);
+function hurtPlayer(dmg,src){if(P.inv>0)return;if(src&&typeof src.y==='number'&&Math.abs(src.y-(P.y||0))>1.6)return;// 高さが違う相手（屋上と地上）の攻撃は届かないif(P.car){if(P.car.bike){exitCar(true);toast('バイクから落とされた！',1.6);}else{P.car.hp-=dmg*.6;return;}}P.hp-=dmg;P.hitT=.3;P.act=null;P.regenT=0;const a=src?Math.atan2(P.x-src.x,P.z-src.z):P.a+Math.PI;P.kx=Math.sin(a)*(dmg>=16?9:4);P.kz=Math.cos(a)*(dmg>=16?9:4);
   if(dmg>=18){P.downT=.9;P.down=true;}shake=Math.max(shake,.25);SFX.hurt();burst(P.x,1.4,P.z,6,0xff4a4a,4,.5,8,.3);$('vig').style.boxShadow='inset 0 0 120px rgba(255,0,30,.65)';setTimeout(()=>$('vig').style.boxShadow='inset 0 0 120px rgba(255,0,30,0)',220);
   if(P.hp<=0){P.hp=0;die();}}
 function btnH(){if(P.car||P.heat<100||P.downT>0||S.cine)return;let t=nearestFoe(3.6,true);if(!t){toast('近くに敵がいない',1.2);return;}
@@ -1867,7 +1880,7 @@ function updCars(dt){const flash=Math.floor(S.t*6)%2;setC(polR,flash?0xff2020:0x
   for(const c of cars.slice()){if(c.dead){c.v*=.9;carPhys(c,dt);if(Math.random()<dt*6)burst(c.x,1.5,c.z,1,0x555555,1,1.4,-2,1.2,true);continue;}
     if(c.driver==='player')drivePlayer(c,dt);else if(c.driver==='npc'){if(c.police)drivePolice(c,dt);else if(c.path)driveNPC(c,dt);}else c.v*=Math.exp(-3*dt);
     carPhys(c,dt);
-    if(Math.abs(c.v)>3.5){for(const a of actors){if(a===P&&!P.car&&!a.down&&dist(a,c)<2.1){if(c.driver==='player')continue;hurtPlayer(Math.min(30,Math.abs(c.v)*1.6),c);P.downT=1;continue;}
+    if(Math.abs(c.v)>3.5){for(const a of actors){if(a===P&&!P.car&&!a.down&&(P.y||0)<1&&dist(a,c)<2.1){if(c.driver==='player')continue;hurtPlayer(Math.min(30,Math.abs(c.v)*1.6),c);P.downT=1;continue;}
       if(a===P||a.down||a.npc||a.flying)continue;if(Math.abs(a.x-c.x)>3||Math.abs(a.z-c.z)>3)continue;
       const dx=a.x-c.x,dz=a.z-c.z;const f=dx*Math.sin(c.a)+dz*Math.cos(c.a),l=Math.abs(dx*Math.cos(c.a)-dz*Math.sin(c.a));if(Math.abs(f)<(c.len||2.4)&&l<(c.wid||1.3)){
         const ang=Math.atan2(dx,dz);SFX.crash();burst(a.x,1,a.z,8,0xffffff,5,.5,8,.3);a.kx=Math.sin(ang)*Math.abs(c.v)*.9;a.kz=Math.cos(ang)*Math.abs(c.v)*.9;
@@ -2038,7 +2051,7 @@ function managePop(){if(S.room)return;
 function spawnPoliceCar(){for(let i=0;i<20;i++){const r=pick(ROADS);const horiz=r.x1-r.x0>r.z1-r.z0;const x=horiz?rand(r.x0,r.x1):(r.x0+r.x1)/2,z=horiz?(r.z0+r.z1)/2:rand(r.z0,r.z1);const d=Math.hypot(x-P.x,z-P.z);if(d<55||d>95||isWater(x,z))continue;
   spawnCar(x,z,Math.atan2(P.x-x,P.z-z),'police',{v:8});return;}}
 function updWanted(dt){S.crimeCd-=dt;if(S.wanted<=0){S.seen=false;return;}let seen=false;
-  const sr=P.crouch?.55:1;for(const a of actors)if(a.type==='cop'&&a.chase&&!a.down&&dist(a,P)<36*sr){seen=true;break;}
+  const sr=P.crouch||(P.y||0)>6?.55:1;// しゃがむ・屋上にいると見つかりにくいfor(const a of actors)if(a.type==='cop'&&a.chase&&!a.down&&dist(a,P)<36*sr){seen=true;break;}
   if(!seen)for(const c of cars)if(c.police&&c.driver==='npc'&&!c.leave&&dist(c,P)<46*sr){seen=true;break;}
   S.seen=seen;if(seen)S.lostT=0;else{S.lostT+=dt;if(S.lostT>4+S.wanted*1.4){S.wanted--;S.lostT=0;if(S.wanted===0){toast('警察を振り切った！',2.2);post('サイレン止んだね。逃げ切ったんかな','@博多っ子速報');}}}}
 
@@ -2412,7 +2425,7 @@ $('phBack').onclick=()=>{if(phView==='thread')phoneApp('contacts');else if(phVie
 let ctxAct=null;
 function updCtx(){let lbl=null,act=null;
   if(P.car){lbl='降りる';act=()=>exitCar();}
-  else if(!S.cine&&P.downT<=0){
+  else if(!S.cine&&P.downT<=0&&(P.y||0)<.8){
     for(const m of markers)if(m.on&&Math.hypot(m.p.x-P.x,m.p.z-P.z)<2.6){lbl=m.label||'話す';act=()=>useMarker(m);break;}
     if(!act&&S.venue){let best=null,bd=1.9;for(const a of actors){if(!a.guest||a.treated)continue;const d=dist(a,P);if(d<bd){bd=d;best=a;}}if(best){lbl='奢る';act=()=>openTreat(best);}}
     if(!act&&!S.room&&!hostiles().some(h=>dist(h,P)<7)){let best=null,bd=3.4;for(const c of cars){if(c.dead||c.noEnter)continue;const d=dist(c,P);if(d<bd){bd=d;best=c;}}if(best){lbl=best.driver==='npc'?(best.police?'奪う!':'奪う'):'乗る';act=()=>enterCar(best);}}}
@@ -2582,7 +2595,7 @@ function updEncounter(){
   for(const a of actors.slice())if(a.karami&&!a.hostile&&!a.npc&&dist(a,P)>95)dropKarami(a);
   // 人混みを走ってぶつかると、相手が怒ることがある
   if(!mission&&!S.room&&!P.car&&(P.mv||0)>5&&S.t>(S.bumpCd||0)){for(const a of actors){if(a.type!=='ped'||a.hostile||a.npc||a.m||a.karami||a.dead||dist(a,P)>1.1)continue;S.bumpCd=S.t+12;if(Math.random()<.35){startKarami(a,'bump','「痛っ…おい待てコラ！ ぶつかっといて謝りもせんとか！」','ぶつかった男');}break;}}
-  if(mission||S.room||P.car||S.ch<1||S.wanted>0||S.t<S.nextEnc)return;
+  if(mission||S.room||P.car||S.ch<1||S.wanted>0||S.t<S.nextEnc||(P.y||0)>1.5)return;
   if(actors.some(a=>(a.hostile&&!a.dead&&dist(a,P)<40)||(a.karami&&!a.hostile&&!a.npc))){S.nextEnc=S.t+8;return;}
   const busy=nakasu(P.x,P.z)||P.x<-30;S.nextEnc=S.t+(busy?rand(25,45):rand(35,60));
   const night=typeof isDealerTime==='function'&&isDealerTime();
@@ -2671,7 +2684,7 @@ function updCamera(dt){if(window.__cam){cam.position.copy(window.__cam.p);cam.lo
   if(keys.ArrowLeft){camYaw+=dt*2;camLookT=1.5;}if(keys.ArrowRight){camYaw-=dt*2;camLookT=1.5;}camLookT-=dt;
   const T=P.car||P;let D=S.room?3.6:P.car?(P.car.bike?5.6:9.5):4.4,h=S.room?2.2:P.car?(P.car.bike?2.5:3.6):2.15;
   if(P.car&&camLookT<=0&&Math.abs(P.car.v)>2)camYaw=lerpAng(camYaw,P.car.v>0?P.car.a:P.car.a+Math.PI,dt*2.4);
-  let yaw=camYaw,tx=T.x,tz=T.z,ty=P.car?1.3:1.5;if(!P.car&&!S.room){ty+=P.y*.6-(P.crouch?.45:0);h+=P.y*.35-(P.crouch?.35:0);}if(!P.car&&!S.room){const so=.5;tx+=-Math.cos(yaw)*so;tz+=Math.sin(yaw)*so;}
+  let yaw=camYaw,tx=T.x,tz=T.z,ty=P.car?1.3:1.5;if(!P.car&&!S.room){P.cy=(P.cy===undefined?P.y:P.cy+(P.y-P.cy)*Math.min(1,dt*7));ty+=P.cy-(P.crouch?.45:0);h+=P.cy-(P.crouch?.35:0);}if(!P.car&&!S.room){const so=.5;tx+=-Math.cos(yaw)*so;tz+=Math.sin(yaw)*so;}
   if(S.cine){const t=S.cine.tgt;tx=(P.x+t.x)/2;tz=(P.z+t.z)/2;yaw=P.a+1.2;D=4;h=2.2;ty=1.2;}
   let cx=tx-Math.sin(yaw)*D,cz=tz-Math.cos(yaw)*D;
   // clip against buildings
@@ -2737,7 +2750,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ};
 }
 </script>
 </body></html>
