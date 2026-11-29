@@ -76,6 +76,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `CHT`, `LOCN`, `updObjective`, `updWP`, `navPath`, `updRoute` | ミッション表示（左上の目的枠、画面上の黄色い◆と距離、ミニマップの道順） |
 | `SHOPS` | 屋台・コンビニ・BAR YAHMAN の商品と価格 |
 | `PREM`, `Pay`, `openPrem`, `premGrant`, `equip`, `callMyCar`, `dressPlayer` | 課金アイテム（服装・武器・車・アクセサリー・酒代）。仕様は `docs/premium.md` |
+| `Ads`, `ADSENSE_CLIENT`, `AD_GAP` | 広告（Google AdSense の H5 ゲーム広告）。`ADSENSE_CLIENT` が空なら広告なし。区切りの全画面広告（`Ads.soon` をミッション終了・病院から起きたあと・店を出たときに呼び、遊べる状態に戻ったら出す。3分に1回まで）と、ごほうび広告（`Ads.reward`：ポーズ画面の10,000円、病院送りの治療費0円）。広告の間は `mode='ad'` で止める。「広告なし」（`PREM.noads`）を持つ人には区切りの広告を出さない。`?adtest=1` でテスト表示（`#adfake`） |
 | `Ref`, `normRef` | 紹介コード。紹介リンク（`?ref=コード`）か、タイトル画面・プレミアムショップの「紹介コードを入力」で、決済サーバーの `/api/ref` に1回だけ登録（変更不可）。通信前に入れたコードは `nakasu_ref_pending` に取っておき、つながったら登録する。集計はサーバーの `/admin/referrals`（`docs/premium.md`） |
 | `FACES_M`, `FACES_F`, `FACE_PLAYER`, `faceTex`, `addHair`, `femHair`, `stripWoman`, `FOUT` | 人物の見た目のバリエーション。男性は顔12種＋主人公専用（顔のテクスチャに眉・ひげ・しわ・傷を描き、髪型・頭の形・体格を変える）。女性は顔8種（肌の色×髪型5種：元のおだんご・ボブ・ロング・ポニーテール・まとめ髪）と服装8種（`FOUT`） |
 | `manageDealers`, `aiDealer`, `dealerBounty`, `S.clock` | 売人。ゲーム内の時計（1秒＝1分、20:00〜翌6:00をくり返す）で22時〜4時に街灯の下に出る。倒すと商店会から報奨金（手配度は上がらない） |
@@ -142,8 +143,11 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 - 女性の髪型を4種類追加（ボブ・ロング・ポニーテール・まとめ髪。元のおだんご髪と合わせて5種類）。元の髪・ヘッドホン・サングラスは、モデルのつながった部品ごとに消している（`stripWoman`）。女性の服装を8種類追加（`FOUT`。上とパンツの色・柄を変える）。
 - BGMをSunoで作る準備（2026年11月26日、オーナーの指示）：シーンごとの曲とSuno用プロンプトを、Claude Docs の「仁義 中洲ナイト BGM制作指示書（Suno用プロンプト）」（https://claude.ai/artifact/BkDVq13CJwZmFWyoysQ5k8 ）にまとめた。全19曲、ファイル名は一覧のとおり（`nakasu_night`、`yatai_river`、`snack_gekko`、`bar_yahman_a`/`bar_yahman_b`、`street_fight`、`boss_battle`、`wanted_chase`、`title_theme`、`ending` など）。曲はオーナーが Suno の有料プランで作り、WAV で Google ドライブの「中洲ナイトBGM」フォルダに入れる。Suno のプランの料金はオーナーの判断。
 - 紹介コードを追加（2026年11月28日、オーナーの指示）：プロモーターごとのコードで流入元を記録し、紹介経由の売上（Stripe手数料と返金を引いた額）の20%を紹介者に払う。タイトル画面とプレミアムショップに入力欄、紹介リンクで自動登録。サーバーに集計ページ `/admin/referrals`（パスワード `ADMIN_KEY`）。仕様は `docs/premium.md`、設定は `DEPLOY.md`。プライバシーポリシーに紹介コードを追記した。プロモーター本人の購入を対象にするかは未決定。
+- 広告を追加（2026年11月29日、オーナーの指示）：収益は広告で得る。区切りの全画面広告（3分に1回まで）と、見たい人だけのごほうび広告。800円の買い切り「広告なし」で区切りの広告がずっと出なくなる。紹介者の20%は課金だけで計算。AdSense の申し込み（独自ドメインが必要な見込み）はオーナーが行い、`ADSENSE_CLIENT` はまだ空。利用規約とプライバシーポリシーに追記した。
 
 ## 7. 次にやること（オーナーの指示を待つ）
+
+- **広告**：オーナーが独自ドメインを用意して AdSense と H5 ゲーム広告に申し込む。サイト運営者 ID（ca-pub-…）をもらったら `ADSENSE_CLIENT` に入れ、`web/ads.txt` を作り、`?adtest=1` で Google のテスト広告を確かめる（`docs/cloudflare-pages.md`）。
 
 - **紹介コード**：決済サーバーへの反映は、作業ブランチをメインのブランチ（Render が読むブランチ）に合わせてから（オーナーの承認が必要）。反映後、オーナーが Stripe の Webhook に `charge.refunded` を追加し、`/admin/referrals` でプロモーターのコードを作る。
 

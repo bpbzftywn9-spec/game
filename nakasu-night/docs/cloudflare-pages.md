@@ -48,6 +48,14 @@ npm run deploy           # = wrangler pages deploy（wrangler.toml の設定で 
 
 どちらかが未設定のあいだ、課金アイテムは「準備中」と表示され、買えない（ゲームはそのまま遊べる）。
 
+## 広告を有効にする（Google AdSense の H5 ゲーム広告）
+広告の仕組みはゲームに入っている。`web/index.html` の `ADSENSE_CLIENT` が空のあいだは、広告は出ない。
+1. **独自ドメイン**を用意して、Cloudflare Pages につなぐ（AdSense は自分のドメインのサイトで申し込むため。`○○.pages.dev` のままでは申し込めない見込み）。ドメイン代は年に数千円（オーナーの判断）。
+2. オーナーが Google AdSense に申し込み、サイト（独自ドメイン）の審査を受ける。通ったら、H5 ゲーム広告（H5 Games Ads）の申し込みフォームも出す。H5 ゲーム広告は申し込み制で、承認は保証されない。
+3. AdSense の「サイト運営者 ID」（`ca-pub-` から始まる）を Claude に伝える。Claude が `ADSENSE_CLIENT` に入れ、`web/ads.txt`（`google.com, pub-…, DIRECT, f08c47fec0942fa0`）を作る。
+4. AdSense の「プライバシーとメッセージ」で、ヨーロッパ（EEA・英国・スイス）の利用者向けの同意メッセージを有効にする（無料。Google の決まり）。
+5. `?adtest=1` を付けて開くと Google のテスト広告で確認できる（`?adtest=0` で戻る）。広告の出し方は `docs/premium.md` の「広告」。
+
 ## 公開した後に確認すること
 - [ ] スマホ（iPhone・Android）の縦画面・横画面でタイトルから第一章まで遊べる
 - [ ] カットシーンの動画（序章 v0）が再生される
