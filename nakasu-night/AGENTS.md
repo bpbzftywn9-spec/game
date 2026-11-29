@@ -70,7 +70,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `streetDetail`, `fasciaTex`, `standTex`, `vendTex`, `bboardTex`, `rsignTex`, `guideTex`, `GUIDE`, `XNAME` | 街の細かいもの：エアコンの室外機、置き看板、自動販売機（白・赤・青・黒）、最高速度40と駐車禁止の標識、青い案内標識（天神・呉服町・渡辺通り）、交差点名の標識（天神・呉服町）、電柱の変圧器。店の上の看板（架空の店名16種）、屋上の広告看板（架空の広告4種）、受水槽、点字ブロック、腕つきのLED街灯は `buildWorld` の中 |
 | `ROOMS` | 店内（スナック月光、BAR 玄、BAR YAHMAN） |
 | `rigLook`, `makeRigged`, `dressCop` | 人物の見た目。警官は水色シャツ＋POLICEベスト＋制帽（`dressCop`） |
-| `managePop`, `spawnPedGroup`, `PEDN`, `TRAFN`, `linePoint`, `camFwd` | 通行人の数（軽量38／標準56／高画質72）と走る車の数（16／22／28）。通行人の8割は歩道や路地（`linePoint`）に、多くはカメラの前のほうに出す。連れ、立ち話、客引き、傘（`giveUmbrella`。けんかの相手や倒れた人は持たない） |
+| `managePop`, `spawnPedGroup`, `PEDN`, `TRAFN`, `linePoint`, `camFwd` | 通行人の数（軽量38／標準56／高画質72）と走る車の数（22／32／40。2026年11月29日に増やした）。通行人の8割は歩道や路地（`linePoint`）に、多くはカメラの前のほうに出す。連れ、立ち話、客引き、傘（`giveUmbrella`。けんかの相手や倒れた人は持たない） |
 | `CARM`, `CARSPEC`, `prepCar`, `aiCarMesh`, `PEDM`, `bakeWalk`, `startAIModels`, `crowdUseAI`, `swapAICars` | AIで作った車と人の3Dモデル（`web/models/car_*.glb`・`ped_*.glb`）。ゲームが始まってから裏で読み込み、終わったら走っている車と遠くの人混みを入れ替える（読み込めなければ箱の車・簡単な人形のまま）。車は向き・長さ・地面をそろえ（`prepCar`）、前照灯・尾灯・パトランプ・バスの行き先表示を足す。セダンと軽は色を変える。人は歩くアニメーションを16コマ（軽量は12コマ）の形に焼いて（`bakeWalk`）、まとめて描く |
 | `CROWD`, `initCrowd`, `crowdSpawn`, `updCrowd`, `walkLines` | 遠くの人混み（軽量45／標準120／高画質180人。3Dモデルが読み込めるまでは簡単な人形）。まとめて描く（InstancedMesh）ので軽い。32mより近くは本物の通行人に任せて隠す。半分は傘をさす |
 | `busMesh`, `BUSDEST`, `BUSSTOPS`, `buildBusStops`, `busStopPop`, `mergeCarParts` | 路線バス（会社名・ロゴなし。行き先はLED風）とバス停（屋根・ベンチ・広告・標識。近くに来ると待っている人が立つ）。バスは長いので、当たりは線分で取る。`mergeCarParts` は車の部品を材質ごとにまとめて描く回数を減らす |
@@ -152,6 +152,8 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 - ジャンプ・しゃがむを追加し、呉服町・博多・天神・薬院を実際の地理に合わせて広げた（2026年11月29日、オーナーの指示）。世界の広さを 500m四方から 800m×780m に。天神は西の大名・天神北・大正通り、薬院は南の浄水通り、博多は博多駅の筑紫口と筑紫通り、呉服町は北と、東長寺の五重塔・承天寺・承天寺通り・博多千年門。物語の地点（`POS`）は動かしていない。店の中（`ROOMS`）は世界の外の x=1300 へ移した。同日公開（オーナーの承認済み）。スマホの実機での重さは未確認。経路探索（`navPath`）の格子は縦横別の大きさにした。店名はすべて架空。
 
 ## 7. 次にやること（オーナーの指示を待つ）
+
+- **第二部（シーズン2）**：全7章クリア後に始まる第二部「博多千年門」の第一章〜第五章の案を、Claude Docs「仁義 中洲ナイト 第二部 ストーリー案（第一章〜第五章）」（https://claude.ai/artifact/V4DdqPM1j19y3W8cLNq1Cn ）にまとめた（2026年11月29日）。オーナーの決定待ち（題名、架空の再開発会社の社長を黒幕にすること、TAIKIさん・おにょさんの出演、架空の「千年門まつり」、寺の近くを舞台にすること、カットシーンのAI生成のクレジット）。決まったら第一章から1章ずつ作る。
 
 - **公開済み**：https://nakasu-night.pages.dev （2026年11月29日、Cloudflare Pages。本番ブランチ `claude/gta6-yakuza-mobile-game-yoz8wt`、ルート `nakasu-night`、出力 `web`）。Render の `NAKASU_URL` と `ADMIN_KEY` もオーナーが設定し、販売開始を確認した（`nakasuSalesOpen: true`、公開サイトからの通信、価格の表示）。誤って作った Worker はオーナーが削除済み。Stripe の Webhook に `charge.refunded` もオーナーが追加済み。残り：紹介コードを `/admin/referrals` で作る（オーナー）、本番での購入テスト（オーナーの判断）。
 
