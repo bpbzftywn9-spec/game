@@ -52,6 +52,24 @@ async def main():
         await pg.wait_for_timeout(250)
       print(sid, await pg.evaluate("JSON.stringify(__G.S.subs)"), await pg.evaluate("__G.S.money"))
     await pg.screenshot(path='s_sub.png')
+    # 第二部 第一章：千鶴ママの話 → 非常階段の扉（テストでは必ず開く）の奥の隠れぼったくりバーを3軒 → 千鶴ママ
+    async def run_until(cond,n=200):
+      for k in range(n):
+        await pg.evaluate(JS)
+        if await pg.evaluate(cond): return True
+        await pg.wait_for_timeout(250)
+      return False
+    await pg.evaluate("(()=>{const G=__G;const m=G.markers.find(m=>m.id==='s2');G.P.x=m.p.x;G.P.z=m.p.z;G.useMarker(m);})()")
+    await run_until("__G.S.s2===1&&__G.mode==='play'&&!__G.mission")
+    await pg.evaluate("__G.S2.p=1")
+    for i in range(3):
+      await pg.evaluate("(()=>{const G=__G;const d=G.DOORS2.filter(d=>!G.S2TRY[d.i])[i*5];G.P.x=d.x;G.P.z=d.z;G.P.y=d.y;G.P.vy=0;G.P._lx=d.x;G.P._lz=d.z;G.tryDoor(d);})()".replace('[i*5]',f'[{i*5}]'))
+      await pg.wait_for_timeout(500)
+      await run_until(f"__G.S.s2n>={i+1}&&__G.mode==='play'&&!__G.mission&&!__G.S.room")
+      print('raid',await pg.evaluate("[__G.S.s2n,__G.S.raids,Math.round(__G.P.y*10)/10]"))
+    await pg.evaluate("(()=>{const G=__G;G.P.y=0;const m=G.markers.find(m=>m.id==='s2');G.P.x=m.p.x;G.P.z=m.p.z;G.P._lx=m.p.x;G.P._lz=m.p.z;G.useMarker(m);})()")
+    await run_until("__G.S.s2===2&&__G.mode==='play'&&!__G.mission")
+    print('season2', await pg.evaluate("[__G.S.s2,__G.S.s2n,__G.S.raids]"))
     print('ERR','\n'.join(errs[:20]))
     await b.close()
 asyncio.run(main())

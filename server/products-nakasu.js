@@ -45,4 +45,8 @@ module.exports = [
   treat('t_snack', 'snack', 'スナック月光 みんなに一杯奢る', 1500, 4),
   treat('t_yahman', 'yahman', 'BAR YAHMAN みんなに一杯奢る', 2000, 7),
   treat('t_club', 'club', 'CLUB LUMINAS みんなに一杯奢る', 3000, 9),
+  // 街の居酒屋・バー・スナック（店名は入った店で変わるので、商品名は種類だけ。2026年11月30日から）
+  treat('t_g_izakaya', 'g_izakaya', '居酒屋 みんなに一杯奢る', 800, 6),
+  treat('t_g_bar', 'g_bar', 'バー みんなに一杯奢る', 2000, 5),
+  treat('t_g_snack', 'g_snack', 'スナック みんなに一杯奢る', 1500, 4),
 ];
