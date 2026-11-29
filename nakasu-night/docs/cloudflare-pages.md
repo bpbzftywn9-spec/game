@@ -51,7 +51,7 @@ npm run deploy           # = wrangler pages deploy（wrangler.toml の設定で 
 
 ## 広告を有効にする（Google AdSense の H5 ゲーム広告）
 広告の仕組みはゲームに入っている。`web/index.html` の `ADSENSE_CLIENT` が空のあいだは、広告は出ない。
-1. **独自ドメイン**を用意して、Cloudflare Pages につなぐ（AdSense は自分のドメインのサイトで申し込むため。`○○.pages.dev` のままでは申し込めない見込み）。ドメイン代は年に数千円（オーナーの判断）。
+1. **独自ドメイン**を用意して、Cloudflare Pages につなぐ（AdSense は自分のドメインのサイトで申し込むため）。→ 2026年11月29日、オーナーが **nakasu-night.com** を Cloudflare で買ってつないだ。旧アドレス `nakasu-night.pages.dev` で開くと、`index.html` の先頭のスクリプトが新しいドメインへ移す（セーブなどを引き継ぐ）。Render の `NAKASU_URL` は `https://nakasu-night.com/`、`CORS_ORIGINS` は `https://nakasu-night.pages.dev`。
 2. オーナーが Google AdSense に申し込み、サイト（独自ドメイン）の審査を受ける。通ったら、H5 ゲーム広告（H5 Games Ads）の申し込みフォームも出す。H5 ゲーム広告は申し込み制で、承認は保証されない。
 3. AdSense の「サイト運営者 ID」（`ca-pub-` から始まる）を Claude に伝える。Claude が `ADSENSE_CLIENT` に入れ、`web/ads.txt`（`google.com, pub-…, DIRECT, f08c47fec0942fa0`）を作る。
 4. AdSense の「プライバシーとメッセージ」で、ヨーロッパ（EEA・英国・スイス）の利用者向けの同意メッセージを有効にする（無料。Google の決まり）。

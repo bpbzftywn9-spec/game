@@ -17,7 +17,7 @@ web/
   models/           人物モデル（man_q.glb / woman_q.glb）とアニメーション（anims.json）、AIで作った車（car_*.glb）と歩く人（ped_*.glb）
   lib/three/        three.js r128 と使っている examples/js（CDNを使わず同梱。MITライセンス）
   about.html        ゲームの紹介ページ（遊び方・料金・運営者へのリンク。広告の審査と、SNSで共有されたときの入口）
-  og.jpg            SNSで共有されたときに出る画像（1200×630）。index.html と about.html の og:image は今のURL（pages.dev）を指すので、独自ドメインにしたら直す
+  og.jpg            SNSで共有されたときに出る画像（1200×630）。og:image・canonical は https://nakasu-night.com を指す
   _headers          Cloudflare Pages の応答ヘッダー（キャッシュなど）
   cut/              カットシーン（画像 c0〜c6, s0〜s2, y1〜y3 / 動画 v0〜v3）
   tex/              街の写真の素材（外壁・店先・博多駅・櫛田神社・屋台・川沿い・デパート・木・地面・夜空。AIで生成。出どころは assets-source/README.md）
@@ -152,7 +152,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 
 - **公開済み**：https://nakasu-night.pages.dev （2026年11月29日、Cloudflare Pages。本番ブランチ `claude/gta6-yakuza-mobile-game-yoz8wt`、ルート `nakasu-night`、出力 `web`）。Render の `NAKASU_URL` と `ADMIN_KEY` もオーナーが設定し、販売開始を確認した（`nakasuSalesOpen: true`、公開サイトからの通信、価格の表示）。誤って作った Worker はオーナーが削除済み。Stripe の Webhook に `charge.refunded` もオーナーが追加済み。残り：紹介コードを `/admin/referrals` で作る（オーナー）、本番での購入テスト（オーナーの判断）。
 
-- **広告（進行中、2026年11月29日）**：紹介ページ `about.html` と共有用の画像 `og.jpg` を作った。オーナーが独自ドメインを買って Pages につなぎ、AdSense と H5 ゲーム広告に申し込む。ドメインが決まったら、Render の `NAKASU_URL` を新しいドメインにし、`CORS_ORIGINS` に `https://nakasu-night.pages.dev` を残し、pages.dev から新しいドメインへ移す（セーブの引き継ぎつき）。サイト運営者 ID（ca-pub-…）をもらったら `ADSENSE_CLIENT` に入れ、`web/ads.txt` を作り、`?adtest=1` で Google のテスト広告を確かめる（`docs/cloudflare-pages.md`）。
+- **広告（進行中、2026年11月29日）**：紹介ページ `about.html` と共有用の画像 `og.jpg` を公開した。オーナーが独自ドメイン **nakasu-night.com** を Cloudflare で買い、Pages につないだ。`index.html` の先頭のスクリプトが、旧アドレス `nakasu-night.pages.dev` で開いた人を新しいドメインへ移す（セーブ・ログイン情報・画質・紹介コードを URL の # で運ぶ。プレビュー用のアドレスは移さない）。公開の前に、オーナーが Render の `NAKASU_URL` を `https://nakasu-night.com/` にし、`CORS_ORIGINS` に `https://nakasu-night.pages.dev` を入れる。そのあとオーナーが AdSense と H5 ゲーム広告に申し込む。サイト運営者 ID（ca-pub-…）をもらったら `ADSENSE_CLIENT` に入れ、`web/ads.txt` を作り、`?adtest=1` で Google のテスト広告を確かめる（`docs/cloudflare-pages.md`）。
 
 
 - **BGMの組み込み（進行中）**：1曲目がドライブの「中洲ナイトBGM」フォルダにある（2026年11月28日）。Google ドライブのコネクタで読み、96kbps の MP3 に変換して `web/bgm/` に置く。いまの電子音のBGM（`bgmTick`）は、曲の読み込み中と読み込めないときの代わりとして残す。場面に入ったときに読み込み、ループ位置を合わせて切れ目なく回し、エリアや店の切り替えは1.5秒で入れ替え、けんか・手配・ボス戦はすぐ切り替える。店の中と会話中は音量を下げ、動画の間は止める。♪ボタン（`bMute`）で消せること、スマホでは最初のタップ後に鳴ることを保つ。優先Aの9曲がそろったら一度組み込み、全章の通しテストと動画でオーナーに確認してもらう。

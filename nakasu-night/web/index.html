@@ -1,5 +1,17 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
+<script>
+// 旧アドレス（nakasu-night.pages.dev）で開いたら、新しいドメインへ移す。セーブ・ログイン情報・画質・紹介コードも一緒に運ぶ
+// （URL の # 以降はサーバーに送られない）。プレビュー用のアドレス（○○.nakasu-night.pages.dev）は移さない。
+(function(){var NEW='nakasu-night.com',K=['nakasu_night_v1','nakasu_token','nakasu_q','nakasu_ref_pending'];
+ try{if(location.hostname==='nakasu-night.pages.dev'){var m={},n=0;K.forEach(function(k){var v=localStorage.getItem(k);if(v){m[k]=v;n++;}});
+   location.replace('https://'+NEW+location.pathname+location.search+(n?'#migrate='+encodeURIComponent(JSON.stringify(m)):''));return;}
+  if(location.hash.indexOf('#migrate=')===0){var d=JSON.parse(decodeURIComponent(location.hash.slice(9))),cur=null;
+   try{cur=JSON.parse(localStorage.getItem(K[0])||'null');}catch(e){}
+   var inc=d[K[0]]?JSON.parse(d[K[0]]):null;if(inc&&(!cur||(inc.savedAt||0)>(cur.savedAt||0)))localStorage.setItem(K[0],d[K[0]]);
+   for(var i=1;i<K.length;i++)if(d[K[i]]&&!localStorage.getItem(K[i]))localStorage.setItem(K[i],d[K[i]]);
+   history.replaceState(null,'',location.pathname+location.search);}}catch(e){}})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>仁義 中洲ナイト</title>
 <meta name="description" content="福岡・中洲と天神を舞台にした、ブラウザで遊べる無料の3Dアクションゲーム。インストール不要、スマホ対応。">
@@ -7,7 +19,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="仁義 中洲ナイト">
 <meta property="og:description" content="五年ぶりに博多へ帰ってきた男が、素手で夜の街を守る。ブラウザですぐ遊べる3Dアクション（スマホ対応・無料）。">
-<meta property="og:image" content="https://nakasu-night.pages.dev/og.jpg">
+<meta property="og:image" content="https://nakasu-night.com/og.jpg">
+<meta property="og:url" content="https://nakasu-night.com/">
+<link rel="canonical" href="https://nakasu-night.com/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@700;900&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
