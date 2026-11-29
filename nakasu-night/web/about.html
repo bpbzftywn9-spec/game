@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>仁義 中洲ナイト｜福岡・中洲が舞台の無料3Dアクションゲーム</title>
+<meta name="description" content="福岡・中洲と天神を舞台にした、ブラウザで遊べる無料の3Dアクションゲーム。インストール不要で、スマホでもパソコンでもすぐ遊べます。ゲームの紹介、遊び方、料金、運営者情報。">
+<meta name="theme-color" content="#07081a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="仁義 中洲ナイト｜福岡・中洲が舞台の無料3Dアクションゲーム">
+<meta property="og:description" content="五年ぶりに博多へ帰ってきた男が、素手で夜の街を守る。ブラウザですぐ遊べる3Dアクション（スマホ対応・無料）。">
+<meta property="og:image" content="https://nakasu-night.pages.dev/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+/* ゲームの紹介ページ（広告の審査と、SNSで共有されたときの入口）。ネオンの色はタイトル画面と同じ。本文は読みやすい1段組み。 */
+:root{--bg:#07081a;--panel:#11132b;--ink:#f3eefc;--muted:#b9b3cc;--line:#2a2d4d;--pink:#ff3d8b;--cyan:#3de0ff;--gold:#ffb238}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;line-height:1.85}
+a{color:var(--cyan)}
+a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:820px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:relative;overflow:hidden;background:#000}
+header img{display:block;width:100%;height:min(62vh,520px);object-fit:cover;opacity:.55}
+header .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;background:linear-gradient(180deg,rgba(7,8,26,.1),rgba(7,8,26,.85))}
+h1{margin:0;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(40px,11vw,80px);line-height:1.05;color:#fff;text-shadow:0 0 18px var(--pink),0 0 40px var(--pink),4px 4px 0 #5a0028}
+h1 em{font-style:normal;color:#ffe3a0;text-shadow:0 0 18px var(--gold),0 0 36px #ff7a00,4px 4px 0 #5a2a00}
+.en{margin:10px 0 14px;letter-spacing:.4em;color:var(--cyan);font-weight:800;font-size:13px;text-shadow:0 0 8px var(--cyan)}
+.lead{max-width:34em;margin:0 0 20px;font-size:15px;text-shadow:0 1px 3px #000}
+.play{display:inline-block;padding:13px 36px;border-radius:30px;background:linear-gradient(90deg,var(--pink),#ff8a3c);color:#fff;font-weight:900;font-size:17px;letter-spacing:.12em;text-decoration:none;box-shadow:0 0 18px rgba(255,61,139,.55)}
+main .wrap{padding-block:36px 56px;display:grid;gap:40px}
+h2{margin:0 0 12px;font-size:19px;padding-bottom:6px;border-bottom:2px solid var(--pink)}
+h3{margin:18px 0 4px;font-size:15px;color:var(--gold)}
+p,li,td,th{font-size:15px}
+ul{padding-left:1.3em;margin:8px 0}
+figure{margin:14px 0 0}
+figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.two{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:640px){.two{grid-template-columns:1fr 1fr}}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:700;width:34%}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+dt{font-weight:800;margin-top:12px}dd{margin:2px 0 0}
+.note{color:var(--muted);font-size:13px}
+footer{border-top:1px solid var(--line);padding-block:20px 36px;text-align:center}
+footer p{font-size:12px;color:var(--muted);margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+  <img src="cut/c0.jpg" alt="雨の天神の夜を歩く主人公・黒田鉄二" width="1600" height="905">
+  <div class="over">
+    <h1>仁義<br><em>中洲</em>ナイト</h1>
+    <div class="en">JINGI NAKASU NIGHT</div>
+    <p class="lead">福岡・中洲と天神を舞台にした、ブラウザで遊べる3Dアクションゲーム。インストール不要・無料で、スマホでもパソコンでもすぐ遊べます。</p>
+    <a class="play" href="./">無料で遊ぶ</a>
+  </div>
+</header>
+
+<main><div class="wrap">
+
+<section>
+  <h2>どんなゲーム？</h2>
+  <p>五年ぶりに博多へ帰ってきた男、黒田鉄二。天神のビル風、那珂川に揺れる中洲のネオン。だが夜の街は、ギャング〈福博連合〉と、SNSで集められた匿名・流動型犯罪グループ〈トクリュウ〉に脅かされていた。</p>
+  <p>鉄二は、屋台の大将やスナックのママ、街の仲間たちと力を合わせ、素手のけんかで街を守っていきます。表では裁けない悪を、裏で成敗し、街をきれいにする――。人情と笑いのある、夜の街の物語です。</p>
+  <div class="two">
+    <figure><img src="cut/s2.jpg" alt="ネオンの下、人だかりの中で素手で戦う場面" width="1600" height="905" loading="lazy"><figcaption>街で絡まれたら、素手で対決</figcaption></figure>
+    <figure><img src="cut/c6.jpg" alt="中洲の屋台でラーメンを食べる鉄二とスナックのママ" width="1600" height="905" loading="lazy"><figcaption>那珂川沿いの屋台で、ひと息</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>遊べること</h2>
+  <ul>
+    <li>全7章のストーリーと、3本のサブストーリー</li>
+    <li>天神・中洲・博多・呉服町・薬院の街を歩き、車やバイクで走れる</li>
+    <li>屋台・居酒屋・スナック・バー・クラブに入れる。客に奢ると、ゲームの中のSNS「ヨルスナ」のフォロワーが増えて特典がもらえる</li>
+    <li>ゲージがたまると、場所によって技が変わる「ヒートアクション」</li>
+    <li>ゲームの中のスマホで、仲間からの連絡を読んだり、写真を撮って投稿したりできる</li>
+  </ul>
+  <p class="note">登場する団体・事件はフィクションです。血や死の表現はなく、けんかはすべて素手です。</p>
+</section>
+
+<section>
+  <h2>遊び方</h2>
+  <h3>スマホ</h3>
+  <p>画面の左半分をドラッグして移動、右半分をドラッグして視点を回します。右下のボタンで殴る・蹴る・よける・技（ヒートアクション）。</p>
+  <h3>パソコン</h3>
+  <table>
+    <tr><th>移動</th><td>W・A・S・D</td></tr>
+    <tr><th>視点</th><td>マウスのドラッグ、または ← →</td></tr>
+    <tr><th>殴る・蹴る・よける</th><td>J・K・L</td></tr>
+    <tr><th>技（ヒートアクション）</th><td>H</td></tr>
+    <tr><th>乗る・話す</th><td>E</td></tr>
+    <tr><th>メニュー</th><td>Esc</td></tr>
+  </table>
+  <h3>動作環境</h3>
+  <p>新しめの Chrome・Safari・Edge で遊べます。スマホで重いときは、メニューの「画質」で「軽量」にしてください。</p>
+</section>
+
+<section>
+  <h2>料金について</h2>
+  <div class="box">
+    <ul>
+      <li><b>無料で最後まで遊べます。</b></li>
+      <li>服装・武器・車・バイク・アクセサリー（買い切り）と、店での飲食（1回ごと）を購入できます。価格はすべて税込です。</li>
+      <li>お酒のアイテムは20歳以上の方のみ購入できます。ゲームの中の飲食はフィクションで、実際の飲食物の提供はありません。</li>
+      <li>ゲームの区切りに広告を表示する場合があります。「広告なし」（800円・買い切り）を購入すると、区切りの広告は表示されなくなります。</li>
+      <li>未成年の方は、保護者の同意を得てから購入してください。1か月の購入金額には上限（100,000円）があります。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>よくある質問</h2>
+  <dl>
+    <dt>セーブはどうなりますか？</dt>
+    <dd>進み具合は自動で保存されます。購入したアイテムは、サーバーにも記録されます。</dd>
+    <dt>機種を変えたら？</dt>
+    <dd>タイトル画面か、メニューのプレミアムショップにある「機種変更（引き継ぎ）」で表示されるコードを、新しい端末で入力してください。</dd>
+    <dt>紹介コードとは？</dt>
+    <dd>このゲームを紹介してくれた人から聞いたコードです。タイトル画面で入力できます（入力しなくても遊べます）。</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>運営者・お問い合わせ</h2>
+  <ul>
+    <li><a href="https://jingi-sunshine.onrender.com/about">運営者情報・販売しているアイテムの一覧</a></li>
+    <li><a href="https://jingi-sunshine.onrender.com/legal/tokushoho.html">特定商取引法に基づく表記</a></li>
+    <li><a href="https://jingi-sunshine.onrender.com/legal/terms.html">利用規約</a></li>
+    <li><a href="https://jingi-sunshine.onrender.com/legal/privacy.html">プライバシーポリシー</a>（広告と外部送信についても書いています）</li>
+  </ul>
+</section>
+
+<p style="text-align:center;margin:0"><a class="play" href="./">無料で遊ぶ</a></p>
+
+</div></main>
+<footer><div class="wrap">
+  <p>仁義 中洲ナイト</p>
+  <p>この作品はフィクションです。登場する団体・事件は架空のものです。</p>
+</div></footer>
+</body>
+</html>

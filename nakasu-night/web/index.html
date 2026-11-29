@@ -2,7 +2,13 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>仁義 中洲ナイト</title>
+<meta name="description" content="福岡・中洲と天神を舞台にした、ブラウザで遊べる無料の3Dアクションゲーム。インストール不要、スマホ対応。">
 <meta name="theme-color" content="#07081a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="仁義 中洲ナイト">
+<meta property="og:description" content="五年ぶりに博多へ帰ってきた男が、素手で夜の街を守る。ブラウザですぐ遊べる3Dアクション（スマホ対応・無料）。">
+<meta property="og:image" content="https://nakasu-night.pages.dev/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@700;900&family=Noto+Serif+JP:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -197,6 +203,7 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
   <div id="refok" style="display:none;font-size:12px;opacity:.85;margin:4px 0;text-shadow:0 1px 2px #000"></div>
   <div id="loading">街を組み立て中…</div>
   <div class="hint">スマホ：左半分ドラッグで移動／右半分ドラッグで視点／右下ボタンで攻撃<br>PC：WASD移動・マウスドラッグか←→で視点・J殴る・K蹴る・L回避・H極・E乗る/話す・Space急ブレーキ</div>
+  <a href="about.html" style="display:inline-block;margin-top:10px;font-size:13px;color:#bff4ff;text-shadow:0 1px 2px #000">このゲームについて・遊び方・料金</a>
 </div>
 <div class="ov" id="dead"><h2 class="dg">仁義、ここに尽きる…</h2><p id="deadtx">病院送り。治療費で所持金の1割を失い、進行中のミッションは中断される。</p><button class="mbtn" id="bAdHosp" style="display:none;border-color:#3de0ff;color:#bff4ff">📺 広告を見て、治療費を0円にする</button><button class="mbtn pri" id="bRevive">病院で目を覚ます</button></div>
 <div class="ov" id="shop"><div class="panel"><h3 class="dg" id="shoph">屋台</h3><div class="sub" id="shopsub"></div><div id="shopitems"></div><button class="mbtn" id="bShopClose">店を出る</button></div></div>

@@ -16,6 +16,8 @@ web/
   index.html        ゲーム本体（HTML・CSS・JSが1ファイルに入っている。約2,300行）
   models/           人物モデル（man_q.glb / woman_q.glb）とアニメーション（anims.json）、AIで作った車（car_*.glb）と歩く人（ped_*.glb）
   lib/three/        three.js r128 と使っている examples/js（CDNを使わず同梱。MITライセンス）
+  about.html        ゲームの紹介ページ（遊び方・料金・運営者へのリンク。広告の審査と、SNSで共有されたときの入口）
+  og.jpg            SNSで共有されたときに出る画像（1200×630）。index.html と about.html の og:image は今のURL（pages.dev）を指すので、独自ドメインにしたら直す
   _headers          Cloudflare Pages の応答ヘッダー（キャッシュなど）
   cut/              カットシーン（画像 c0〜c6, s0〜s2, y1〜y3 / 動画 v0〜v3）
   tex/              街の写真の素材（外壁・店先・博多駅・櫛田神社・屋台・川沿い・デパート・木・地面・夜空。AIで生成。出どころは assets-source/README.md）
@@ -150,12 +152,10 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 
 - **公開済み**：https://nakasu-night.pages.dev （2026年11月29日、Cloudflare Pages。本番ブランチ `claude/gta6-yakuza-mobile-game-yoz8wt`、ルート `nakasu-night`、出力 `web`）。Render の `NAKASU_URL` と `ADMIN_KEY` もオーナーが設定し、販売開始を確認した（`nakasuSalesOpen: true`、公開サイトからの通信、価格の表示）。誤って作った Worker はオーナーが削除済み。Stripe の Webhook に `charge.refunded` もオーナーが追加済み。残り：紹介コードを `/admin/referrals` で作る（オーナー）、本番での購入テスト（オーナーの判断）。
 
-- **広告**：オーナーが独自ドメインを用意して AdSense と H5 ゲーム広告に申し込む。サイト運営者 ID（ca-pub-…）をもらったら `ADSENSE_CLIENT` に入れ、`web/ads.txt` を作り、`?adtest=1` で Google のテスト広告を確かめる（`docs/cloudflare-pages.md`）。
+- **広告（進行中、2026年11月29日）**：紹介ページ `about.html` と共有用の画像 `og.jpg` を作った。オーナーが独自ドメインを買って Pages につなぎ、AdSense と H5 ゲーム広告に申し込む。ドメインが決まったら、Render の `NAKASU_URL` を新しいドメインにし、`CORS_ORIGINS` に `https://nakasu-night.pages.dev` を残し、pages.dev から新しいドメインへ移す（セーブの引き継ぎつき）。サイト運営者 ID（ca-pub-…）をもらったら `ADSENSE_CLIENT` に入れ、`web/ads.txt` を作り、`?adtest=1` で Google のテスト広告を確かめる（`docs/cloudflare-pages.md`）。
 
-- **紹介コード**：決済サーバーへの反映は、作業ブランチをメインのブランチ（Render が読むブランチ）に合わせてから（オーナーの承認が必要）。反映後、オーナーが Stripe の Webhook に `charge.refunded` を追加し、`/admin/referrals` でプロモーターのコードを作る。
 
 - **BGMの組み込み（進行中）**：1曲目がドライブの「中洲ナイトBGM」フォルダにある（2026年11月28日）。Google ドライブのコネクタで読み、96kbps の MP3 に変換して `web/bgm/` に置く。いまの電子音のBGM（`bgmTick`）は、曲の読み込み中と読み込めないときの代わりとして残す。場面に入ったときに読み込み、ループ位置を合わせて切れ目なく回し、エリアや店の切り替えは1.5秒で入れ替え、けんか・手配・ボス戦はすぐ切り替える。店の中と会話中は音量を下げ、動画の間は止める。♪ボタン（`bMute`）で消せること、スマホでは最初のタップ後に鳴ることを保つ。優先Aの9曲がそろったら一度組み込み、全章の通しテストと動画でオーナーに確認してもらう。
 
-- Web版は Cloudflare Pages で公開する方針。準備は済み、公開前の確認（素材の商用利用、人物モデルの利用条件、店舗情報、「県警」の扱い）もオーナーが済ませた（`docs/cloudflare-pages.md`）。アカウント作成と公開の操作はオーナーが行う。
 - 必要に応じて：博多エリアのサブストーリー、警察の架空名への置き換え、スマホでの動作の重さの確認。
 - App Store版：`docs/unity-appstore-plan.md` のフェーズ U0 から。
