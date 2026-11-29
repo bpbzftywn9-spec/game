@@ -185,10 +185,31 @@ test('仁義 中洲ナイト: own products, own limit, CORS, redirect back to it
   assert.equal(t.status, 200);
 });
 
+test('中洲ナイト「みんなに奢る」: price from the number of guests, capped, and the grant carries the count', async () => {
+  const tok = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  const c = await call('POST', '/api/checkout', { product: 't_izakaya', qty: 5, consent: true }, tok);
+  assert.equal(c.status, 200);
+  const order = new URL(c.body.url).searchParams.get('order');
+  const page = await (await fetch(base + '/mock-checkout?order=' + order)).text();
+  assert.match(page, /¥3,600/, '800 × 5 people × 0.9');
+  await call('POST', '/api/mock/pay', { order });
+  const g = (await call('GET', '/api/grants', undefined, tok)).body.grants;
+  assert.deepEqual(g[0].items, { treat: 'izakaya', n: 5 });
+  assert.equal((await call('GET', '/api/me', undefined, tok)).body.spentThisMonth, 3600);
+  // 99 people is cut to the club's 9 (3000 × 9 × 0.9 = 24,300), which is over this test's monthly limit
+  assert.equal((await call('POST', '/api/checkout', { product: 't_club', qty: 99, consent: true }, tok)).status, 403);
+  const tok2 = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  const c2 = await call('POST', '/api/checkout', { product: 't_snack', qty: 'x', consent: true }, tok2);
+  const page2 = await (await fetch(base + '/mock-checkout?order=' + new URL(c2.body.url).searchParams.get('order'))).text();
+  assert.match(page2, /¥1,400/, 'a bad count is 1 person: 1500 × 0.9 rounded to ¥100');
+});
+
 test('about page lists 中洲ナイト products too', async () => {
   const html = await (await fetch(base + '/about')).text();
   assert.match(html, /シャンパンタワー/);
   assert.match(html, /¥12,200/);
+  assert.match(html, /みんなに一杯奢る/);
+  assert.match(html, /1人あたり¥800×人数×0\.9/);
   assert.match(html, /https:\/\/nakasu\.example\//);
 });
 

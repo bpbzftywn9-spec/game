@@ -3,6 +3,11 @@
 // id は nakasu-night/web/index.html の PREM と同じ。items.own＝買い切り（服装・武器・車・アクセサリー）、items.drink＝1杯ごとの酒代。
 const own = (id, name, desc, price) => ({ id, name, desc, price, items: { own: id } });
 const drink = (id, name, desc, price) => ({ id, name, desc, price, items: { drink: id } });
+// みんなに奢る（店の客の人数で金額が変わる）。ゲーム内のお金で奢れるのは1日3回までで、4回目からはこの課金になる（2026年11月30日から）。
+// 金額＝1人あたりの値段×人数×0.9（100円単位に丸める）。ゲームの index.html の VENUES.per と treatCost と同じ計算にすること。
+// price は1人あたりの値段（一覧の表示用）。実際の請求額は server.js の orderPrice が人数から計算する。
+const treat = (id, venue, name, per, maxQty) => ({ id, name, desc: 'ゲーム内の飲食（店の客みんなに1杯ずつ・1回分）', price: per, perPerson: per, maxQty,
+  priceText: `1人あたり¥${per.toLocaleString()}×人数×0.9`, items: { treat: venue } });
 module.exports = [
   own('o_white', '白スーツ「中洲の帝王」', '服装（買い切り）', 2500),
   own('o_wine', 'ワインレッドのスーツ', '服装（買い切り）', 2500),
@@ -36,4 +41,8 @@ module.exports = [
   drink('d_mizu', 'スナック月光 水割り', 'ゲーム内の飲食（1回分）', 1200),
   drink('d_shochu', 'スナック月光 焼酎ボトル', 'ゲーム内の飲食（1回分）', 2500),
   drink('d_mama', 'スナック月光 ママにも一杯', 'ゲーム内の飲食（1回分）', 2500),
+  treat('t_izakaya', 'izakaya', '居酒屋ほたる みんなに一杯奢る', 800, 7),
+  treat('t_snack', 'snack', 'スナック月光 みんなに一杯奢る', 1500, 4),
+  treat('t_yahman', 'yahman', 'BAR YAHMAN みんなに一杯奢る', 2000, 7),
+  treat('t_club', 'club', 'CLUB LUMINAS みんなに一杯奢る', 3000, 9),
 ];

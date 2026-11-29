@@ -131,6 +131,7 @@ addColumn('orders', 'payment_intent', 'TEXT');
 addColumn('orders', 'fee', 'INTEGER');
 addColumn('orders', 'net', 'INTEGER');
 addColumn('orders', 'refunded', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('orders', 'qty', 'INTEGER NOT NULL DEFAULT 1'); // 「みんなに奢る」の人数（ほかの商品は1）
 db.exec(`CREATE INDEX IF NOT EXISTS orders_ref ON orders(ref, status, paid_at);
 CREATE INDEX IF NOT EXISTS orders_pi ON orders(payment_intent);
 CREATE INDEX IF NOT EXISTS users_ref ON users(ref, ref_at);`);
@@ -141,7 +142,7 @@ const q = {
   rotate: db.prepare('UPDATE users SET token_hash=?, transfer_code=? WHERE id=?'),
   getSave: db.prepare('SELECT data, updated_at FROM saves WHERE user_id=?'),
   putSave: db.prepare('INSERT INTO saves(user_id,data,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at'),
-  insOrder: db.prepare('INSERT INTO orders(id,user_id,product,amount,status,created_at,ref) VALUES(?,?,?,?,?,?,?)'),
+  insOrder: db.prepare('INSERT INTO orders(id,user_id,product,amount,status,created_at,ref,qty) VALUES(?,?,?,?,?,?,?,?)'),
   setSession: db.prepare('UPDATE orders SET stripe_session=? WHERE id=?'),
   order: db.prepare('SELECT * FROM orders WHERE id=?'),
   orderBySession: db.prepare('SELECT * FROM orders WHERE stripe_session=?'),
@@ -179,6 +180,14 @@ function monthStartJST(t = now()) {
   return Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), 1) - 9 * 3600e3;
 }
 const spentThisMonth = uid => q.spent.get(uid, monthStartJST()).s;
+// The amount for one order. Products with perPerson (中洲ナイトの「みんなに奢る」) cost per person × people × 0.9, rounded to ¥100,
+// the same as the game's in-game price. Every other product is its fixed price.
+function orderPrice(prod, qty) {
+  if (!prod.perPerson) return { price: prod.price, qty: 1 };
+  const n = Math.min(prod.maxQty || 1, Math.max(1, Math.floor(Number(qty)) || 1));
+  return { price: Math.round(prod.perPerson * n * 0.9 / 100) * 100, qty: n };
+}
+const grantItems = (p, o) => (p.perPerson ? { ...p.items, n: o.qty || 1 } : p.items);
 
 // Idempotent: marks the order paid and records the items to hand over once.
 function fulfill(orderId) {
@@ -189,7 +198,7 @@ function fulfill(orderId) {
   db.exec('BEGIN');
   try {
     q.markPaid.run(now(), orderId);
-    q.insGrant.run(o.user_id, orderId, JSON.stringify(p.items), now());
+    q.insGrant.run(o.user_id, orderId, JSON.stringify(grantItems(p, o)), now());
     if (CFG.mode !== 'stripe' && o.net === null) q.setMoney.run(0, o.amount, 0, orderId); // test payments: no fee
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -366,11 +375,11 @@ async function handle(req, res) {
 
   if (M === 'GET' && (p === '/' || p === '/index.html')) return send(res, 200, gameHtml(), 'text/html; charset=utf-8');
   if (M === 'GET' && (p === '/about' || p === '/about.html')) {
-    const row = (n, d, price) => `<tr><td>${esc(n)}</td><td>${esc(d)}</td><td class="price">¥${price.toLocaleString()}</td></tr>`;
+    const row = (n, d, price, text) => `<tr><td>${esc(n)}</td><td>${esc(d)}</td><td class="price">${text ? esc(text) : '¥' + price.toLocaleString()}</td></tr>`;
     const html = fs.readFileSync(path.join(__dirname, 'public', 'about.html'), 'utf8')
       .replace('{{PRODUCT_ROWS}}', PRODUCTS_JINGI.map(x => row(x.name, x.desc, x.price)).join(''))
       .replace('{{PRODUCT_ROWS_EN}}', PRODUCTS_JINGI.map(x => row(x.name_en || x.name, x.desc_en || x.desc, x.price)).join(''))
-      .replace('{{NAKASU_ROWS}}', PRODUCTS_NAKASU.map(x => row(x.name, x.desc, x.price)).join(''))
+      .replace('{{NAKASU_ROWS}}', PRODUCTS_NAKASU.map(x => row(x.name, x.desc, x.price, x.priceText)).join(''))
       .replace('{{NAKASU_URL}}', esc(GAMES.nakasu.url || '#'));
     return send(res, 200, legalHtml(html), 'text/html; charset=utf-8');
   }
@@ -442,15 +451,17 @@ async function handle(req, res) {
     if (!prod) throw err(400, '商品が見つかりません');
     if (salesBlockers(g).length) throw err(503, '現在、販売の準備中です', 'The shop is not open yet');
     if (b.consent !== true) throw err(400, '購入前の確認にチェックしてください');
-    if (spentThisMonth(u.id) + prod.price > g.monthlyLimit) throw err(403, `今月の購入上限（¥${g.monthlyLimit.toLocaleString()}）を超えるため購入できません`, `This purchase would go over the monthly limit (¥${g.monthlyLimit.toLocaleString()})`);
+    const { price, qty } = orderPrice(prod, b.qty);
+    if (spentThisMonth(u.id) + price > g.monthlyLimit) throw err(403, `今月の購入上限（¥${g.monthlyLimit.toLocaleString()}）を超えるため購入できません`, `This purchase would go over the monthly limit (¥${g.monthlyLimit.toLocaleString()})`);
     const orderId = 'o_' + rid(12);
     const ref = refForOrder(u);
-    q.insOrder.run(orderId, u.id, prod.id, prod.price, 'pending', now(), ref);
+    q.insOrder.run(orderId, u.id, prod.id, price, 'pending', now(), ref, qty);
+    const pname = prod.perPerson ? `${prod.name}（${qty}人）` : prod.name;
     if (CFG.mode === 'mock') return send(res, 200, { url: `${u.game === 'jingi' ? '' : CFG.publicUrl}/mock-checkout?order=${orderId}` });
     const s = await stripe('POST', '/checkout/sessions', {
       mode: 'payment', locale: b.lang === 'en' ? 'en' : 'ja', client_reference_id: u.id,
-      line_items: { 0: { quantity: 1, price_data: { currency: 'jpy', unit_amount: prod.price, product_data: Object.assign(b.lang === 'en' ? { name: prod.name_en || prod.name, description: prod.desc_en || prod.desc } : { name: prod.name, description: prod.desc }, CFG.taxCode ? { tax_code: CFG.taxCode } : {}) } } },
-      metadata: { order_id: orderId, user_id: u.id, product: prod.id, game: u.game, ...(ref ? { ref } : {}) },
+      line_items: { 0: { quantity: 1, price_data: { currency: 'jpy', unit_amount: price, product_data: Object.assign(b.lang === 'en' ? { name: prod.name_en || pname, description: prod.desc_en || prod.desc } : { name: pname, description: prod.desc }, CFG.taxCode ? { tax_code: CFG.taxCode } : {}) } } },
+      metadata: { order_id: orderId, user_id: u.id, product: prod.id, game: u.game, ...(qty > 1 ? { qty } : {}), ...(ref ? { ref } : {}) },
       ...(CFG.managedPayments === 'off' ? { managed_payments: { enabled: false } } : {}),
       success_url: `${g.url}?purchase=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${g.url}?purchase=cancel`,
