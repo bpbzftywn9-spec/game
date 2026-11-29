@@ -148,7 +148,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 
 ## 7. 次にやること（オーナーの指示を待つ）
 
-- **公開**：オーナーが Cloudflare のアカウントを作り、Pages を GitHub につなぐ（本番ブランチ `claude/gta6-yakuza-mobile-game-yoz8wt`、ルート `nakasu-night`、出力 `web`）。URLが出たら Render の `NAKASU_URL` に入れ、`/api/health` の `nakasuSalesOpen` を確かめる（`docs/cloudflare-pages.md`）。
+- **公開済み**：https://nakasu-night.pages.dev （2026年11月29日、Cloudflare Pages。本番ブランチ `claude/gta6-yakuza-mobile-game-yoz8wt`、ルート `nakasu-night`、出力 `web`）。残り：オーナーが Render の `NAKASU_URL` に `https://nakasu-night.pages.dev/` を入れ、`ADMIN_KEY` を追加し、Stripe の Webhook に `charge.refunded` を足す。そのあと `/api/health` の `nakasuSalesOpen` とブラウザからの通信（CORS）を確かめる。最初に誤って作った Cloudflare の Worker（同じ名前）は、オーナーがあとで削除する。
 
 - **広告**：オーナーが独自ドメインを用意して AdSense と H5 ゲーム広告に申し込む。サイト運営者 ID（ca-pub-…）をもらったら `ADSENSE_CLIENT` に入れ、`web/ads.txt` を作り、`?adtest=1` で Google のテスト広告を確かめる（`docs/cloudflare-pages.md`）。
 
