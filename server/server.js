@@ -140,7 +140,10 @@ addColumn('refcodes', 'view_key', 'TEXT');
 for (const r of db.prepare('SELECT code FROM refcodes WHERE view_key IS NULL').all())
   db.prepare('UPDATE refcodes SET view_key=? WHERE code=?').run(crypto.randomBytes(12).toString('hex'), r.code);
 // Codes that exist from the start. Inserted only if missing, so names and rates changed on /admin/referrals stay.
-const SEED_REFS = [{ code: '9HQ9S', game: 'nakasu', name: '紹介者1', rate: 0.2 }];
+const SEED_REFS = [
+  { code: '9HQ9S', game: 'nakasu', name: '紹介者1', rate: 0.2 },
+  { code: 'SS4XQ', game: 'nakasu', name: 'プロモーター1', rate: 0.2 },
+];
 for (const r of SEED_REFS)
   db.prepare('INSERT OR IGNORE INTO refcodes(code,game,name,rate,active,created_at,view_key) VALUES(?,?,?,?,1,?,?)').run(r.code, r.game, r.name, r.rate, Date.now(), crypto.randomBytes(12).toString('hex'));
 const q = {

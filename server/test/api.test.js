@@ -223,7 +223,7 @@ test('紹介コード: register codes, fixed per player, referred sales and the 
   assert.equal((await call('POST', '/api/admin/refcodes?game=nakasu', { code: 'taiki', name: 'TAIKIさん' }, null, ADMIN)).status, 200);
   assert.equal((await call('POST', '/api/admin/refcodes?game=nakasu', { code: 'ONYO-1', name: 'おにょさん', rate: 0.25 }, null, ADMIN)).status, 200);
   const codes = (await call('GET', '/api/admin/refcodes?game=nakasu', undefined, null, ADMIN)).body;
-  assert.deepEqual(codes.codes.filter(c => c.code !== '9HQ9S').map(c => [c.code, c.rate, c.link]), [['TAIKI', 0.2, 'https://nakasu.example/?ref=TAIKI'], ['ONYO1', 0.25, 'https://nakasu.example/?ref=ONYO1']]);
+  assert.deepEqual(codes.codes.filter(c => !['9HQ9S', 'SS4XQ'].includes(c.code)).map(c => [c.code, c.rate, c.link]), [['TAIKI', 0.2, 'https://nakasu.example/?ref=TAIKI'], ['ONYO1', 0.25, 'https://nakasu.example/?ref=ONYO1']]);
 
   // a referred player
   const a = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
@@ -306,4 +306,6 @@ test('紹介コード: register codes, fixed per player, referred sales and the 
   assert.ok(seed && seed.active && seed.link.endsWith('?ref=9HQ9S'));
   const e = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
   assert.equal((await call('POST', '/api/ref', { code: '9hq9s' }, e)).status, 200);
+  const e2 = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  assert.equal((await call('POST', '/api/ref', { code: 'SS4XQ' }, e2)).status, 200);
 });
