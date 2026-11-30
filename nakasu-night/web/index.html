@@ -193,6 +193,7 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
   <div id="obj"><div class="ot" id="objt"></div><div class="ox" id="objx"></div><div class="od" id="objd"></div></div>
 </div>
 <div id="mapw"><canvas id="map" width="248" height="248"></canvas><div id="arealb"></div><div id="wanted"><span id="wlb">手配度</span><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div></div>
+<button id="visban" style="display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:7;padding:8px 16px;border-radius:22px;border:2px solid #ffd84a;background:rgba(10,12,40,.88);color:#ffe9a0;font-weight:900;font-size:14px;box-shadow:0 0 14px rgba(255,216,74,.45);white-space:nowrap"></button>
 <div id="topbtns"><button id="bBag" aria-label="バッグ">🎒</button><button id="bPhone" aria-label="スマホ">📱<span class="bd" id="phBd"></span></button><button id="bMute" aria-label="サウンド">♪</button><button id="bPause" aria-label="メニュー">Ⅱ</button></div>
 <div id="wp"><div class="wa" id="wpa"></div><div class="wd"></div><div class="wl" id="wpl"></div></div><div id="feed"></div><div id="areaname"><div class="a dg"></div><div class="e"></div></div>
 <div id="card"></div>
@@ -962,7 +963,7 @@ function genDistrict(x0,x1,z0,z1,step,kind){for(let cx=x0;cx<x1;cx+=step)for(let
       b.kind=kind;decorate(b,kind);break;}w*=.7;d*=.7;}}}
 // 天神ビジョンの自社広告（下の loadVisionAds）。src＝画像（2:1、1024×512、web/promo/）、url＝画像をタップしたときに開くホームページ（空ならリンクなし）、name＝確認画面に出す名前。
 // 2つ目の枠は空けてある：src を入れると、2つの広告が交互に出る（どちらも1分に15秒ずつ）
-const VADS=[{name:'AIVESTA',src:'promo/aivesta.jpg',url:''},{name:'',src:'',url:''}],VAD_SEC=15;
+const VADS=[{name:'AIVESTA',src:'promo/aivesta.jpg',url:'https://claude.ai/artifact/LTxnAhHyYxAqJgrCf6m4UV'},{name:'',src:'',url:''}],VAD_SEC=15;
 let visionMesh=null,AVLM=null,YATAI=[],visionTex=null,visionCv=null,reflections=[],flickerMats=[],polR,polB;
 function buildWorld(){
   // 外壁6種類×色2つ。窓の明かりは別の画像（emissiveMap）なので、壁そのものは光らない
@@ -3025,7 +3026,12 @@ function visionAd(){const a=curVisionAd();return a?a.tex:null;}
 const visRay=new THREE.Raycaster(),visTap={id:null,x:0,y:0,t:0};
 function visionTap(cx,cy){if(!visionMesh||S.room)return false;const a=curVisionAd();if(!a||!a.url)return false;const r=gl.getBoundingClientRect();
   visRay.setFromCamera({x:(cx-r.left)/r.width*2-1,y:-(cy-r.top)/r.height*2+1},cam);if(!visRay.intersectObject(visionMesh).length)return false;
-  $('linkname').textContent=a.name||'広告主';$('linkurl').textContent=a.url;$('linkov').style.display='flex';mode='link';$('bLinkGo').onclick=()=>{window.open(a.url,'_blank','noopener');closeLink();};return true;}
+  linkAd(a);return true;}
+// モニターの近く（40m以内）に来ると、画面の上に「タップでサイトへ」のバナーを出す（url のある広告。2026年11月30日、オーナーの指示）
+const VIS_NEAR=40;let visBanT=0;
+function linkAd(a){$('linkname').textContent=a.name||'広告主';$('linkurl').textContent=a.url;$('linkov').style.display='flex';mode='link';$('bLinkGo').onclick=()=>{window.open(a.url,'_blank','noopener');closeLink();};}
+function updVisBanner(dt){visBanT-=dt;if(visBanT>0)return;visBanT=.3;const a=VADS.find(v=>v.url&&v.tex),el=$('visban');
+  const on=!!(a&&visionMesh&&mode==='play'&&!S.room&&!mission&&!P.car&&Math.hypot(P.x-visionMesh.position.x,P.z-visionMesh.position.z)<VIS_NEAR);el.style.display=on?'block':'none';if(on&&el.dataset.n!==a.name){el.dataset.n=a.name;el.textContent='📺 '+a.name+'｜タップでサイトへ';el.onclick=()=>{if(mode==='play')linkAd(a);};}}
 function closeLink(){$('linkov').style.display='none';if(mode==='link')mode='play';}
 function drawVision(dt){if(visionMesh){const ad=visionAd(),m=ad||visionTex;if(visionMesh.material.map!==m){visionMesh.material.map=m;visionMesh.material.needsUpdate=true;}if(ad)return;}visT-=dt;visX-=dt*90;if(visT>0)return;visT=.06;const g=visionCv.getContext('2d');const gr=g.createLinearGradient(0,0,512,256);gr.addColorStop(0,'#1a0a3a');gr.addColorStop(1,'#3a0a2a');g.fillStyle=gr;g.fillRect(0,0,512,256);
   g.fillStyle='#3de0ff';g.font='34px '+FONT;g.textAlign='left';g.fillText('TENJIN VISION',24,52);g.fillStyle='#ffd84a';g.font='bold 22px sans-serif';g.fillText(S.wanted>0?'【速報】天神周辺で逃走事件 手配度'+'★'.repeat(S.wanted):'博多の夜　気温 12℃',24,100);
@@ -3101,7 +3107,7 @@ function frame(now){requestAnimationFrame(frame);let rdt=Math.min(.05,(now-last)
   goalPil.material.opacity=.2+.1*Math.sin(now/200);
   if(P&&mode!=='title'&&mode!=='loading'){updObjective();if(mode==='play')updRoute(rdt);updHUD();drawMap();updWP();}
   if(S.goal)goalPil.position.set(S.goal.x,20,S.goal.z);
-  Music.update(rdt);bgmTick();Ads.tick();Daily.tick();updCamera(rdt);if(composer&&Q>0){finalPass.uniforms.time.value=(now/1000)%10;composer.render(rdt);}else R.render(scene,cam);
+  Music.update(rdt);bgmTick();Ads.tick();Daily.tick();updVisBanner(rdt);updCamera(rdt);if(composer&&Q>0){finalPass.uniforms.time.value=(now/1000)%10;composer.render(rdt);}else R.render(scene,cam);
   if(snapCb){const cb=snapCb;snapCb=null;let url='';try{const src=R.domElement,sz=Math.min(src.width,src.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(src,(src.width-sz)/2,(src.height-sz)/2,sz,sz,0,0,320,320);url=c.toDataURL('image/jpeg',.72);}catch(e){}cb(url);}}
 
 // ================= START =================
