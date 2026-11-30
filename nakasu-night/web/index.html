@@ -1768,8 +1768,9 @@ function animRig(e,dt,rig){const g=e.g;let y=e.y,rx=0;if(e.react){e.react.t+=dt;
   if(!rig.sv)rig.sv=BONES.map(n=>[rig.b[n],new THREE.Quaternion()]).filter(x=>x[0]);for(const x of rig.sv)x[1].copy(x[0].quaternion);
   if(dc>35)return;
   const B=rig.b;if(e.down){if(rig.fon)fist(rig,false);if(e.fallT<.6){g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);const r=1-e.fallT/.6;rotC(rig,B.Head,AX,-.45*r);rotC(rig,B.RightArm,AX,-.6*r);rotC(rig,B.LeftArm,AX,-.6*r);rotC(rig,B.RightUpLeg,AX,-.35*r);rotC(rig,B.RightLeg,AX,.6*r);}return;}
-  const air=e===P&&e.y>(e.gy||0)+.05,crouch=e===P&&!!e.crouch&&!air;let any=e.act||e.wind>0||e.atkT>0||e.hitT>0||e.react||e.dodge>0||air||crouch;const guard=!e.npc&&!e.down&&mv<2.5&&((e.hostile&&e!==P)||(e===P&&P.fightT>0));
+  const air=e===P&&e.y>(e.gy||0)+.05,crouch=e===P&&!!e.crouch&&!air;let any=e.act||e.wind>0||e.atkT>0||e.hitT>0||e.react||e.dodge>0||air||crouch||(e===P&&!!P.rope);const guard=!e.npc&&!e.down&&mv<2.5&&((e.hostile&&e!==P)||(e===P&&P.fightT>0));
   const fight=!!(e.act||e.wind>0||e.atkT>0||guard||(e.react&&!e.npc&&(e.hostile||e===P)));if(!any&&!guard){if(rig.fon)fist(rig,false);return;}g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);
+  if(e===P&&P.rope){cfr(e,rig);ropePose(e,rig);fist(rig,true);return;}
   cfr(e,rig);
   if(e.act)playerStrike(e,rig,e.act);
   else if(e.dodge>0){rotC(rig,B.Spine,AX,.55);rotC(rig,B.RightArm,AX,-.6);rotC(rig,B.LeftArm,AX,-.6);}
@@ -2178,16 +2179,59 @@ function stairGround(x,z,y){let best=-1,lane=null;for(const s of STAIRS){const d
 function groundAt(x,z,r,y){if(S.room){P.lane=null;return 0;}let g=0;for(const b of BLD){if(y+STEP<b.h)continue;if(x+r<b.x0||x-r>b.x1||z+r<b.z0||z-r>b.z1)continue;if(b.h>g)g=b.h;}
   if(y>2)for(const b of ROOFOBJ){if(y+STEP<b.h||x+r<b.x0||x-r>b.x1||z+r<b.z0||z-r>b.z1)continue;if(b.h>g)g=b.h;}
   const st=stairGround(x,z,y);if(st.h>g){g=st.h;P.lane=st.lane;P.onSt=true;}else{P.lane=null;P.onSt=false;}return g;}
-const ropeLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xe8d8a8}));l.visible=false;l.frustumCulled=false;scene.add(l);return l;})();
+const ropeLineOld=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xe8d8a8}));l.visible=false;l.frustumCulled=false;scene.add(l);return l;})();
 // 屋上の端：建物の屋上に立っていて、端まで1.4m以内、外側がその場より2.2m以上低いとき
 function ropeEdge(){if(!S.tools.rope||!P._gnd||P._st||P.y<3||S.room||P.car)return null;const b=BLD.find(b=>P.x>=b.x0-.05&&P.x<=b.x1+.05&&P.z>=b.z0-.05&&P.z<=b.z1+.05&&Math.abs(b.h-P.y)<.08);if(!b)return null;
   const E=[[P.x-b.x0,-1,0],[b.x1-P.x,1,0],[P.z-b.z0,0,-1],[b.z1-P.z,0,1]].sort((a,c)=>a[0]-c[0])[0];if(E[0]>1.4)return null;const nx=E[1],nz=E[2];
   const ex=nx<0?b.x0:nx>0?b.x1:P.x,ez=nz<0?b.z0:nz>0?b.z1:P.z,tx=ex+nx*.75,tz=ez+nz*.75;if(isWater(tx,tz)||tx<XMIN||tx>XMAX||tz<ZMIN||tz>ZMAX)return null;
   const sl=P.lane,so=P.onSt,g=groundAt(tx,tz,.3,P.y);P.lane=sl;P.onSt=so;if(P.y-g<2.2)return null;return {tx,tz,ex,ez,a:Math.atan2(-nx,-nz)};}
-function startRope(e){if(P.rope)return;setCrouch(false);P.rope={x:e.tx,z:e.tz,a:e.a,ax:e.ex,az:e.ez,top:P.y+.05};P.x=e.tx;P.z=e.tz;P.a=e.a;P.vy=0;ropeLine.visible=true;toast('ロープで降りる',1.2);}
-function updRope(dt){const R=P.rope;P.x=R.x;P.z=R.z;P.a=R.a;P.mv=0;P.y-=5.5*dt;const g=groundAt(R.x,R.z,P.r*.7,P.y);
-  const a=ropeLine.geometry.attributes.position;a.setXYZ(0,R.ax,R.top,R.az);a.setXYZ(1,P.x+Math.sin(R.a)*.25,Math.max(P.y,g)+1.5,P.z+Math.cos(R.a)*.25);a.needsUpdate=true;
-  if(P.y<=g){P.y=g;P.vy=0;P.gy=g;P.rope=null;ropeLine.visible=false;P._lx=P.x;P._lz=P.z;P._gnd=true;SFX.land();}animHuman(P,dt);}
+// ロープで降りる（懸垂下降。2026年12月1日、オーナーの指摘「安っぽい」を受けて作り直し）
+// 1) 準備：建物の方を向き、屋上のふちから後ろ向きに体を出して足を壁に付ける 2) 壁を蹴って外へ振れ、少し降りては足が壁に戻る（バウンド）
+// 3) 着地してロープを離す。ロープは屋上の固定点→ふち→上の手→腰→ブレーキの手→地面まで垂れる。降りたあとも数秒残す
+const ROPEM=(()=>{const m=lam(0xcbb784),L=[];for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1,6),m);c.visible=false;c.frustumCulled=false;scene.add(c);L.push(c);}
+  const an=new THREE.Mesh(new THREE.BoxGeometry(.18,.12,.18),std(0x8a8c90,.4,.8));an.visible=false;scene.add(an);return {seg:L,an,keep:0};})();
+const _r1=new THREE.Vector3(),_r2=new THREE.Vector3(),_rq=new THREE.Vector3(0,1,0);
+function ropeSeg(m,a,b){const d=_r2.subVectors(b,a),L=d.length();if(L<.01){m.visible=false;return;}m.visible=true;m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(_rq,d.multiplyScalar(1/L));}
+function startRope(e){if(P.rope)return;setCrouch(false);const nx=(e.tx-e.ex)/.75,nz=(e.tz-e.ez)/.75;const sl=P.lane,so=P.onSt,g0=groundAt(e.tx,e.tz,.3,P.y);P.lane=sl;P.onSt=so;
+  P.rope={ex:e.ex,ez:e.ez,nx,nz,a:e.a,top:P.y,g0,t:0,ph:'setup',x0:P.x,z0:P.z,a0:P.a,hip:P.y+.95,d:0,feet:1,land:0,bt:0,nb:Math.max(2,Math.ceil((P.y-g0)/4.2))};
+  P.rope.drop=(P.rope.top-.15-(g0+.95))/P.rope.nb;P.vy=0;ROPEM.an.position.set(e.ex-nx*1.1,P.y+.06,e.ez-nz*1.1);ROPEM.an.visible=true;ROPEM.keep=0;toast('ロープで降りる',1.2);}
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+function updRope(dt){const R=P.rope;R.t+=dt;
+  if(R.ph==='setup'){// 建物の方へ向きを変え、ふちまで下がって、後ろへ体を倒しながら足を壁へ
+    const k=Math.min(1,R.t/.9),k1=Math.min(1,k/.45),k2=Math.max(0,(k-.45)/.55),e2=ease(k2);P.a=lerpAng(R.a0,R.a,ease(k1));
+    const ix=R.ex-R.nx*.35,iz=R.ez-R.nz*.35;// ふちの少し内側
+    const bx=R.x0+(ix-R.x0)*ease(k1),bz=R.z0+(iz-R.z0)*ease(k1);R.d=-.35+(1.2*e2);R.hip=R.top+.95-1.05*e2;R.feet=e2;
+    if(k2<=0){P.x=bx;P.z=bz;}else{P.x=R.ex+R.nx*R.d;P.z=R.ez+R.nz*R.d;}if(k>=1){R.ph='bound';R.bt=0;R.k=0;R.h0=R.hip;}}
+  else if(R.ph==='bound'){// 蹴る（0〜0.2）→ 外へ振れて降りる（0.2〜0.8）→ 足が壁に戻ってひざで受ける（0.8〜1）
+    const T=.82;R.bt+=dt/T;const u=Math.min(1,R.bt),last=R.k===R.nb-1;
+    if(u<.2){const q=u/.2;R.d=.85+.55*ease(q);R.feet=1;R.hip=R.h0-.15*q;}
+    else if(u<.8){const q=(u-.2)/.6;R.d=1.4-.55*Math.sin(q*Math.PI/2);R.feet=Math.max(0,1-q*3)+(q>.75?(q-.75)*4:0);R.hip=R.h0-.15-(R.drop-.15)*ease(q);if(last&&q>.5){R.ph='land';R.t=0;R.hl=R.hip;}}
+    else{const q=(u-.8)/.2;R.d=.85-.08*Math.sin(q*Math.PI);R.feet=1;R.hip=R.h0-R.drop;}
+    if(u>=1&&R.ph==='bound'){R.k++;R.bt=0;R.h0=R.hip;SFX.land();}
+    P.x=R.ex+R.nx*R.d;P.z=R.ez+R.nz*R.d;P.a=R.a;}
+  if(R.ph==='land'){// 最後は地面へ。ひざを曲げて着地し、立ち上がってロープを離す
+    const k=Math.min(1,R.t/.5);R.hip=R.hl+((R.g0+.95-.35*Math.sin(k*Math.PI))-R.hl)*ease(Math.min(1,k*1.6));R.land=k;R.feet=1-k;R.d=Math.max(.75,R.d-dt);P.x=R.ex+R.nx*R.d;P.z=R.ez+R.nz*R.d;P.a=R.a;
+    if(k>=1){P.y=R.g0;P.vy=0;P.gy=R.g0;P.rope=null;P._lx=P.x;P._lz=P.z;P._gnd=true;ROPEM.keep=4;ROPEM.end={x:R.ex+R.nx*.3,z:R.ez+R.nz*.3,g:R.g0,top:R.top,ex:R.ex,ez:R.ez,nx:R.nx,nz:R.nz};animHuman(P,dt);ropeDraw(null);return;}}
+  P.y=R.hip-.95;P.mv=0;animHuman(P,dt);ropeDraw(R);}
+// ロープを描く（固定点→ふち→上の手→腰→ブレーキの手→地面）。降りたあとは、ふちから地面までまっすぐ垂らして4秒で消す
+function ropeDraw(R){const S5=ROPEM.seg,an=ROPEM.an.position;
+  if(!R){const E=ROPEM.end;if(!E||ROPEM.keep<=0){S5.forEach(m=>m.visible=false);ROPEM.an.visible=false;return;}
+    _r1.set(E.ex,E.top+.04,E.ez);ropeSeg(S5[0],an,_r1);ropeSeg(S5[1],_r1,new THREE.Vector3(E.x,E.g+.02,E.z));for(let i=2;i<5;i++)S5[i].visible=false;return;}
+  const rig=P.g.userData.rig;if(!rig)return;const L=limbs(rig),B=rig.b;const edge=new THREE.Vector3(R.ex,R.top+.04,R.ez),lh=new THREE.Vector3(),hp=new THREE.Vector3(),rh=new THREE.Vector3();
+  if(L.LH)L.LH.getWorldPosition(lh);B.Hips.getWorldPosition(hp);hp.y-=.05;if(L.RH)L.RH.getWorldPosition(rh);const tail=new THREE.Vector3(R.ex+R.nx*.35,R.g0+.02,R.ez+R.nz*.35);
+  ropeSeg(S5[0],an,edge);ropeSeg(S5[1],edge,R.ph==='setup'&&R.d<.1?hp:lh);ropeSeg(S5[2],R.ph==='setup'&&R.d<.1?hp:lh,hp);ropeSeg(S5[3],hp,rh);ropeSeg(S5[4],rh,tail);}
+function updRopeKeep(dt){if(ROPEM.keep>0&&!P.rope){ROPEM.keep-=dt;ropeDraw(null);}}
+// 懸垂下降の姿勢：体は壁から離して少し後ろへ倒し、脚で壁を押す（足を壁に付けるか、蹴ったあとは引き寄せる）。上の手でロープを握り、もう一方の手は腰の横でブレーキ
+function ropePose(e,rig){const R=P.rope,B=rig.b,L=limbs(rig);const lean=R.ph==='land'?-.1*(1-R.land):-.32*Math.min(1,R.d+.4);
+  rotC(rig,B.Spine,AX,lean);rotC(rig,B.Spine1,AX,-.08);rotC(rig,B.Head,AX,.32);rotC(rig,B.Head,AY,-.55);// 目線は下（ブレーキの手の側の肩ごし）
+  const hipW=new THREE.Vector3();B.Hips.getWorldPosition(hipW);const wallD=Math.max(.2,R.d);
+  for(const sd of [1,-1]){const up=sd>0?B.RightUpLeg:B.LeftUpLeg,lo=sd>0?B.RightLeg:B.LeftLeg,ft=sd>0?L.RF:L.LF;if(!ft)continue;
+    if(R.ph==='setup'&&R.d<.25)continue;// まだ屋上に立っている
+    const onWall=cpt(new THREE.Vector3(),sd*.16,0,wallD-.1);onWall.y=Math.min(R.top-.03,R.hip-.12);// 足の裏を壁に（ふちを越えるまでは、ふちの角）
+    const tuck=cpt(new THREE.Vector3(),sd*.18,0,.5);tuck.y=R.hip-.35;const ground=cpt(new THREE.Vector3(),sd*.14,0,.12);ground.y=R.g0+.08;
+    const T=tuck.lerp(onWall,R.feet);if(R.land>0)T.lerp(ground,Math.min(1,R.land*1.5));ik2(up,lo,ft,T,cdir(new THREE.Vector3(),0,1,.3),1);}
+  const shL=new THREE.Vector3();B.LeftArm.getWorldPosition(shL);handTo(rig,-1,cpt(new THREE.Vector3(),-.06,shL.y-CF.o.y+.32,.32),cdir(_pl,-.6,-1,-.2),1);// 上の手：頭の上のロープ
+  handTo(rig,1,cpt(new THREE.Vector3(),.3,hipW.y-CF.o.y+.02,-.18),cdir(_pr,.8,-.4,-.6),1);}// ブレーキの手：腰の横、少し後ろ
 function airborne(){return (P.vy||0)!==0||P.y>(P.gy||0)+.02;}
 function btnJ(){if(P.car||P.down||P.downT>0||P.dodge>0||P.act||P.hitT>0||airborne())return;setCrouch(false);P.vy=JUMPV;SFX.jump();}
 function setCrouch(on){if(!!P.crouch===on)return;P.crouch=on;$('bC').classList.toggle('on',on);}
@@ -2811,7 +2855,7 @@ const Kinko={mock:storeMockAllowed(location.hostname,location.search),clockOff:0
   grant(id,tx,via){const e=this.ent;e.history.push({tx,id,at:Date.now(),via});if(e.history.length>300)e.history=e.history.slice(-300);
     if(id==='shinogi_x2')e.shinogi_x2=true;else if(id==='taxi_1')e.taxi_tickets=(e.taxi_tickets|0)+1;else if(id==='taxi_10')e.taxi_tickets=(e.taxi_tickets|0)+10;else if(id==='taxi_unlimited')e.taxi_unlimited=true;
     else if(id==='own_bar'){if(!(e.own_bar&&e.own_bar.opened))e.own_bar={opened:true,name:'',openedAt:this.now(),followers:0,cash:0,lastTick:this.now(),fAcc:0};}else if(id==='own_yatai')e.own_yatai=true;
-    this.save();},
+    this.save();try{applyKinko();}catch(_){}},// 権利が増えたら、すぐ街（屋台・看板・印・所持金の×2）に反映する
   async buy(id,o={}){const it=KINKO_ITEMS[id];if(!it||this.busy)return false;if(!this.on){toast('組の金庫は準備中です',2);return false;}
     if(it.kind==='buy'&&this.has(id)){toast('もう持っている',1.6);return false;}
     if(id==='own_bar'&&(S.ch||0)<2){toast('ぼったくりバーを壊滅させると開店できます',2.4);return false;}
@@ -2915,7 +2959,7 @@ function applyKinko(){if(!Kinko.on){$('bKinko2').style.display='none';return;}$(
   if(MYYATAI.empty)MYYATAI.empty.visible=!Kinko.has('own_yatai');
   // 自分のバー：BAR 玄の看板を自分の店の名前に
   const e=SIGNGEO['BAR 玄#ff2a2afalse'],k=SIGNGEO['会員制#b26bfftrue'];if(Kinko.has('own_bar')){if(e&&e.mesh)e.mesh.material=signTex(barName(),'#ffd84a',false).m;if(k&&k.mesh)k.mesh.material=signTex('営業中','#4dff88',true).m;ROOMS.bar.n=barName();}
-  if(markers.length)refreshMarkers();updHUD();}
+  if(markers.length)refreshMarkers();if(P)updHUD();}
 $('bKinko2').style.display=Kinko.on?'block':'none';
 $('bKinko').onclick=()=>openKinko();$('bKinko2').onclick=()=>openKinko();$('bTaxi').onclick=()=>{closePause();openTaxi();};
 function premGrant(id){const it=PREM[id];if(!it)return;
@@ -3567,7 +3611,7 @@ let areaT=0;function update(dt){S.t+=dt;
   if(S.goal&&S.goal.track)goalPil.position.set(S.goal.x,20,S.goal.z);
   if(S.room&&S.room.disco)S.room.disco.forEach((l,i)=>{const a=S.t*1.3+i*2.1;l.position.set(S.room.cx+Math.cos(a)*5,3.4,S.room.cz+Math.sin(a*1.2)*3.5);l.intensity=1.1+Math.sin(S.t*8+i)*.5;});
   if(S.room&&S.room.tiles&&Math.floor(S.t*4)!==S.tileT){S.tileT=Math.floor(S.t*4);for(const m of S.room.tiles)m.material=pick(S.room.tileM);}updPlayer(dt);updActors(dt);updCars(dt);updCrowd(dt);updWanted(dt);
-  updTrain(dt);updDealer(dt);updRegShadow();kinkoT-=dt;if(kinkoT<=0){kinkoT=1;kinkoTick();}S.clock+=dt;if(S.clock>=30*60){S.clock=20*60;S.dealTip=0;post('夜が明けた。……そして、また次の夜がくる','@博多っ子速報');}
+  updTrain(dt);updDealer(dt);updRegShadow();updRopeKeep(dt);kinkoT-=dt;if(kinkoT<=0){kinkoT=1;kinkoTick();}S.clock+=dt;if(S.clock>=30*60){S.clock=20*60;S.dealTip=0;post('夜が明けた。……そして、また次の夜がくる','@博多っ子速報');}
   popAcc+=dt;if(popAcc>1){popAcc=0;managePop();kegoPop();busStopPop();manageDealers();updEncounter();if(!S.room&&Math.random()<.04)post(pick(['中洲の屋台、今日も最高','天神のイルミ綺麗かった','那珂川の夜景、何回見てもよか','明太子おにぎり最強説','中洲で飲みすぎた。帰れん','博多ラーメンはバリカタ一択']));}
   checkWaiters();updCtx();
   if(S.targetT>0)S.targetT-=dt;

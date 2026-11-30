@@ -33,7 +33,7 @@ async def confirm(pg,yes=True):
   else:await pg.evaluate("document.getElementById('bPcNo').click()")
   await pg.wait_for_timeout(80)
 async def buy(pg,pid):
-  await pg.evaluate(f"window.__b=__G.Kinko.buy('{pid}')");await confirm(pg);return await pg.evaluate("window.__b")
+  await pg.evaluate(f"(()=>{{window.__b=__G.Kinko.buy('{pid}');return 1;}})()");await confirm(pg);return await pg.evaluate("window.__b")
 E="__G.Kinko.ent"
 async def main():
   async with async_playwright() as p:
@@ -80,7 +80,7 @@ async def main():
     await pg.evaluate("__G.S.ch=1");r=await pg.evaluate("__G.Kinko.buy('own_bar')")
     check('自分のバー：ぼったくりバーの章の前は買えない',r is False and await pg.evaluate("document.getElementById('pconf').style.display!=='flex'"))
     await pg.evaluate("__G.S.ch=7");ok=await buy(pg,'own_bar')
-    await pg.evaluate("window.__nm=__G.askBarName()");await pg.evaluate("(()=>{document.getElementById('barnin').value='しね';document.getElementById('bBarnOk').click();})()")
+    await pg.evaluate("(()=>{window.__nm=__G.askBarName();return 1;})()");await pg.evaluate("(()=>{document.getElementById('barnin').value='しね';document.getElementById('bBarnOk').click();})()")
     ng=await pg.evaluate("[document.getElementById('barn').style.display,document.getElementById('barnst').textContent]")
     await pg.evaluate("(()=>{document.getElementById('barnin').value='BAR テスト';document.getElementById('bBarnOk').click();})()");nm=await pg.evaluate("window.__nm")
     sg=await pg.evaluate("(()=>{const e=__G.SIGNGEO['BAR 玄#ff2a2afalse'];return [!!e&&e.mesh.material!==e.s.m,__G.ROOMS.bar.n]})()")
