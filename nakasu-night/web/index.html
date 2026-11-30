@@ -309,7 +309,7 @@ const SKY=0x0b0b22;scene.background=new THREE.Color(SKY).convertSRGBToLinear();s
 const cam=new THREE.PerspectiveCamera(60,1,.1,520);
 let W=1,H=1;
 let composer=null,bloom=null,finalPass=null;
-function resize(){W=innerWidth;H=innerHeight;R.setSize(W,H);cam.aspect=W/H;cam.fov=W<H?72:58;cam.updateProjectionMatrix();if(composer){composer.setPixelRatio(R.getPixelRatio());composer.setSize(W,H);}}
+let FOV0=60;function resize(){W=innerWidth;H=innerHeight;R.setSize(W,H);cam.aspect=W/H;cam.fov=FOV0=W<H?72:58;cam.updateProjectionMatrix();if(composer){composer.setPixelRatio(R.getPixelRatio());composer.setSize(W,H);}}
 addEventListener('resize',resize);
 const hemiL=new THREE.HemisphereLight(0x5a68a0,0x1a1418,.5);scene.add(hemiL);
 const moonL=new THREE.DirectionalLight(0x9fb2ff,.55);moonL.position.set(-60,120,40);scene.add(moonL);scene.add(moonL.target);
@@ -1512,28 +1512,114 @@ function crouchPose(e,rig,g){const B=rig.b,C=CROUCHP;if(!rig.feet)rig.feet=[g.ge
     aimBone(up,lo,new THREE.Vector3(fx*Math.sin(t)+ox*C.spr,-Math.cos(t),fz*Math.sin(t)+oz*C.spr).normalize());
     aimBone(lo,ft,new THREE.Vector3(-fx*Math.sin(k)+ox*.04,-Math.cos(k),-fz*Math.sin(k)+oz*.04).normalize());}
   g.updateMatrixWorld(true);fR.getWorldPosition(_ca);fL.getWorldPosition(_cb);g.position.y+=e.y+ank-Math.min(_ca.y,_cb.y);g.updateMatrixWorld(true);}
-function animRig(e,dt,rig){const g=e.g;let y=e.y,rx=0;if(e.down){rx=-Math.PI/2;y+=.14;}
+// ===== 戦闘の動き（2026年11月30日、BAR YAHMAN のオーナーの指摘「チープ」を受けて作り直し）=====
+// 腕・脚は2関節IK（肩→ひじ→拳、股→ひざ→足）で、相手の頭やみぞおちへ実際に届かせる。体の向きは世界座標で計算する。
+// パンチ：1=ジャブ（左） 2=ストレート（右、腰を回す） 3=フック（右、大きく回す）。キック：前蹴り（ひざを上げてから押し込む）。
+// やられ：顔（のけぞる）・フック（顔が横を向く）・腹（くの字）・大技（大きくのけぞる）・ガード（腕で顔を守る）。ダウンは約0.4秒かけて倒れる。
+const _ia=new THREE.Vector3(),_ib=new THREE.Vector3(),_ic=new THREE.Vector3(),_id=new THREE.Vector3(),_ie=new THREE.Vector3(),_it=new THREE.Vector3(),_iu=new THREE.Vector3(),_iq=new THREE.Quaternion(),_iq2=new THREE.Quaternion(),AZ=new THREE.Vector3(0,0,1);
+const CF={f:new THREE.Vector3(),r:new THREE.Vector3(),o:new THREE.Vector3(),sh:1.4,hd:1.6,hip:.9,arm:.55,leg:.85};
+const _p1=new THREE.Vector3(),_p2=new THREE.Vector3(),_p3=new THREE.Vector3(),_p4=new THREE.Vector3(),_pl=new THREE.Vector3(),_pr=new THREE.Vector3(),_pf=new THREE.Vector3();
+function limbs(rig){if(rig.L)return rig.L;const pre=rig.b.Hips&&/^mixamorig/.test(rig.b.Hips.name)?'mixamorig':'';const n=x=>rig.model.getObjectByName(pre+x);return rig.L={RH:n('RightHand'),LH:n('LeftHand'),RF:n('RightFoot'),LF:n('LeftFoot')};}
+// 体の向き（前・右）と、肩・頭・股の高さ、腕と脚の長さを測る
+function cfr(e,rig){const B=rig.b,L=limbs(rig);CF.o.copy(e.g.position);CF.f.set(Math.sin(e.a),0,Math.cos(e.a));
+  B.RightArm.getWorldPosition(_ia);B.LeftArm.getWorldPosition(_ib);CF.r.subVectors(_ia,_ib);CF.r.y=0;if(CF.r.lengthSq()<1e-6)CF.r.crossVectors(CF.f,AY);CF.r.normalize();
+  CF.sh=_ia.y-CF.o.y;B.Head.getWorldPosition(_ic);CF.hd=_ic.y-CF.o.y;B.RightUpLeg.getWorldPosition(_id);CF.hip=_id.y-CF.o.y;
+  if(L.RH){B.RightForeArm.getWorldPosition(_ie);L.RH.getWorldPosition(_it);CF.arm=_ia.distanceTo(_ie)+_ie.distanceTo(_it);}
+  if(L.RF){B.RightLeg.getWorldPosition(_ie);L.RF.getWorldPosition(_it);CF.leg=_id.distanceTo(_ie)+_ie.distanceTo(_it);}}
+// 体の前（z）・右（x）・地面からの高さ（y）の点を世界座標に
+function cpt(out,x,y,z){return out.copy(CF.o).addScaledVector(CF.r,x).addScaledVector(CF.f,z).setY(CF.o.y+y);}
+function cdir(out,x,y,z){return out.set(0,0,0).addScaledVector(CF.r,x).addScaledVector(CF.f,z).setY(y);}
+// 2関節IK：a→b→c の先端 c を T へ。pole はひじ・ひざを曲げる向き。w で元の姿勢と混ぜる
+function ik2(a,b,c,T,pole,w){if(!a||!b||!c||w<=0)return;a.getWorldPosition(_ia);b.getWorldPosition(_ib);c.getWorldPosition(_ic);
+  const la=_ia.distanceTo(_ib),lb=_ib.distanceTo(_ic);_id.subVectors(T,_ia);let d=_id.length();if(d<1e-4)return;_id.multiplyScalar(1/d);d=clamp(d,Math.abs(la-lb)+.01,(la+lb)*.995);
+  const ca=clamp((la*la+d*d-lb*lb)/(2*la*d),-1,1),sa=Math.sqrt(1-ca*ca);_iu.copy(pole).addScaledVector(_id,-pole.dot(_id));if(_iu.lengthSq()<1e-6)_iu.set(0,-1,0);_iu.normalize();
+  _ie.copy(_id).multiplyScalar(ca).addScaledVector(_iu,sa);_it.copy(_ia).addScaledVector(_id,d);
+  _iq.copy(a.quaternion);aimBone(a,b,_ie);if(w<1){_iq2.copy(a.quaternion);a.quaternion.copy(_iq).slerp(_iq2,w);}a.updateMatrixWorld(true);
+  b.getWorldPosition(_ib);_ie.subVectors(_it,_ib).normalize();_iq.copy(b.quaternion);aimBone(b,c,_ie);if(w<1){_iq2.copy(b.quaternion);b.quaternion.copy(_iq).slerp(_iq2,w);}b.updateMatrixWorld(true);}
+function handTo(rig,sd,T,pole,w){const B=rig.b,L=limbs(rig);if(sd>0)ik2(B.RightArm,B.RightForeArm,L.RH,T,pole,w);else ik2(B.LeftArm,B.LeftForeArm,L.LH,T,pole,w);}
+function elbowPole(sd,out,up){return cdir(out||_pl,sd*.65,-(up===undefined?1:up),-.25);}
+// 構え：左を前に半身、拳はあごの高さ
+function guardPose(e,rig,w,noSpine){if(w<=0)return;const B=rig.b;if(!noSpine){rotC(rig,B.Spine,AY,-.22*w);rotC(rig,B.Spine,AX,.08*w);}
+  handTo(rig,-1,cpt(_p1,-.05,CF.sh-.04,.38),elbowPole(-1,_pl),w);handTo(rig,1,cpt(_p2,.1,CF.sh-.03,.27),elbowPole(1,_pr),w);}
+// 打つ先：相手の頭（キックはみぞおち）。相手がいなければ正面
+function tgtPt(out,e,t,kick){if(t&&t.g&&t.g.userData.rig&&!t.down){const tb=t.g.userData.rig.b;if(kick){out.set(t.x,t.g.position.y+CF.hip*.95,t.z);}else if(tb.Head){tb.Head.getWorldPosition(out);out.y-=.03;}
+    const dx=out.x-e.x,dz=out.z-e.z,dd=Math.hypot(dx,dz)||1;if(dd>2.6){out.x=e.x+dx/dd*2.6;out.z=e.z+dz/dd*2.6;}return out;}
+  return kick?cpt(out,.05,CF.hip*.95,1.2):cpt(out,0,CF.sh+.08,1);}
+// パンチ。ext：0=構え、1=当たった瞬間（負は引き）
+function punchPose(e,rig,kind,ext,tgt){const B=rig.b,x=Math.max(0,ext);tgtPt(_p3,e,tgt,false);
+  if(kind==='jab'){rotC(rig,B.Spine,AY,-.22-.3*ext);rotC(rig,B.Spine,AX,.08+.12*x);
+    _p4.copy(cpt(_p1,-.05,CF.sh-.04,.38));_p4.lerp(_p3,ext);handTo(rig,-1,_p4,elbowPole(-1,_pl,.6),1);handTo(rig,1,cpt(_p2,.12,CF.sh-.01,.26),elbowPole(1,_pr),1);}
+  else if(kind==='cross'){rotC(rig,B.Hips,AY,.28*ext);rotC(rig,B.Spine,AY,-.22+.72*ext);rotC(rig,B.Spine,AX,.08+.2*x);
+    _p4.copy(cpt(_p1,.1,CF.sh-.03,.27));_p4.lerp(_p3,ext);handTo(rig,1,_p4,elbowPole(1,_pr,.6),1);handTo(rig,-1,cpt(_p2,-.04,CF.sh+.06,.14),elbowPole(-1,_pl),1);}
+  else{// フック：外から回して、ひじを肩の高さに上げたまま横から当てる
+    rotC(rig,B.Hips,AY,(ext<0?.2*ext:.38*ext));rotC(rig,B.Spine,AY,ext<0?-.22+.5*ext:-.22+1.05*ext);rotC(rig,B.Spine,AX,.1+.12*x);
+    const s=clamp(ext,0,1),u=1-s;cpt(_p1,.14,CF.sh,.12);cpt(_p2,.62,CF.sh+.04,.42);_p4.copy(_p3).sub(cpt(_pf,0,CF.sh,0)).setLength(CF.arm*.82).add(_pf);
+    _p4.multiplyScalar(s*s).addScaledVector(_p2,2*u*s).addScaledVector(_p1,u*u);if(ext<0)_p4.addScaledVector(CF.r,-ext*.25).addScaledVector(CF.f,ext*.2);
+    handTo(rig,1,_p4,cdir(_pr,1,.35+.4*s,-.2),1);handTo(rig,-1,cpt(_p2,-.04,CF.sh+.06,.14),elbowPole(-1,_pl),1);}}
+// 前蹴り：c=ひざを上げる 0→1、x=足を押し出す 0→1、r=戻す 0→1
+function kickPose(e,rig,c,x,r,tgt){const B=rig.b,L=limbs(rig);if(!L.RF)return;const k=(1-r);
+  rotC(rig,B.Spine,AX,(-.06*c-.2*x)*k);rotC(rig,B.Hips,AX,-.06*x*k);rotC(rig,B.LeftUpLeg,AX,-.12*k);rotC(rig,B.LeftLeg,AX,.28*k);
+  L.RF.getWorldPosition(_p1);cpt(_p2,.1,CF.hip*.78,.3);tgtPt(_p3,e,tgt,true);_p4.copy(_p1).lerp(_p2,c*k).lerp(_p3,x*k);
+  ik2(B.RightUpLeg,B.RightLeg,L.RF,_p4,cdir(_pf,0,.6,1),1);guardPose(e,rig,1,true);}
+// 当たる瞬間に向けて加速し、少し止めてから戻す
+function strikeK(t,hit,dur){if(t<hit){const u=t/hit;return u<.25?-.22*(u/.25):-.22+1.22*Math.pow((u-.25)/.75,1.6);}const v=(t-hit-.05)/Math.max(.05,dur-hit-.05);return v<=0?1:1-smooth(clamp(v,0,1));}
+function smooth(x){return x*x*(3-2*x);}
+function playerStrike(e,rig,k){if(k.k==='p'){const ext=strikeK(k.t,k.hitAt,k.dur);punchPose(e,rig,k.n===1?'jab':k.n===2?'cross':'hook',ext,k.tgt);if(e===P&&ext>0&&k.t<=k.hitAt+.02)trail(rig,k.n===1?-1:1,k,false);}
+  else{const ch=k.hitAt*.55,c=clamp(k.t/ch,0,1),x=k.t<ch?0:smooth(clamp((k.t-ch)/(k.hitAt-ch),0,1)),r=k.t<k.hitAt+.08?0:smooth(clamp((k.t-k.hitAt-.08)/(k.dur-k.hitAt-.08),0,1));kickPose(e,rig,c,x,r,k.tgt);if(e===P&&x>0&&k.t<=k.hitAt+.02)trail(rig,1,k,true);}}
+// 敵のパンチ：ため（腕を引く）→当てる→戻す。種類（ストレート・フック）は1回ごとに選ぶ
+function foeStrike(e,rig){if(!e.ak)e.ak=Math.random()<.5?'hook':'cross';let ext;
+  if(e.wind>0){const u=1-e.wind/(e.windT||.45);ext=u<.72?-.4*smooth(u/.72):-.4+1.4*Math.pow((u-.72)/.28,1.6);}else{const v=1-e.atkT/.22;ext=v<.3?1:1-smooth((v-.3)/.7);}
+  punchPose(e,rig,e.ak,ext,P);}
+// やられ
+const REACTD={head:.34,hook:.46,body:.52,heavy:.62,block:.26};
+function setReact(e,k,sd){e.react={k,t:0,dur:REACTD[k],sd:sd||(Math.random()<.5?1:-1)};}
+function reactPose(e,rig){const B=rig.b,R=e.react,t=R.t,r=t<.05?smooth(t/.05):Math.pow(1-clamp((t-.05)/(R.dur-.05),0,1),2),sd=R.sd,gd=!e.npc&&(e.hostile||e===P);
+  if(R.k==='head'){rotC(rig,B.Spine,AX,-.32*r);rotC(rig,B.Spine1,AX,-.18*r);rotC(rig,B.Head,AX,-.6*r);rotC(rig,B.Head,AY,sd*.22*r);if(gd)guardPose(e,rig,1-r*.75,true);}
+  else if(R.k==='hook'){rotC(rig,B.Spine,AY,sd*.5*r);rotC(rig,B.Spine,AZ,-sd*.22*r);rotC(rig,B.Head,AY,sd*.95*r);rotC(rig,B.Head,AZ,-sd*.3*r);rotC(rig,B.Head,AX,-.2*r);if(gd)guardPose(e,rig,1-r*.9,true);}
+  else if(R.k==='body'){rotC(rig,B.Spine,AX,.62*r);rotC(rig,B.Spine1,AX,.3*r);rotC(rig,B.Head,AX,.15*r);rotC(rig,B.RightUpLeg,AX,-.25*r);rotC(rig,B.LeftUpLeg,AX,-.25*r);rotC(rig,B.RightLeg,AX,.45*r);rotC(rig,B.LeftLeg,AX,.45*r);
+    handTo(rig,1,cpt(_p1,.05,CF.hip+.1,.24),elbowPole(1,_pr),r);handTo(rig,-1,cpt(_p2,-.05,CF.hip+.14,.24),elbowPole(-1,_pl),r);}
+  else if(R.k==='heavy'){rotC(rig,B.Spine,AX,-.7*r);rotC(rig,B.Spine1,AX,-.25*r);rotC(rig,B.Head,AX,-.55*r);rotC(rig,B.Spine,AY,sd*.3*r);
+    handTo(rig,1,cpt(_p1,.5,CF.sh+.3,-.15),cdir(_pr,0,-1,-.5),r);handTo(rig,-1,cpt(_p2,-.5,CF.sh+.25,-.1),cdir(_pl,0,-1,-.5),r);}
+  else{rotC(rig,B.Spine,AX,-.14*r);rotC(rig,B.Head,AX,.12*r);handTo(rig,-1,cpt(_p1,-.08,CF.hd+.04,.2),cdir(_pl,-.5,-1,0),1);handTo(rig,1,cpt(_p2,.08,CF.hd,.22),cdir(_pr,.5,-1,0),1);}}
+// 拳・足の軌跡（自分の攻撃だけ）
+function trail(rig,sd,k,kick){const L=limbs(rig),b=kick?L.RF:sd>0?L.RH:L.LH;if(!b)return;b.getWorldPosition(_p1);if(k.th){for(let i=1;i<=3;i++){_p2.copy(k.th).lerp(_p1,i/3);fxDot(_p2.x,_p2.y,_p2.z,kick?.15:.11,0xfff0d8,.1);}}k.th=(k.th||new THREE.Vector3()).copy(_p1);}
+// 拳を握る：指のボーン（アニメには入っていない）を手のひら側へ曲げる。けんかの間だけ
+const FING=['Index','Middle','Ring','Pinky'],FCURL=[1.15,1.45,1.05];
+function fist(rig,on){const pre=rig.b.Hips&&/^mixamorig/.test(rig.b.Hips.name)?'mixamorig':'';
+  if(!rig.fg){rig.fg=[];for(const sd of ['Right','Left']){const n=x=>rig.model.getObjectByName(pre+sd+'Hand'+x);const h={sd,hand:limbs(rig)[sd==='Right'?'RH':'LH'],i1:n('Index1'),p1:n('Pinky1'),m1:n('Middle1'),b:[]};
+    for(const f of FING)for(let k=1;k<=3;k++){const b=n(f+k);if(b)h.b.push([b,b.quaternion.clone(),FCURL[k-1]]);}for(let k=1;k<=3;k++){const b=n('Thumb'+k);if(b)h.b.push([b,b.quaternion.clone(),k===1?.25:.55,1]);}rig.fg.push(h);}}
+  if(!on){if(rig.fon){for(const h of rig.fg)for(const x of h.b)x[0].quaternion.copy(x[1]);rig.fon=false;}return;}rig.fon=true;
+  for(const h of rig.fg){if(!h.hand||!h.i1||!h.p1||!h.m1)continue;for(const x of h.b)x[0].quaternion.copy(x[1]);h.hand.updateMatrixWorld(true);
+    h.hand.getWorldPosition(_p1);h.m1.getWorldPosition(_p2);h.i1.getWorldPosition(_p3);h.p1.getWorldPosition(_p4);_pf.subVectors(_p2,_p1).normalize();_pl.subVectors(_p3,_p4).normalize();
+    _pr.crossVectors(_pf,_pl);if(h.sd==='Left')_pr.negate();_pr.normalize();_pl.crossVectors(_pf,_pr).normalize();// _pl：指を手のひらへ曲げる回転軸
+    for(const x of h.b){const b=x[0];b.parent.getWorldQuaternion(_iq2);_iq2.invert();_iu.copy(x[3]?_pf:_pl).applyQuaternion(_iq2).normalize();_iq.setFromAxisAngle(_iu,x[2]*(x[3]&&h.sd==='Left'?-1:1));b.quaternion.premultiply(_iq);b.updateMatrixWorld(true);}}}
+// 倒れる：0〜0.4秒で重力のように加速して倒れ、少し跳ねる
+function fallK(t){if(t<.4)return (t/.4)*(t/.4);if(t<.58)return 1-.07*Math.sin((t-.4)/.18*Math.PI);return 1;}
+function animRig(e,dt,rig){const g=e.g;let y=e.y,rx=0;if(e.react){e.react.t+=dt;if(e.react.t>=e.react.dur)e.react=null;}
+  if(e.down){if(!e._dn){e._dn=1;e.fallT=e.flying?1:0;e._dust=0;}e.fallT+=dt;const k=fallK(e.fallT);rx=-(e.fallS||1)*Math.PI/2*k;y+=.14*k;if(e.fallT>=.4&&!e._dust){e._dust=1;if(!e.flying)dust(e.x,e.z);}}else e._dn=0;
   g.position.set(e.x,y-e.sink,e.z);g.rotation.y=e.spin>0?e.a+e.spin*14:e.a;g.rotation.x=rx;
   const dc=Math.hypot(e.x-cam.position.x,e.z-cam.position.z);const vis=dc<100;rig.model.visible=vis;if(!vis||!g.visible)return;
   const mv=e.down?0:(e.mv||0);let want='Idle',ts=1;if(mv>3.3){want='Run';ts=clamp(mv/6.2,.75,1.5);}else if(mv>.25){want='Walk';ts=clamp(mv/1.45,.6,2.4);}
   if(rig.cur!==want){const n=rig.acts[want],o=rig.acts[rig.cur];n.reset();n.play();if(o)n.crossFadeFrom(o,.18,false);rig.cur=want;}
-  rig.acts[want].timeScale=ts;rig.acc+=dt;if(dc>40&&rig.acc<1/12)return;rig.mixer.update(rig.acc);rig.acc=0;
-  if(e.down||dc>35)return;
-  const B=rig.b;const air=e===P&&e.y>(e.gy||0)+.05,crouch=e===P&&!!e.crouch&&!air;let any=e.act||e.wind>0||e.atkT>0||e.hitT>0||e.dodge>0||air||crouch;const guard=!e.npc&&!e.down&&mv<2.5&&((e.hostile&&e!==P)||(e===P&&P.fightT>0));
-  if(!any&&!guard)return;g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);
-  if(e.act){const k=e.act;const p=clamp(k.t/k.dur,0,1);const x=p<.38?p/.38:1-(p-.38)/.62;const ext=x*x*(3-2*x);
-    if(k.k==='p'){const left=k.n===1;rotC(rig,B.Spine,AY,(left?-.35:k.n===3?.6:.45)*ext);if(k.n===3)rotC(rig,B.Spine,AX,.25*ext);
-      const arm=left?B.LeftArm:B.RightArm,fore=left?B.LeftForeArm:B.RightForeArm,oa=left?B.RightArm:B.LeftArm,of=left?B.RightForeArm:B.LeftForeArm;
-      rotC(rig,oa,AX,-.9);rotC(rig,of,AX,-1.3);rotC(rig,arm,AX,(k.n===3?-1.95:-1.5)*ext-.6*(1-ext));rotC(rig,fore,AX,-1.2*(1-ext)-.1);}
-    else{rotC(rig,B.Spine,AX,-.35*ext);rotC(rig,B.RightUpLeg,AX,-1.55*ext);rotC(rig,B.RightLeg,AX,.15*ext);rotC(rig,B.RightArm,AX,.5*ext);rotC(rig,B.LeftArm,AX,-.7);rotC(rig,B.LeftForeArm,AX,-1.2);}}
+  rig.acts[want].timeScale=ts;rig.acc+=dt;if(dc>40&&rig.acc<1/12)return;
+  // three.js は値が変わらないボーンを書き直さないので、前のフレームで足したポーズが残って積み重なる。アニメの姿勢に戻してから更新する
+  if(rig.sv)for(const x of rig.sv)x[0].quaternion.copy(x[1]);rig.mixer.update(rig.acc);rig.acc=0;
+  if(!rig.sv)rig.sv=BONES.map(n=>[rig.b[n],new THREE.Quaternion()]).filter(x=>x[0]);for(const x of rig.sv)x[1].copy(x[0].quaternion);
+  if(dc>35)return;
+  const B=rig.b;if(e.down){if(rig.fon)fist(rig,false);if(e.fallT<.6){g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);const r=1-e.fallT/.6;rotC(rig,B.Head,AX,-.45*r);rotC(rig,B.RightArm,AX,-.6*r);rotC(rig,B.LeftArm,AX,-.6*r);rotC(rig,B.RightUpLeg,AX,-.35*r);rotC(rig,B.RightLeg,AX,.6*r);}return;}
+  const air=e===P&&e.y>(e.gy||0)+.05,crouch=e===P&&!!e.crouch&&!air;let any=e.act||e.wind>0||e.atkT>0||e.hitT>0||e.react||e.dodge>0||air||crouch;const guard=!e.npc&&!e.down&&mv<2.5&&((e.hostile&&e!==P)||(e===P&&P.fightT>0));
+  const fight=!!(e.act||e.wind>0||e.atkT>0||guard||(e.react&&!e.npc&&(e.hostile||e===P)));if(!any&&!guard){if(rig.fon)fist(rig,false);return;}g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);
+  cfr(e,rig);
+  if(e.act)playerStrike(e,rig,e.act);
   else if(e.dodge>0){rotC(rig,B.Spine,AX,.55);rotC(rig,B.RightArm,AX,-.6);rotC(rig,B.LeftArm,AX,-.6);}
   else if(air){const k=e.vy>0?1:.75;rotC(rig,B.RightUpLeg,AX,-.95*k);rotC(rig,B.RightLeg,AX,1.35*k);rotC(rig,B.LeftUpLeg,AX,-.55*k);rotC(rig,B.LeftLeg,AX,1.05*k);
     rotC(rig,B.Spine,AX,.12);rotC(rig,B.RightArm,AX,-.55);rotC(rig,B.LeftArm,AX,-.45);rotC(rig,B.RightForeArm,AX,-.6);rotC(rig,B.LeftForeArm,AX,-.6);}
   else if(crouch)crouchPose(e,rig,g);
-  else if(e.hitT>0){rotC(rig,B.Spine,AX,-.45);rotC(rig,B.Head,AX,-.45);rotC(rig,B.RightArm,AX,.4);rotC(rig,B.LeftArm,AX,.4);}
-  else if(e.wind>0){rotC(rig,B.Spine,AY,-.4);rotC(rig,B.RightArm,AX,.7);rotC(rig,B.RightForeArm,AX,-1.4);rotC(rig,B.LeftArm,AX,-.9);rotC(rig,B.LeftForeArm,AX,-1.3);}
-  else if(e.atkT>0){rotC(rig,B.Spine,AY,.5);rotC(rig,B.RightArm,AX,-1.6);rotC(rig,B.LeftArm,AX,-.9);rotC(rig,B.LeftForeArm,AX,-1.3);}
-  else if(guard){rotC(rig,B.RightArm,AX,-.85);rotC(rig,B.RightForeArm,AX,-1.35);rotC(rig,B.LeftArm,AX,-.95);rotC(rig,B.LeftForeArm,AX,-1.35);rotC(rig,B.Spine,AX,.12);}}
+  else if(e.react)reactPose(e,rig);
+  else if(e.hitT>0){setReact(e,'head');reactPose(e,rig);}
+  else if(e.wind>0||e.atkT>0)foeStrike(e,rig);
+  else if(guard){e.ak=null;guardPose(e,rig,1);}
+  fist(rig,fight);}
 const PEDLOOKS=['salary','salary','ol','hostess','host','student','oldman','salary','ol'];
 const actors=[];let P=null;
 // 敵の強さ（2026年11月30日、オーナーの指示で強くした）：体力×1.5（ボスは×1.35）、攻撃×1.3、攻撃の間隔×0.7、
@@ -1672,7 +1758,21 @@ for(let i=0;i<FXN;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:gl
 let fxi=0;
 function burst(x,y,z,n,col,spd,size,grav,life,normal){for(let i=0;i<n;i++){const p=fx[fxi=(fxi+1)%FXN];p.s.visible=true;setC(p.s.material,col);p.s.material.blending=normal?THREE.NormalBlending:THREE.AdditiveBlending;
   p.x=x;p.y=y;p.z=z;const a=rand(0,TAU),u=rand(-.3,1);p.vx=Math.cos(a)*spd*rand(.3,1);p.vz=Math.sin(a)*spd*rand(.3,1);p.vy=u*spd;p.g=grav;p.life=p.max=life*rand(.6,1.2);p.size=size;}}
-function updFX(dt){for(const p of fx){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue;}p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.s.position.set(p.x,p.y,p.z);const k=p.life/p.max;p.s.scale.setScalar(p.size*(p.g<0?(1.6-k):(.4+k)));p.s.material.opacity=k;}}
+// 当たりのエフェクト（2026年11月30日に作り直し）：大きな光の玉をやめ、当たった所に小さく鋭い光と衝撃の輪を出す。血は出さない
+const starTex=canvasTex(128,128,(g)=>{g.translate(64,64);const N=14;for(let i=0;i<N;i++){const a=i/N*TAU+(i%2)*.12,L=i%2?34:58,w=i%2?3:5;g.save();g.rotate(a);const gr=g.createLinearGradient(0,0,L,0);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.moveTo(0,-w);g.lineTo(L,0);g.lineTo(0,w);g.closePath();g.fill();g.restore();}
+  const r=g.createRadialGradient(0,0,0,0,0,18);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.beginPath();g.arc(0,0,18,0,TAU);g.fill();});
+const ringTex=canvasTex(128,128,(g)=>{const r=g.createRadialGradient(64,64,30,64,64,62);r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.72,'rgba(255,255,255,.95)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.beginPath();g.arc(64,64,62,0,TAU);g.fill();});
+const IMP=[];for(let i=0;i<12;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:i%2?ringTex:starTex,color:0xffffff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));s.visible=false;s.renderOrder=5;scene.add(s);IMP.push({s,life:0,max:1,a:0,b:0,ring:!!(i%2)});}
+let impi=0,fovKick=0;const _hp=new THREE.Vector3();
+function impact(p,sz,col){for(const ring of [false,true]){let o=null;for(let k=0;k<IMP.length;k++){const c=IMP[(impi+k)%IMP.length];if(c.ring===ring){o=c;impi=(impi+k+1)%IMP.length;break;}}
+  o.s.visible=true;o.s.position.copy(p);setC(o.s.material,col);o.s.material.rotation=rand(0,TAU);o.max=o.life=ring?.16:.12;o.a=ring?.18*sz:.5*sz;o.b=ring?.75*sz:.8*sz;o.s.scale.setScalar(o.a);o.s.material.opacity=1;}}
+function updImpacts(dt){fovKick=Math.max(0,fovKick-dt*22);for(const o of IMP){if(o.life<=0)continue;o.life-=dt;if(o.life<=0){o.s.visible=false;continue;}const k=1-o.life/o.max,e=1-(1-k)*(1-k);o.s.scale.setScalar(o.a+(o.b-o.a)*e);o.s.material.opacity=(o.ring?.45:1)*(1-k)*(1-k*.3);}}
+// 当たった所：パンチは顔、キックはみぞおち（相手の体の、打った人の側）
+function hitPt(out,e,body,src){const rg=e.g&&e.g.userData.rig;if(rg&&rg.b.Head&&!body){rg.b.Head.getWorldPosition(out);}else out.set(e.x,(e.g?e.g.position.y:0)+(body?1.02:1.55),e.z);
+  if(src){const dx=src.x-e.x,dz=src.z-e.z,d=Math.hypot(dx,dz)||1;out.x+=dx/d*.16;out.z+=dz/d*.16;}return out;}
+function fxDot(x,y,z,size,col,life){const p=fx[fxi=(fxi+1)%FXN];p.s.visible=true;setC(p.s.material,col);p.s.material.blending=THREE.AdditiveBlending;p.x=x;p.y=y;p.z=z;p.vx=p.vy=p.vz=0;p.g=0;p.life=p.max=life;p.size=size;}
+function dust(x,z){burst(x,.12,z,10,0x6a645c,1.6,.42,-.6,.7,true);}
+function updFX(dt){updImpacts(dt);for(const p of fx){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue;}p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.s.position.set(p.x,p.y,p.z);const k=p.life/p.max;p.s.scale.setScalar(p.size*(p.g<0?(1.6-k):(.4+k)));p.s.material.opacity=k;}}
 
 // markers
 const markers=[];
@@ -1904,33 +2004,33 @@ function hostiles(){return actors.filter(a=>a.hostile&&!a.down&&a!==P);}
 function nearestFoe(r,inclDown){let best=null,bd=r;for(const a of actors){if(a===P||a.npc||a.dead||(!inclDown&&a.down))continue;if(!a.hostile&&!(a.type==='ped'))continue;const d=dist(a,P);if(d<bd&&(a.hostile||inclDown==='any')){bd=d;best=a;}}return best;}
 function btnA(){if(P.car)return;if(P.downT>0||P.dodge>0)return;if(P.act){P.queue='p';return;}startAtk('p');}
 function btnB(){if(P.car)return;if(P.downT>0||P.dodge>0)return;if(P.act){P.queue='k';return;}startAtk('k');}
-function startAtk(k){const f=nearestFoe(4.2);if(f)P.a=Math.atan2(f.x-P.x,f.z-P.z);
-  if(k==='p'){P.combo=P.comboT>0?(P.combo%3)+1:1;P.act={k:'p',n:P.combo,t:0,dur:P.combo===3?.42:.27,hitAt:P.combo===3?.17:.1,hit:false};P.comboT=.75;}
-  else P.act={k:'k',n:0,t:0,dur:.5,hitAt:.22,hit:false};SFX.whiff();}
+function startAtk(k){const f=nearestFoe(4.2);if(f)P.a=Math.atan2(f.x-P.x,f.z-P.z);const tg=f&&dist(f,P)<3?f:null;
+  if(k==='p'){P.combo=P.comboT>0?(P.combo%3)+1:1;P.act={k:'p',n:P.combo,t:0,dur:P.combo===3?.44:P.combo===2?.3:.26,hitAt:P.combo===3?.18:P.combo===2?.12:.09,hit:false,tgt:tg};P.comboT=.75;}
+  else P.act={k:'k',n:0,t:0,dur:.55,hitAt:.24,hit:false,tgt:tg};SFX.whiff();}
 function btnD(){if(P.car||P.downT>0||P.dcd>0||airborne())return;const mv=getMove();P.act=null;P.dodge=.32;P.inv=.4;P.dcd=.55;P.da=mv.m>.2?Math.atan2(mv.x,mv.z):P.a+Math.PI;}
 function doHit(act){const range=act.k==='k'?2.3:1.95,cone=act.k==='k'?1.0:.9;let dmg=(act.k==='k'?17:act.n===3?15:9)*atkNow();const kb=act.k==='k'?9:act.n===3?7:2.2;let any=false;
   for(const e of actors.slice()){if(e===P||e.down||e.npc||e.dead||Math.abs((e.y||0)-(P.y||0))>1.6)continue;const d=dist(e,P);if(d>range+e.r)continue;const ang=Math.atan2(e.x-P.x,e.z-P.z);if(Math.abs(angDiff(P.a,ang))>cone)continue;
-    hurtActor(e,dmg,ang,kb,act.k==='k');any=true;}
-  if(any){P.heat=Math.min(100,P.heat+(act.k==='k'?11:7)*heatNow());hitstop=.055;shake=Math.max(shake,.18);(act.k==='k'?SFX.kick:SFX.hit)();}}
-function hurtActor(e,dmg,ang,kb,isKick){
+    hurtActor(e,dmg,ang,kb,act.k==='k',act.k==='k'?'body':act.n===3?'hook':'head');any=true;}
+  if(any){P.heat=Math.min(100,P.heat+(act.k==='k'?11:7)*heatNow());const big=act.k==='k'||act.n===3;hitstop=big?.085:.06;shake=Math.max(shake,big?.24:.15);if(big)fovKick=Math.max(fovKick,3.5);(act.k==='k'?SFX.kick:SFX.hit)();}}
+function hurtActor(e,dmg,ang,kb,isKick,rk){
   if(e.karami&&!e.hostile&&!e.npc)engage(e);
   if(e.dealer&&!e.hostile){e.hostile=true;e.ai=null;e.flee=0;toughen(e);toast(pick(['売人「やる気か、コラ！」','売人「なんしよっとか！」']),1.4);}
-  if(e.guard&&!isKick&&e.hitT<=0&&!e.down&&Math.abs(angDiff(e.a,Math.atan2(P.x-e.x,P.z-e.z)))<.9&&Math.random()<e.guard){dmg*=.15;kb*=.3;burst(e.x,1.4,e.z,6,0x6ab8ff,4,.5,6,.25);SFX.block();if(Math.random()<.3)toast('ガードされた！ 蹴りで崩せ',1.4);}
-  else burst(e.x,1.4,e.z,9,0xfff0a0,5,.55,8,.3);
+  if(e.guard&&!isKick&&e.hitT<=0&&!e.down&&Math.abs(angDiff(e.a,Math.atan2(P.x-e.x,P.z-e.z)))<.9&&Math.random()<e.guard){dmg*=.15;kb*=.3;setReact(e,'block');hitPt(_hp,e,false,P);impact(_hp,.5,0x9ad0ff);SFX.block();if(Math.random()<.3)toast('ガードされた！ 蹴りで崩せ',1.4);}
+  else{const kk=isKick||rk==='body';setReact(e,rk||(isKick?'body':'head'),rk==='hook'?-1:undefined);hitPt(_hp,e,kk,P);impact(_hp,kk||rk==='hook'?1:.75,0xfff4d8);burst(_hp.x,_hp.y,_hp.z,5,0xffffff,3.5,.09,9,.2);}
   e.hp-=dmg;e.hitT=isKick?.45:.28;e.wind=0;e.kx=Math.sin(ang)*kb;e.kz=Math.cos(ang)*kb;
   if(e.hostile||e.type==='cop'||e.tough){S.target=e;S.targetT=3;}
   if(e.type==='cop'){if(S.crimeCd<=0){addWanted(S.wanted<2?2-S.wanted:1);S.crimeCd=8;}e.hostile=true;e.chase=true;}
   else if(e.type==='ped'&&!e.hostile){panic(e);if(e.tough&&e.hp>0){e.hostile=true;toughen(e);e.speed=3.6;toast(pick(['「なんしよっとかキサン！」','「やるんか、こら！」','「痛かろうが！」']),1.6);}else crimeSeen(1);}
   if(e.hp<=0)knockOut(e,ang);}
-function knockOut(e,ang){e.down=true;e.dead=true;e.hp=0;e.deadT=0;e.kx=Math.sin(ang)*7;e.kz=Math.cos(ang)*7;
+function knockOut(e,ang){e.fallS=Math.abs(angDiff(e.a,ang+Math.PI))<Math.PI/2?1:-1;e.down=true;e.dead=true;e.hp=0;e.deadT=0;e.kx=Math.sin(ang)*7;e.kz=Math.cos(ang)*7;
   if(e.dealer)dealerBounty(e);
   else if(e.hostile&&e.type!=='cop'&&!e.npc){const m=e.money;S.money+=m;toast(`${fmt(m)} 手に入れた`,1.4);SFX.coin();}
   if(e===S.boss){showBoss(null);}if(e===S.target)S.target=null;}
 function panic(src){for(const a of actors)if(a.type==='ped'&&!a.hostile&&!a.npc&&dist(a,src)<16){a.flee=rand(4,7);a.fleeOff=rand(-.5,.5);}}
 function crimeSeen(n){if(S.crimeCd>0)return;for(const a of actors)if(a.type==='cop'&&!a.down&&dist(a,P)<38){addWanted(n);S.crimeCd=6;return;}if(Math.random()<.25)post(pick(['中洲で人が殴られとる…','今、天神でケンカ見た。こわ','オッサンが通行人どついとった']));}
 function addWanted(n){const was=S.wanted;S.wanted=clamp(S.wanted+n,0,5);S.lostT=0;if(S.wanted>was){toast(`手配度 ${'★'.repeat(S.wanted)}`,1.6);if(was===0)post(pick(['天神でパトカー何台も走っとる','中洲、サイレン鳴りっぱなし','警察が誰か追いよる！']),'@博多っ子速報');}}
-function hurtPlayer(dmg,src){if(P.inv>0)return;if(src&&typeof src.y==='number'&&Math.abs(src.y-(P.y||0))>1.6)return;// 高さが違う相手（屋上と地上）の攻撃は届かないif(P.car){if(P.car.bike){exitCar(true);toast('バイクから落とされた！',1.6);}else{P.car.hp-=dmg*.6;return;}}P.hp-=dmg;P.hitT=.3;P.act=null;P.regenT=0;const a=src?Math.atan2(P.x-src.x,P.z-src.z):P.a+Math.PI;P.kx=Math.sin(a)*(dmg>=16?9:4);P.kz=Math.cos(a)*(dmg>=16?9:4);
-  if(dmg>=18){P.downT=.9;P.down=true;}shake=Math.max(shake,.25);SFX.hurt();burst(P.x,1.4,P.z,6,0xff4a4a,4,.5,8,.3);$('vig').style.boxShadow='inset 0 0 120px rgba(255,0,30,.65)';setTimeout(()=>$('vig').style.boxShadow='inset 0 0 120px rgba(255,0,30,0)',220);
+function hurtPlayer(dmg,src){if(P.inv>0)return;if(src&&typeof src.y==='number'&&Math.abs(src.y-(P.y||0))>1.6)return;// 高さが違う相手（屋上と地上）の攻撃は届かないif(P.car){if(P.car.bike){exitCar(true);toast('バイクから落とされた！',1.6);}else{P.car.hp-=dmg*.6;return;}}P.hp-=dmg;P.hitT=.3;P.act=null;P.regenT=0;const a=src?Math.atan2(P.x-src.x,P.z-src.z):P.a+Math.PI;setReact(P,dmg>=18?'heavy':src&&src.ak==='hook'?'hook':'head',src&&src.ak==='hook'?1:undefined);P.fallS=Math.abs(angDiff(P.a,a+Math.PI))<Math.PI/2?1:-1;P.kx=Math.sin(a)*(dmg>=16?9:4);P.kz=Math.cos(a)*(dmg>=16?9:4);
+  if(dmg>=18){P.downT=.9;P.down=true;}shake=Math.max(shake,.25);SFX.hurt();hitPt(_hp,P,false,src);impact(_hp,.8,0xffd0c0);$('vig').style.boxShadow='inset 0 0 120px rgba(255,0,30,.65)';setTimeout(()=>$('vig').style.boxShadow='inset 0 0 120px rgba(255,0,30,0)',220);
   if(P.hp<=0){P.hp=0;die();}}
 function btnH(){if(P.car||P.heat<100||P.downT>0||S.cine)return;let t=nearestFoe(3.6,true);if(!t){toast('近くに敵がいない',1.2);return;}
   let name='極・博多一本背負い',kind='throw';
@@ -1945,7 +2045,7 @@ function btnH(){if(P.car||P.heat<100||P.downT>0||S.cine)return;let t=nearestFoe(
   P.heat=0;P.act=null;P.a=ang;S.cine={t:0,tgt:t,name,kind,done:false};tScale=.3;P.spin=.5;P.inv=1.6;
   $('heatname').textContent=name;$('heatname').style.display='block';SFX.whiff();}
 function updCine(rdt){const c=S.cine;if(!c)return;c.t+=rdt;const t=c.tgt;
-  if(!c.done&&c.t>.55){c.done=true;tScale=.45;const ang=Math.atan2(t.x-P.x,t.z-P.z);let dmg=t.boss?75:t.down?40:60;dmg*=atkNow();SFX.heat();shake=.6;hitstop=.12;burst(t.x,1.2,t.z,26,0x9ff0ff,8,.8,6,.5);burst(t.x,1.2,t.z,14,0xffffff,5,.5,4,.35);
+  if(!c.done&&c.t>.55){c.done=true;tScale=.45;const ang=Math.atan2(t.x-P.x,t.z-P.z);let dmg=t.boss?75:t.down?40:60;dmg*=atkNow();SFX.heat();shake=.6;hitstop=.12;fovKick=6;hitPt(_hp,t,false,P);impact(_hp,1.7,0xbff4ff);burst(_hp.x,_hp.y,_hp.z,14,0x9ff0ff,6,.18,6,.35);setReact(t,'heavy');t.fallS=1;
     if(c.kind==='river'){t.hp=0;t.down=true;t.dead=true;t.flying={t:0,sx:t.x,sz:t.z,ex:t.x+Math.sin(ang)*7,ez:t.z+Math.cos(ang)*7};if(t.dealer)dealerBounty(t);else if(t.hostile){S.money+=t.money;toast(`${fmt(t.money)} 手に入れた`,1.4);}if(t===S.boss)showBoss(null);post(pick(['人が那珂川に投げ込まれた！？','今、中洲で人が川に飛んだ','那珂川にドボンって音した']));}
     else{t.hitT=.5;t.hp-=dmg;t.kx=Math.sin(ang)*12;t.kz=Math.cos(ang)*12;if(t.hp<=0)knockOut(t,ang);else if(t===S.boss){t.downT=1.6;}S.target=t;S.targetT=3;}}
   if(c.t>1.15){S.cine=null;tScale=1;$('heatname').style.display='none';}}
@@ -1957,7 +2057,8 @@ function aiFighter(e,dt){const d=dist(e,P);const ang=Math.atan2(P.x-e.x,P.z-e.z)
   if(e.downT>0){e.downT-=dt;e.down=true;if(e.downT<=0)e.down=false;return;}
   if(e.hitT>0){e.hitT-=dt;return;}
   if(P.car&&e.type!=='cop'){e.a=lerpAng(e.a,ang,dt*4);if(d>6)go(e,e.speed*.8,dt);return;}
-  if(e.wind>0){e.wind-=dt;e.a=lerpAng(e.a,ang,dt*3);if(e.wind<=0){e.atkT=.22;if(d<e.reach+.45&&Math.abs(angDiff(e.a,ang))<1&&P.downT<=0)hurtPlayer(e.dmg,e);e.cd=rand(.9,1.9)*(e.boss?.55:1)*FOE.cd;}return;}
+  if(e.wind>0){e.wind-=dt;e.a=lerpAng(e.a,ang,dt*3);if(e.wind<(e.windT||.45)*.35&&d>.85&&d<e.reach+.6)moveEnt(e,Math.sin(ang)*Math.min(7,(d-.82)/Math.max(.03,e.wind))*dt,Math.cos(ang)*Math.min(7,(d-.82)/Math.max(.03,e.wind))*dt,e.r);// 打つ直前に踏み込む
+    if(e.wind<=0){e.atkT=.22;if(d<e.reach+.45&&Math.abs(angDiff(e.a,ang))<1&&P.downT<=0)hurtPlayer(e.dmg,e);e.cd=rand(.9,1.9)*(e.boss?.55:1)*FOE.cd;}return;}
   if(e.rush>0){e.rush-=dt;e.a=lerpAng(e.a,ang,dt*1.5);go(e,11,dt);if(d<1.3){e.rush=0;hurtPlayer(e.dmg+8,e);e.cd=1.2;}return;}
   e.cd-=dt;e.a=lerpAng(e.a,ang,dt*7);
   if(e.boss){e.rushCd-=dt;if(e.rushCd<=0&&d>3.5&&d<13){e.rush=.9;e.rushCd=rand(5,8);toast(`${e.name}の突進！ 避けろ！`,1.3);return;}}
@@ -3052,7 +3153,9 @@ function updPlayer(dt){P.fightT=hostiles().some(h=>dist(h,P)<9)?1:Math.max(0,(P.
   if(P.downT>0){P.downT-=dt;P.down=true;P.mv=0;if(P.downT<=0){P.down=false;P.inv=.6;}animHuman(P,dt);return;}
   const mv=getMove();
   if(P.dodge>0){P.dodge-=dt;P.mv=6;moveEnt(P,Math.sin(P.da)*9*dt,Math.cos(P.da)*9*dt,P.r);}
-  else if(P.act){const a=P.act;a.t+=dt;if(a.t<a.hitAt+.05)moveEnt(P,Math.sin(P.a)*2.2*dt,Math.cos(P.a)*2.2*dt,P.r);if(!a.hit&&a.t>=a.hitAt){a.hit=true;doHit(a);}
+  else if(P.act){const a=P.act;a.t+=dt;if(a.t<a.hitAt+.02){// 踏み込み：相手がいれば、当たる瞬間に拳（足）が届く間合い（パンチ0.8m・キック1.0m）まで詰める
+      const tg=a.tgt&&!a.tgt.down&&!a.tgt.dead?a.tgt:null;let sp=2.2;if(tg){const d=dist(tg,P),want=a.k==='k'?1.0:.8,left=Math.max(.02,a.hitAt-a.t);P.a=lerpAng(P.a,Math.atan2(tg.x-P.x,tg.z-P.z),Math.min(1,dt*18));sp=clamp((d-want)/left,0,9);}
+      if(sp>0)moveEnt(P,Math.sin(P.a)*sp*dt,Math.cos(P.a)*sp*dt,P.r);}if(!a.hit&&a.t>=a.hitAt){a.hit=true;doHit(a);}
     if(a.t>=a.dur){P.act=null;if(P.queue){const q=P.queue;P.queue=null;startAtk(q);}}P.mv=0;}
   else if(P.hitT>0){P.mv=0;}
   else if(mv.m>.12){P.a=lerpAng(P.a,Math.atan2(mv.x,mv.z),Math.min(1,dt*13));P.mv=(P.crouch?2.4:7.4)*mv.m;moveEnt(P,Math.sin(P.a)*P.mv*dt,Math.cos(P.a)*P.mv*dt,P.r);
@@ -3064,7 +3167,7 @@ function updPlayer(dt){P.fightT=hostiles().some(h=>dist(h,P)<9)?1:Math.max(0,(P.
 
 // ================= CAMERA =================
 const camPos=new THREE.Vector3(),camTgt=new THREE.Vector3();let camInit=false;
-function updCamera(dt){if(window.__cam){cam.position.copy(window.__cam.p);cam.lookAt(window.__cam.t);return;}// テスト用（スクリーンショット）
+function updCamera(dt){{const f=FOV0-fovKick;if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}}if(window.__cam){cam.position.copy(window.__cam.p);cam.lookAt(window.__cam.t);return;}// テスト用（スクリーンショット）
   if(mode==='title'||mode==='loading'){const t=performance.now()/1000*.07;camPos.set(-20+Math.sin(t)*60,26+Math.sin(t*1.7)*4,-20+Math.cos(t)*60);cam.position.copy(camPos);cam.lookAt(-6,6,-20);return;}
   if(keys.ArrowLeft){camYaw+=dt*2;camLookT=1.5;}if(keys.ArrowRight){camYaw-=dt*2;camLookT=1.5;}camLookT-=dt;
   const T=P.car||P;let D=S.room?3.6:P.car?(P.car.bike?5.6:9.5):4.4,h=S.room?2.2:P.car?(P.car.bike?2.5:3.6):2.15;
@@ -3135,7 +3238,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>
