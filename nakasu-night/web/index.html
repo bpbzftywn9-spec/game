@@ -260,6 +260,7 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
 <div class="ov" id="pause"><div class="panel" style="text-align:center"><h3 class="dg" style="color:var(--pink)">ポーズ</h3>
   <p style="font-size:13px;line-height:1.75;text-align:left">黄色の<b style="color:#ffd84a">◆</b>とミニマップの<b style="color:#ffd84a">黄色い線</b>＝次の目的地<br>黄色の<b style="color:#ffd84a">！</b>＝メインストーリー<br>水色の<b style="color:#3de0ff">？</b>＝サブストーリー<br>緑の<b style="color:#8dff7a">¥</b>＝屋台・コンビニ・飲み屋（回復）<br>右上の<b>📱</b>（Pキー）＝スマホ（連絡・ヨルスナ・カメラ）<br>居酒屋・スナック・バー・クラブに入ると、客に近づいて「奢る」、カウンターで「みんなに奢る」。奢るとヨルスナのフォロワーが増え、特典がもらえる<br>街ではよく絡まれる。頭に赤い<b style="color:#ff4a4a">！</b>が出た人が近づいてきたら構えろ（先に殴っても手配度は上がらない）。絡まれている人を助けるとお礼とフォロワー<br>ミニマップの<b style="color:#c06bff">紫の点</b>＝売人（22時〜4時に街灯の下に現れる。倒すと商店会から報奨金）<br>攻撃を当ててゲージ満タンで<b style="color:#3de0ff">極</b>＝ヒートアクション。川・屋台・車・壁の近くで技が変わる。<br>市民や警官を殴る・車を奪うと<b style="color:#ffd84a">手配度</b>が上がる。警察の視界から消えれば下がる。</p>
   <p id="pobj" style="font-size:14px;line-height:1.6;text-align:left;background:rgba(255,216,74,.12);border-left:4px solid #ffd84a;padding:8px 10px;border-radius:0 8px 8px 0"></p><button class="mbtn pri" id="bResume">再開</button><button class="mbtn" id="bAdRew" style="display:none;border-color:#3de0ff;color:#bff4ff">📺 広告を見て 10,000円 もらう</button><button class="mbtn" id="bSave">セーブ</button><button class="mbtn" id="bPrem" style="border-color:#ffd84a;color:#ffe9a0">💎 プレミアムショップ</button><button class="mbtn" id="bMyCar" style="display:none">🚗 マイカーを呼ぶ</button><button class="mbtn" id="bMyBike" style="display:none">🏍 バイクを呼ぶ</button><button class="mbtn" id="bQ">画質</button><button class="mbtn" id="bNoAds" style="display:none;font-size:15px">🚫 広告を消す（800円）</button><button class="mbtn" id="bSpon">協力店舗：BAR YAHMAN</button><button class="mbtn" id="bTitle">タイトルへ</button></div></div>
+<div class="ov" id="daily" style="background:rgba(4,4,14,.9)"><h2 class="dg">今日のログインボーナス</h2><p style="margin:0;color:#bbb">毎日1回、ランダムで何かもらえる</p><p id="dailytx" style="font-size:24px;font-weight:900;color:#ffd84a;margin:14px 0 4px"></p><p id="dailyx3" style="margin:0 0 10px;color:#bff4ff"></p><button class="mbtn" id="bDailyAd" style="display:none;border-color:#3de0ff;color:#bff4ff">📺 広告を見て3倍で受け取る</button><button class="mbtn pri" id="bDailyOk">受け取る</button></div>
 <div class="ov" id="ending"><h2 class="dg">第一部 完</h2><p id="endtx"></p><button class="mbtn pri" id="bEndOk">自由行動を続ける</button><button class="mbtn" id="bSpon2">協力店舗：BAR YAHMAN</button></div>
 <div class="ov" id="spon" style="background:rgba(0,0,0,.7);z-index:36"><div class="panel" style="text-align:left">
   <h3 class="dg" style="color:#ff7a3a">BAR YAHMAN</h3><div class="sub">福岡・中洲のエンターテイメントバー。「夜のディズニーランド」。</div>
@@ -1679,7 +1680,9 @@ const goalPil=new THREE.Mesh(pillarG,linMat(new THREE.MeshBasicMaterial({color:0
 
 // ================= STATE =================
 let mode='loading',tScale=1,hitstop=0,shake=0,camYaw=0,camLookT=0,mission=null,runToken=0;
-const S={followers:0,posts:[],msgs:{},ms:[],venue:null,clock:20*60,gotGrants:[],own:{},eq:{outfit:null,weapon:null,car:null,bike:null,acc:[]},t:0,money:0,ch:0,subs:{},maxhp:100,atk:1,wanted:0,lostT:0,seen:false,crimeCd:0,room:null,goal:null,goalLabel:'',boss:null,cine:null,nextEnc:60,target:null,targetT:0,news:'天神ビジョン　今夜の博多は晴れ。中洲の屋台は通常営業中。夜のディズニーランド・BAR YAHMANは中洲2丁目で深夜営業中！',flicker:0};
+// ロープ（道具・買い切り。2026年11月30日、オーナーの指示）：屋上の端で「ロープで降りる」と、落下のダメージなしで下まで降りる
+const ROPE_ITEM=['ロープ（道具）',3000,'屋上の端で「ロープで降りる」。何度でも使える',()=>{if(S.tools.rope)return 'ロープはもう持っている';S.tools.rope=1;setTimeout(()=>toast('屋上の端に立つと「ロープで降りる」が出る',3.2),1500);}];
+const S={tools:{},followers:0,posts:[],msgs:{},ms:[],venue:null,clock:20*60,gotGrants:[],own:{},eq:{outfit:null,weapon:null,car:null,bike:null,acc:[]},t:0,money:0,ch:0,subs:{},maxhp:100,atk:1,wanted:0,lostT:0,seen:false,crimeCd:0,room:null,goal:null,goalLabel:'',boss:null,cine:null,nextEnc:60,target:null,targetT:0,news:'天神ビジョン　今夜の博多は晴れ。中洲の屋台は通常営業中。夜のディズニーランド・BAR YAHMANは中洲2丁目で深夜営業中！',flicker:0};
 function makePlayer(){P=spawnActor('player',POS.start.x,POS.start.z,{look:'player',hp:100});P.a=Math.PI/2;P.heat=0;P.act=null;P.queue=null;P.combo=0;P.comboT=0;P.dodge=0;P.inv=0;P.downT=0;P.car=null;P.dcd=0;P.regenT=0;}
 
 // ================= UI =================
@@ -1838,6 +1841,16 @@ function stairGround(x,z,y){let best=-1,lane=null;for(const s of STAIRS){const d
 function groundAt(x,z,r,y){if(S.room){P.lane=null;return 0;}let g=0;for(const b of BLD){if(y+STEP<b.h)continue;if(x+r<b.x0||x-r>b.x1||z+r<b.z0||z-r>b.z1)continue;if(b.h>g)g=b.h;}
   if(y>2)for(const b of ROOFOBJ){if(y+STEP<b.h||x+r<b.x0||x-r>b.x1||z+r<b.z0||z-r>b.z1)continue;if(b.h>g)g=b.h;}
   const st=stairGround(x,z,y);if(st.h>g){g=st.h;P.lane=st.lane;P.onSt=true;}else{P.lane=null;P.onSt=false;}return g;}
+const ropeLine=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xe8d8a8}));l.visible=false;l.frustumCulled=false;scene.add(l);return l;})();
+// 屋上の端：建物の屋上に立っていて、端まで1.4m以内、外側がその場より2.2m以上低いとき
+function ropeEdge(){if(!S.tools.rope||!P._gnd||P._st||P.y<3||S.room||P.car)return null;const b=BLD.find(b=>P.x>=b.x0-.05&&P.x<=b.x1+.05&&P.z>=b.z0-.05&&P.z<=b.z1+.05&&Math.abs(b.h-P.y)<.08);if(!b)return null;
+  const E=[[P.x-b.x0,-1,0],[b.x1-P.x,1,0],[P.z-b.z0,0,-1],[b.z1-P.z,0,1]].sort((a,c)=>a[0]-c[0])[0];if(E[0]>1.4)return null;const nx=E[1],nz=E[2];
+  const ex=nx<0?b.x0:nx>0?b.x1:P.x,ez=nz<0?b.z0:nz>0?b.z1:P.z,tx=ex+nx*.75,tz=ez+nz*.75;if(isWater(tx,tz)||tx<XMIN||tx>XMAX||tz<ZMIN||tz>ZMAX)return null;
+  const sl=P.lane,so=P.onSt,g=groundAt(tx,tz,.3,P.y);P.lane=sl;P.onSt=so;if(P.y-g<2.2)return null;return {tx,tz,ex,ez,a:Math.atan2(-nx,-nz)};}
+function startRope(e){if(P.rope)return;setCrouch(false);P.rope={x:e.tx,z:e.tz,a:e.a,ax:e.ex,az:e.ez,top:P.y+.05};P.x=e.tx;P.z=e.tz;P.a=e.a;P.vy=0;ropeLine.visible=true;toast('ロープで降りる',1.2);}
+function updRope(dt){const R=P.rope;P.x=R.x;P.z=R.z;P.a=R.a;P.mv=0;P.y-=5.5*dt;const g=groundAt(R.x,R.z,P.r*.7,P.y);
+  const a=ropeLine.geometry.attributes.position;a.setXYZ(0,R.ax,R.top,R.az);a.setXYZ(1,P.x+Math.sin(R.a)*.25,Math.max(P.y,g)+1.5,P.z+Math.cos(R.a)*.25);a.needsUpdate=true;
+  if(P.y<=g){P.y=g;P.vy=0;P.gy=g;P.rope=null;ropeLine.visible=false;P._lx=P.x;P._lz=P.z;P._gnd=true;SFX.land();}animHuman(P,dt);}
 function airborne(){return (P.vy||0)!==0||P.y>(P.gy||0)+.02;}
 function btnJ(){if(P.car||P.down||P.downT>0||P.dodge>0||P.act||P.hitT>0||airborne())return;setCrouch(false);P.vy=JUMPV;SFX.jump();}
 function setCrouch(on){if(!!P.crouch===on)return;P.crouch=on;$('bC').classList.toggle('on',on);}
@@ -2197,18 +2210,18 @@ function refreshMarkers(){if(!markers.length){makeMarker('main',POS.snack,'main'
 const SHOPS={yahman:{h:'BAR YAHMAN',sub:'中洲の「夜のディズニーランド」。お酒は20歳になってから。ゲーム内の飲食はフィクションです。',prem:['d_yset','d_ychamp','d_ytower']},
   snack:{h:'スナック 月光',sub:'千鶴ママの店。お酒は20歳になってから。ゲーム内の飲食はフィクションです。',prem:['d_mizu','d_shochu','d_mama']},
   yatai:{h:'中洲の屋台',sub:'博多の夜はやっぱりここ。',items:[['おでん',400,'体力 +25',()=>heal(25)],['ラーメン',600,'体力 +40',()=>heal(40)],['焼きラーメン',900,'体力 +60',()=>heal(60)],['もつ鍋',1800,'体力 全回復',()=>heal(999)]]},
-  conv:{h:'ヨカマート',sub:'24時間営業。だいたい何でもある。',items:[['栄養ドリンク',500,'ヒートゲージ +50',()=>{P.heat=Math.min(100,P.heat+50);}],['包帯',1200,'体力 +50',()=>heal(50)],['プロテイン',8000,'最大体力 +20（上限200）',()=>{if(S.maxhp>=200)return false;S.maxhp+=20;P.hp+=20;}],['メリケンサック',30000,'攻撃力 +30%（1回だけ）',()=>{if(S.atk>1)return false;S.atk=1.3;}]]}};
+  conv:{h:'ヨカマート',sub:'24時間営業。だいたい何でもある。',items:[['栄養ドリンク',500,'ヒートゲージ +50',()=>{P.heat=Math.min(100,P.heat+50);}],['包帯',1200,'体力 +50',()=>heal(50)],['プロテイン',8000,'最大体力 +20（上限200）',()=>{if(S.maxhp>=200)return false;S.maxhp+=20;P.hp+=20;}],['メリケンサック',30000,'攻撃力 +30%（1回だけ）',()=>{if(S.atk>1)return false;S.atk=1.3;}],ROPE_ITEM]}};
 function heal(n){if(P.hp>=S.maxhp)return false;P.hp=Math.min(S.maxhp,P.hp+n);}
 function openShop(k){const s=SHOPS[k];mode='shop';$('shoph').textContent=s.h;$('shopsub').textContent=s.sub;const box=$('shopitems');box.innerHTML='';
   if(s.prem){premList(box,s.prem);$('shop').style.display='flex';return;}
   shopItems(box,s.items);$('shop').style.display='flex';}
 function shopItems(box,items){for(const [n,p0,d,fn] of items){const p=S.followers>=3000?Math.round(p0*.8/10)*10:p0;const b=document.createElement('button');b.className='item';const l=document.createElement('div');l.textContent=n;const sm=document.createElement('small');sm.textContent=d;l.append(sm);const pr=document.createElement('span');pr.textContent=fmt(p);b.append(l,pr);
-    b.onclick=()=>{if(S.money<p){toast('金が足りない',1.4);return;}if(fn()===false){toast('今は必要ない',1.4);return;}S.money-=p;SFX.coin();toast(n+' を買った',1.4);updHUD();};box.append(b);}}
+    b.onclick=()=>{if(S.money<p){toast('金が足りない',1.4);return;}const r=fn();if(typeof r==='string'){toast(r,1.6);return;}if(r===false){toast('今は必要ない',1.4);return;}S.money-=p;SFX.coin();toast(n+' を買った',1.4);updHUD();};box.append(b);}}
 const heatUp=n=>{if(P.heat>=100)return false;P.heat=Math.min(100,P.heat+n);};
 // 街の店・商業施設の品書き（ゲーム内のお金。飲食はフィクション）
 const GENMENU={ramen:{sub:'博多の豚骨。ゲーム内の飲食はフィクションです。',items:[['ラーメン',700,'体力 +40',()=>heal(40)],['替え玉',150,'体力 +10',()=>heal(10)],['餃子',400,'体力 +20',()=>heal(20)]]},
   cafe:{sub:'ひと休み。ゲーム内の飲食はフィクションです。',items:[['ブレンドコーヒー',450,'ヒートゲージ +20',()=>heatUp(20)],['ナポリタン',900,'体力 +35',()=>heal(35)],['プリン',400,'体力 +15',()=>heal(15)]]},
-  drug:{sub:'くすりと日用品。',items:[['栄養ドリンク',500,'ヒートゲージ +50',()=>heatUp(50)],['湿布',600,'体力 +25',()=>heal(25)],['包帯',1200,'体力 +50',()=>heal(50)]]},
+  drug:{sub:'くすりと日用品。',items:[['栄養ドリンク',500,'ヒートゲージ +50',()=>heatUp(50)],['湿布',600,'体力 +25',()=>heal(25)],['包帯',1200,'体力 +50',()=>heal(50)],ROPE_ITEM]},
   shop:{sub:'地元の酒と食料品。お酒は20歳になってから。',items:[['お茶',150,'体力 +5',()=>heal(5)],['からし明太子',1500,'体力 +45',()=>heal(45)],['焼酎の小瓶',900,'ヒートゲージ +40',()=>heatUp(40)]]},
   wagashi:{sub:'博多の和菓子。',items:[['銘菓（ひとつ）',300,'体力 +15',()=>heal(15)],['羊羹',900,'体力 +40',()=>heal(40)]]},
   tea:{sub:'お茶と反物。',items:[['八女茶',800,'体力 +30',()=>heal(30)],['手ぬぐい（おみやげ）',1200,'ヒートゲージ +30',()=>heatUp(30)]]},
@@ -2217,6 +2230,19 @@ function openGenMenu(cat,title){const M=GENMENU[cat]||GENMENU.shop;const box=sho
 let premFromShop=false;
 function openPremShop(cat){mode='shop';premFromShop=true;openPrem(cat);}
 // モールの奥の店：品書き（ゲーム内のお金）と、広告を見ると無料でもらえるもの（店ごとに3分に1回）
+// 毎日のログインボーナス（2026年11月30日、オーナーの指示）：日本時間で1日1回、ランダムで何かもらえる。広告を最後まで見ると3倍。
+// 中身はその日のうちは変わらない（dailyPend）。遊べる状態になって5秒たったら出す
+const Daily={chk:0,open:false,
+  kinds(){const r=Math.random();if(r<.55)return {kind:'money',n:ri(5,30)*1000};if(r<.8)return {kind:'fol',n:ri(20,60)};if(S.maxhp<=194)return {kind:'maxhp',n:2};return {kind:'money',n:ri(10,30)*1000};},
+  pend(){const d=jstDay();if(!S.dailyPend||S.dailyPend.day!==d)S.dailyPend=Object.assign({day:d},this.kinds());return S.dailyPend;},
+  txt(k,m){const n=k.n*m;return k.kind==='money'?fmt(n):k.kind==='fol'?'ヨルスナのフォロワー +'+n:'最大体力 +'+Math.min(n,200-S.maxhp)+'（上限200）';},
+  tick(){if(this.open)return;const t=Ads.now();if(t<this.chk)return;this.chk=t+2;
+    if(mode!=='play'||mission||S.cine||P.rope||t-Ads.start<5||S.dailyDay===jstDay())return;this.show();},
+  show(){const k=this.pend();this.open=true;mode='daily';$('dailytx').textContent=this.txt(k,1);$('dailyx3').textContent=Ads.mode==='off'?'':'広告を最後まで見ると3倍：'+this.txt(k,3);
+    $('daily').style.display='flex';Ads.reward('daily_bonus',$('bDailyAd'),()=>this.claim(3));},
+  claim(m){if(!this.open)return;const k=S.dailyPend||this.pend();if(k.kind==='money')S.money+=k.n*m;else if(k.kind==='fol')gainFollowers(k.n*m,'ログインボーナス');else{const add=Math.min(k.n*m,200-S.maxhp);S.maxhp+=add;P.hp=Math.min(S.maxhp,P.hp+add);}
+    S.dailyDay=k.day;S.dailyPend=null;this.open=false;$('daily').style.display='none';$('bDailyAd').style.display='none';if(mode==='daily'||mode==='ad')mode='play';SFX.coin();toast('ログインボーナス：'+this.txt(k,m)+(m>1?'（3倍）':''),3);updHUD();save();}};
+$('bDailyOk').onclick=()=>Daily.claim(1);
 const MALL_AD_CD=180;
 const MALLSHOP={ramen:{n:'らーめん 一福 モール店',sub:'博多の豚骨。ゲーム内の飲食はフィクションです。',items:GENMENU.ramen.items,ad:['📺 広告を見て、ラーメン一杯 無料','体力 全回復',()=>{P.hp=S.maxhp;}]},
   izakaya:{n:'居酒屋 えびす丸 モール店',sub:'お酒は20歳になってから。ゲーム内の飲食はフィクションです。',items:[['生ビール',600,'体力 +20',()=>heal(20)],['焼鳥の盛り合わせ',900,'体力 +35',()=>heal(35)],['もつ鍋',1800,'体力 全回復',()=>heal(999)]],
@@ -2586,7 +2612,8 @@ $('phBack').onclick=()=>{if(phView==='thread')phoneApp('contacts');else if(phVie
 let ctxAct=null;
 function updCtx(){let lbl=null,act=null;
   if(P.car){lbl='降りる';act=()=>exitCar();}
-  else if(!S.cine&&P.downT<=0&&(P.y||0)>=.8){if(!S.room&&!mission&&(S.s2||0)>=1){const d=nearSDoor();if(d){lbl='扉を開ける';act=()=>tryDoor(d);}}}
+  else if(!S.cine&&P.downT<=0&&(P.y||0)>=.8&&!P.rope){if(!S.room&&!mission&&(S.s2||0)>=1){const d=nearSDoor();if(d){lbl='扉を開ける';act=()=>tryDoor(d);}}
+    if(!act){const e=ropeEdge();if(e){lbl='ロープで降りる';act=()=>startRope(e);}}}
   else if(!S.cine&&P.downT<=0&&(P.y||0)<.8){
     for(const m of markers)if(m.on&&Math.hypot(m.p.x-P.x,m.p.z-P.z)<2.6){lbl=m.label||'話す';act=()=>useMarker(m);break;}
     if(!act&&S.venue){let best=null,bd=1.9;for(const a of actors){if(!a.guest||a.treated)continue;const d=dist(a,P);if(d<bd){bd=d;best=a;}}if(best){lbl='奢る';act=()=>openTreat(best);}}
@@ -2804,7 +2831,7 @@ function cleanupMission(){runToken++;mission=null;waiters.length=0;for(const a o
 $('bRevive').onclick=()=>{$('dead').style.display='none';cleanupMission();S.venue=null;if(P.car)exitCar(true);S.room=null;scene.fog.near=40;scene.fog.far=200;S.wanted=0;
   for(const c of cars.slice())if(c.police)removeCar(c);if(Ads.freeHosp)Ads.freeHosp=false;else S.money=Math.floor(S.money*.9);$('bAdHosp').style.display='none';P.hp=S.maxhp;P.down=false;P.downT=0;P.x=POS.hosp.x;P.z=POS.hosp.z;P.a=Math.PI/2;camYaw=P.a;mode='play';refreshMarkers();save();
   post('博多中央病院から、ガラの悪い人が退院していった','@天神OL日記');Ads.soon('hospital');};
-function save(){const d={v:2,cineDay:S.cineDay||'',s2:S.s2||0,s2n:S.s2n||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
+function save(){const d={v:2,tools:S.tools,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',s2:S.s2||0,s2n:S.s2n||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
 function load(){try{return JSON.parse(localStorage.getItem('nakasu_night_v1')||'null');}catch(e){return null;}}
 
 // ================= MENUS =================
@@ -2816,7 +2843,7 @@ const openSpon=()=>{$('spon').style.display='flex';};$('bSpon').onclick=openSpon
 $('bTitle').onclick=()=>{save();location.reload();};
 $('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast('第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
 function begin(data){initAudio();Ads.start=Ads.now();document.body.classList.remove('ttl');$('title').style.display='none';mode='play';
-  if(data){S.money=data.money||0;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.cineDay=data.cineDay||'';S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
+  if(data){S.money=data.money||0;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.cineDay=data.cineDay||'';S.tools=data.tools||{};S.dailyDay=data.dailyDay||'';S.dailyPend=data.dailyPend||null;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
   P.x=POS.start.x;P.z=POS.start.z;P.a=Math.PI/2;
   if(data){try{const r=JSON.parse(sessionStorage.getItem('nakasu_ret')||'null');sessionStorage.removeItem('nakasu_ret');if(r&&walkable(r.x,r.z)){P.x=r.x;P.z=r.z;}}catch(e){}}
   camYaw=P.a;refreshMarkers();S.nextEnc=S.t+25;setTimeout(()=>Net.pullGrants(),1500);
@@ -2857,6 +2884,7 @@ function drawVision(dt){visT-=dt;visX-=dt*90;if(visT>0)return;visT=.06;const g=v
 // ================= PLAYER UPDATE =================
 function updPlayer(dt){P.fightT=hostiles().some(h=>dist(h,P)<9)?1:Math.max(0,(P.fightT||0)-dt);P.inv=Math.max(0,P.inv-dt);P.dcd=Math.max(0,P.dcd-dt);P.comboT=Math.max(0,P.comboT-dt);P.hitT=Math.max(0,(P.hitT||0)-dt);if(P.spin>0)P.spin-=dt;
   if(P.car){P.mv=0;P.y=0;P.vy=0;setCrouch(false);return;}
+  if(P.rope){updRope(dt);return;}
   updVertical(dt);if(P.act||P.dodge>0||P.downT>0)setCrouch(false);
   if(P.kx||P.kz){moveEnt(P,P.kx*dt,P.kz*dt,P.r);const k=Math.exp(-7*dt);P.kx*=k;P.kz*=k;}
   if(P.downT>0){P.downT-=dt;P.down=true;P.mv=0;if(P.downT<=0){P.down=false;P.inv=.6;}animHuman(P,dt);return;}
@@ -2923,7 +2951,7 @@ function frame(now){requestAnimationFrame(frame);let rdt=Math.min(.05,(now-last)
   goalPil.material.opacity=.2+.1*Math.sin(now/200);
   if(P&&mode!=='title'&&mode!=='loading'){updObjective();if(mode==='play')updRoute(rdt);updHUD();drawMap();updWP();}
   if(S.goal)goalPil.position.set(S.goal.x,20,S.goal.z);
-  Music.update(rdt);bgmTick();Ads.tick();updCamera(rdt);if(composer&&Q>0){finalPass.uniforms.time.value=(now/1000)%10;composer.render(rdt);}else R.render(scene,cam);
+  Music.update(rdt);bgmTick();Ads.tick();Daily.tick();updCamera(rdt);if(composer&&Q>0){finalPass.uniforms.time.value=(now/1000)%10;composer.render(rdt);}else R.render(scene,cam);
   if(snapCb){const cb=snapCb;snapCb=null;let url='';try{const src=R.domElement,sz=Math.min(src.width,src.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(src,(src.width-sz)/2,(src.height-sz)/2,sz,sz,0,0,320,320);url=c.toDataURL('image/jpeg',.72);}catch(e){}cb(url);}}
 
 // ================= START =================
@@ -2945,7 +2973,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,Daily,ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
 }
 </script>
 </body></html>

@@ -2,7 +2,7 @@
 # three.js は web/lib/three/ に同梱しているので、web/index.html をそのまま開く（ネット接続不要）。
 import asyncio, os
 from playwright.async_api import async_playwright
-JS='''(()=>{const G=__G;if(G.mode==='talk'){G.advance();G.advance();return 'talk';}
+JS='''(()=>{const G=__G;if(G.mode==='talk'){G.advance();G.advance();return 'talk';}if(G.mode==='daily'){document.getElementById('bDailyOk').click();return 'daily';}
 if(G.mode!=='play')return G.mode;
 const h=G.hostiles();if(h.length){const e=h[0];G.P.x=e.x+1.2;G.P.z=e.z;G.P.heat=100;G.knockOut(e,0);return 'ko '+e.name;}
 if(G.S.wanted>0){G.S.wanted=0;return 'unwant';}
@@ -24,7 +24,7 @@ async def main():
     shots=0
     for ch in range(7):
       for i in range(12):
-        await pg.evaluate("(()=>{const G=__G;if(G.mode==='talk'){G.advance();G.advance();}})()"); await pg.wait_for_timeout(150)
+        await pg.evaluate("(()=>{const G=__G;if(G.mode==='talk'){G.advance();G.advance();}if(G.mode==='daily')document.getElementById('bDailyOk').click();})()"); await pg.wait_for_timeout(150)
       # start main mission
       r=await pg.evaluate("(()=>{const G=__G;const m=G.markers.find(m=>m.id==='main');G.P.x=m.p.x;G.P.z=m.p.z;G.useMarker(m);return G.S.ch})()")
       print('start ch',r)
