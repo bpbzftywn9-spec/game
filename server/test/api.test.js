@@ -223,7 +223,7 @@ test('紹介コード: register codes, fixed per player, referred sales and the 
   assert.equal((await call('POST', '/api/admin/refcodes?game=nakasu', { code: 'taiki', name: 'TAIKIさん' }, null, ADMIN)).status, 200);
   assert.equal((await call('POST', '/api/admin/refcodes?game=nakasu', { code: 'ONYO-1', name: 'おにょさん', rate: 0.25 }, null, ADMIN)).status, 200);
   const codes = (await call('GET', '/api/admin/refcodes?game=nakasu', undefined, null, ADMIN)).body;
-  assert.deepEqual(codes.codes.map(c => [c.code, c.rate, c.link]), [['TAIKI', 0.2, 'https://nakasu.example/?ref=TAIKI'], ['ONYO1', 0.25, 'https://nakasu.example/?ref=ONYO1']]);
+  assert.deepEqual(codes.codes.filter(c => c.code !== '9HQ9S').map(c => [c.code, c.rate, c.link]), [['TAIKI', 0.2, 'https://nakasu.example/?ref=TAIKI'], ['ONYO1', 0.25, 'https://nakasu.example/?ref=ONYO1']]);
 
   // a referred player
   const a = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
@@ -276,4 +276,34 @@ test('紹介コード: register codes, fixed per player, referred sales and the 
   assert.ok(rep.withoutCode.orders >= 1);
   assert.equal((await call('GET', '/api/admin/referrals?game=nakasu&month=2020-01', undefined, null, ADMIN)).body.total.orders, 0);
   assert.equal((await call('GET', '/api/admin/referrals?month=2026-13', undefined, null, ADMIN)).status, 400);
+  // per-player detail for the owner, and the promoter's own page
+  const meA = (await call('GET', '/api/me', undefined, a)).body;
+  assert.match(meA.no, /^[0-9A-F]{6}$/);
+  const det = (await call('GET', '/api/admin/referrals/players?game=nakasu&code=taiki', undefined, null, ADMIN)).body;
+  assert.equal(det.summary.users, 1);
+  assert.equal(det.summary.payers, 1);
+  assert.equal(det.summary.gross, 5000);
+  assert.equal(det.players[0].no, meA.no);
+  assert.equal(det.players[0].orders, 2);
+  assert.equal(det.orders.length, 2);
+  assert.ok(det.orders.every(o => o.no === meA.no && o.product && o.amount === 2500));
+  assert.equal((await call('GET', '/api/admin/referrals/players?game=nakasu&code=TAIKI')).status, 401);
+  assert.equal((await call('GET', '/api/admin/referrals/players?game=nakasu&code=NOPE', undefined, null, ADMIN)).status, 404);
+  const tk = (await call('GET', '/api/admin/refcodes?game=nakasu', undefined, null, ADMIN)).body.codes.find(x => x.code === 'TAIKI');
+  const vk = new URL(tk.viewLink).searchParams;
+  assert.equal(vk.get('code'), 'TAIKI');
+  assert.match(vk.get('k'), /^[0-9a-f]{24}$/);
+  const view = await call('GET', `/api/refview?code=TAIKI&k=${vk.get('k')}`);
+  assert.equal(view.status, 200);
+  assert.equal(view.body.summary.payers, 1);
+  assert.equal(view.body.payout, undefined, 'no payout on the promoter page');
+  assert.equal(view.body.rate, undefined);
+  assert.equal((await call('GET', '/api/refview?code=TAIKI&k=' + '0'.repeat(24))).status, 404, 'wrong key');
+  assert.equal((await call('GET', '/api/refview?code=TAIKI')).status, 404);
+  assert.match(await (await fetch(base + '/ref/view')).text(), /紹介の状況/);
+  // the code made for the first promoter exists from the start
+  const seed = (await call('GET', '/api/admin/refcodes?game=nakasu', undefined, null, ADMIN)).body.codes.find(x => x.code === '9HQ9S');
+  assert.ok(seed && seed.active && seed.link.endsWith('?ref=9HQ9S'));
+  const e = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  assert.equal((await call('POST', '/api/ref', { code: '9hq9s' }, e)).status, 200);
 });

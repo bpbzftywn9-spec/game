@@ -68,15 +68,31 @@ code{font-size:13px}
 
   <h2>紹介者ごとの集計</h2>
   <div class="wrap"><table>
-    <thead><tr><th class="l">コード</th><th class="l">紹介者</th><th>登録した人<br>（累計）</th><th>この月に<br>登録した人</th><th>購入件数</th><th>売上</th><th>Stripe手数料</th><th>返金</th><th>対象額</th><th>割合</th><th>支払額</th></tr></thead>
+    <thead><tr><th class="l">コード</th><th class="l">紹介者</th><th>登録した人<br>（累計）</th><th>この月に<br>登録した人</th><th>購入件数</th><th>売上</th><th>Stripe手数料</th><th>返金</th><th>対象額</th><th>割合</th><th>支払額</th><th class="l"></th></tr></thead>
     <tbody id="rows"></tbody>
-    <tfoot><tr><td class="l" colspan="4">合計</td><td id="tOrders"></td><td id="tGross"></td><td></td><td></td><td id="tBase"></td><td></td><td id="tPay" class="pay"></td></tr></tfoot>
+    <tfoot><tr><td class="l" colspan="4">合計</td><td id="tOrders"></td><td id="tGross"></td><td></td><td></td><td id="tBase"></td><td></td><td id="tPay" class="pay"></td><td></td></tr></tfoot>
   </table></div>
   <p class="sub">対象額＝売上−Stripe手数料−返金。支払額＝対象額×割合（1円未満切り捨て）。月は日本時間で、支払いが完了した日で数えます。<span id="days"></span></p>
 
+  <div id="detail" style="display:none">
+    <h2 id="dTitle">紹介した人の明細</h2>
+    <div class="kpis" id="dKpis"></div>
+    <h3 style="font-size:15px;margin:18px 0 8px">登録した人（全期間）</h3>
+    <div class="wrap"><table>
+      <thead><tr><th class="l">プレイヤー番号</th><th class="l">コードを入れた日</th><th class="l">はじめて遊んだ日</th><th>購入件数</th><th>課金額</th><th>返金</th><th class="l">最後に買った日</th></tr></thead>
+      <tbody id="dPlayers"></tbody>
+    </table></div>
+    <h3 style="font-size:15px;margin:18px 0 8px">この月の購入</h3>
+    <div class="wrap"><table>
+      <thead><tr><th class="l">日時</th><th class="l">プレイヤー番号</th><th class="l">商品</th><th>金額</th><th>返金</th></tr></thead>
+      <tbody id="dOrders"></tbody>
+    </table></div>
+    <p class="sub">プレイヤー番号は、ゲームの「設定」→紹介コードの欄に出る6文字です。名前やメールアドレスは集めていないため、誰かを確かめたいときはその番号を本人に聞いてください。</p>
+  </div>
+
   <h2>紹介コード</h2>
   <div class="wrap"><table>
-    <thead><tr><th class="l">コード</th><th class="l">紹介者</th><th>割合</th><th>登録した人</th><th class="l">紹介リンク</th><th class="l"></th></tr></thead>
+    <thead><tr><th class="l">コード</th><th class="l">紹介者</th><th>割合</th><th>登録した人</th><th class="l">紹介リンク</th><th class="l">紹介者用の確認ページ</th><th class="l"></th></tr></thead>
     <tbody id="codes"></tbody>
   </table></div>
 
@@ -124,9 +140,10 @@ function render(r){
   for(const c of r.codes){
     pend+=c.pendingFee;const tr=document.createElement('tr');if(!c.active)tr.className='off';
     tr.append(td(c.code,'l'),td(c.name,'l'),td(c.users+'人'),td(c.newUsers+'人'),td(c.orders+'件'),td(yen(c.gross)),td(yen(c.fee)),td(yen(c.refunded)),td(yen(c.base)),td((c.rate*100).toFixed(1).replace(/\.0$/,'')+'%'),td(yen(c.payout),'pay'));
+    const dt=td('','l'),db=document.createElement('button');db.textContent='明細';db.onclick=()=>showDetail(c.code);dt.append(db);tr.append(dt);
     tb.append(tr);
   }
-  if(!r.codes.length){const tr=document.createElement('tr');const d=td('まだ紹介コードがありません。下の「コードを追加・変更」から作ってください。','l');d.colSpan=11;tr.append(d);tb.append(tr);}
+  if(!r.codes.length){const tr=document.createElement('tr');const d=td('まだ紹介コードがありません。下の「コードを追加・変更」から作ってください。','l');d.colSpan=12;tr.append(d);tb.append(tr);}
   $('tOrders').textContent=r.total.orders+'件';$('tGross').textContent=yen(r.total.gross);$('tBase').textContent=yen(r.total.base);$('tPay').textContent=yen(r.total.payout);
   $('pending').textContent=pend?`手数料がまだ確定していない注文が${pend}件あります（売上の額で計算しています）。「Stripeと照合」で更新できます。`:'';
   $('days').textContent=r.refDays>0?`コードを入れてから${r.refDays}日までの購入を数えます。`:'コードを入れたあとの購入は、期限なくすべて数えます。';
@@ -139,18 +156,42 @@ function renderCodes(cs){
     if(c.link){const s=document.createElement('div');s.className='link';s.textContent=c.link;const b=document.createElement('button');b.textContent='コピー';
       b.onclick=async()=>{try{await navigator.clipboard.writeText(c.link);b.textContent='コピーしました';}catch(e){prompt('コピーしてください',c.link);}setTimeout(()=>b.textContent='コピー',1600);};lk.append(s,b);}
     else lk.textContent='（ゲームのURL NAKASU_URL が未設定）';
+    const vk=td('','l');
+    if(c.viewLink){const b=document.createElement('button');b.textContent='リンクをコピー';b.title='紹介者に渡すと、自分の紹介人数と課金額を見られます（支払額・割合は出ません）';
+      b.onclick=async()=>{try{await navigator.clipboard.writeText(c.viewLink);b.textContent='コピーしました';}catch(e){prompt('コピーしてください',c.viewLink);}setTimeout(()=>b.textContent='リンクをコピー',1600);};vk.append(b);}
     const act=td('','l');
     const ed=document.createElement('button');ed.textContent='編集';ed.onclick=()=>{$('nCode').value=c.code;$('nName').value=c.name;$('nRate').value=+(c.rate*100).toFixed(1);$('nName').focus();};
     const tg=document.createElement('button');tg.textContent=c.active?'停止':'再開';
     tg.onclick=async()=>{if(c.active&&!confirm(`コード ${c.code} を停止しますか？\nこれから新しく入力できなくなります（すでに登録した人の購入は数え続けます）。`))return;
       try{await api('POST','/api/admin/refcodes'+qs(),{code:c.code,name:c.name,rate:c.rate,active:!c.active});loadAll();}catch(e){msg('amsg',e.message,'err');}};
     act.append(ed,' ',tg);
-    tr.append(td(c.code,'l'),td(c.name,'l'),td((c.rate*100).toFixed(1).replace(/\.0$/,'')+'%'),td(c.users+'人'),lk,act);tb.append(tr);
+    tr.append(td(c.code,'l'),td(c.name,'l'),td((c.rate*100).toFixed(1).replace(/\.0$/,'')+'%'),td(c.users+'人'),lk,vk,act);tb.append(tr);
   }
+}
+const day=t=>{if(!t)return '—';const d=new Date(t+9*3600e3);return d.getUTCFullYear()+'/'+(d.getUTCMonth()+1)+'/'+d.getUTCDate();};
+const dtm=t=>{const d=new Date(t+9*3600e3);return day(t)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');};
+let detailCode='';
+async function showDetail(code){
+  detailCode=code;
+  try{
+    const d=await api('GET','/api/admin/referrals/players'+qs()+'&code='+encodeURIComponent(code));
+    $('dTitle').textContent=`${d.code}（${d.name}）が紹介した人の明細`;
+    const k=$('dKpis');k.textContent='';
+    for(const [l,v] of [['登録した人（累計）',d.summary.users+'人'],['課金した人（累計）',d.summary.payers+'人'],['課金額（累計）',yen(d.summary.gross)],[d.month+' の課金（'+d.summary.monthOrders+'件）',yen(d.summary.monthGross)]]){
+      const e=document.createElement('div');e.className='kpi';const s=document.createElement('span');s.className='sub';s.textContent=l;const b=document.createElement('b');b.textContent=v;e.append(s,b);k.append(e);}
+    const tp=$('dPlayers');tp.textContent='';
+    for(const u of d.players){const tr=document.createElement('tr');if(!u.orders)tr.className='off';
+      tr.append(td(u.no,'l'),td(day(u.refAt),'l'),td(day(u.joinedAt),'l'),td(u.orders+'件'),td(yen(u.gross)),td(yen(u.refunded)),td(day(u.lastPaidAt),'l'));tp.append(tr);}
+    if(!d.players.length){const tr=document.createElement('tr');const c=td('まだこのコードを入れた人はいません','l');c.colSpan=7;tr.append(c);tp.append(tr);}
+    const to=$('dOrders');to.textContent='';
+    for(const o of d.orders){const tr=document.createElement('tr');tr.append(td(dtm(o.paidAt),'l'),td(o.no,'l'),td(o.product+(o.qty>1?'（'+o.qty+'人分）':''),'l'),td(yen(o.amount)),td(yen(o.refunded)));to.append(tr);}
+    if(!d.orders.length){const tr=document.createElement('tr');const c=td('この月の購入はありません','l');c.colSpan=5;tr.append(c);to.append(tr);}
+    $('detail').style.display='block';$('detail').scrollIntoView({behavior:'smooth'});
+  }catch(e){msg('msg',e.message,'err');}
 }
 $('bLogin').onclick=()=>{KEY=$('key').value;try{sessionStorage.setItem('refadm',KEY);}catch(e){}$('login').style.display='none';$('app').style.display='block';msg('lmsg','');loadAll();};
 $('key').onkeydown=e=>{if(e.key==='Enter')$('bLogin').onclick();};
-$('game').onchange=loadAll;$('month').onchange=loadAll;
+$('game').onchange=()=>{detailCode='';$('detail').style.display='none';loadAll();};$('month').onchange=()=>{loadAll();if(detailCode)showDetail(detailCode);};
 $('bSync').onclick=async()=>{msg('msg','Stripe と照合中…');try{const r=await api('POST','/api/admin/referrals/sync'+qs());msg('msg',r.updated+'件を更新しました','ok');const keep=$('msg').textContent;await loadAll();msg('msg',keep,'ok');}catch(e){msg('msg',e.message,'err');}};
 $('bAdd').onclick=async()=>{
   const code=$('nCode').value.toUpperCase().replace(/[^A-Z0-9]/g,''),name=$('nName').value.trim(),rate=Number($('nRate').value)/100;

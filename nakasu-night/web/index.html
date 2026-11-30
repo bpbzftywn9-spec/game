@@ -232,7 +232,7 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
   <div id="premtabs"></div><div id="premitems"></div>
   <p class="pnote">価格は税込です。服装・武器・車・アクセサリーは一度買えばずっと使え、何度でも着替えられます。購入したアイテムはこの端末のセーブデータに保存されます。</p>
   <div id="premnet" style="display:none"><div class="pnote plinks"><a data-legal="tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a>　<a data-legal="terms" target="_blank" rel="noopener">利用規約</a>　<a data-legal="privacy" target="_blank" rel="noopener">プライバシー</a></div>
-  <button class="mbtn" id="bXfer">機種変更（引き継ぎ）</button><button class="mbtn" id="bRef" style="display:none">紹介コードを入力</button></div>
+  <button class="mbtn" id="bXfer">機種変更（引き継ぎ）</button><button class="mbtn" id="bRef" style="display:none">紹介コードを入力</button><div id="refok2" class="pnote" style="display:none;text-align:center"></div></div>
   <button class="mbtn" id="bPremClose">閉じる</button></div></div>
 <div class="ov" id="xfer" style="z-index:36;background:rgba(0,0,0,.72)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#3de0ff">機種変更（引き継ぎ）</h3>
   <p class="pnote" style="text-align:center">新しい端末でこのコードを入力すると、セーブデータと購入したアイテムを引き継げます。コードは他人に教えないでください。使うと、この端末では遊べなくなります。</p>
@@ -2354,7 +2354,10 @@ const Ref={pending:normRef(lsGet('nakasu_ref_pending')),
     history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:'')+location.hash);if(c.length>=2)this.keep(c);},
   ui(){const show=!!Net.api&&!this.done();$('bRef2').style.display=show?'block':'none';$('bRef2').textContent=this.pending?'紹介コード：'+this.pending:'紹介コードを入力';
     $('bRef').style.display=show&&Net.ready?'block':'none';
-    $('refok').style.display=this.done()?'block':'none';$('refok').textContent=this.done()?'紹介コード：'+Net.me.ref+'（登録済み）':'';},
+    const t=this.done()?'紹介コード：'+Net.me.ref+'（登録済み）・プレイヤー番号 '+this.no():'';
+    for(const id of ['refok','refok2']){$(id).style.display=t?'block':'none';$(id).textContent=t;}},
+  // 紹介した人の一覧で本人を見分けるための6文字（引き継ぎコードとは別。教えても問題ない）
+  no(){return Net.me&&(Net.me.no||String(Net.me.userId||'').replace(/^u_/,'').slice(0,6).toUpperCase())||'';},
   // 'ok' 登録できた / 'wait' 通信がつながったら登録する / それ以外はエラーの文
   async send(code){code=normRef(code);if(code.length<2)return '紹介コードを入力してください';
     if(!Net.ready){this.keep(code);this.ui();return 'wait';}

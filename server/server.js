@@ -135,6 +135,14 @@ addColumn('orders', 'qty', 'INTEGER NOT NULL DEFAULT 1'); // 「みんなに奢�
 db.exec(`CREATE INDEX IF NOT EXISTS orders_ref ON orders(ref, status, paid_at);
 CREATE INDEX IF NOT EXISTS orders_pi ON orders(payment_intent);
 CREATE INDEX IF NOT EXISTS users_ref ON users(ref, ref_at);`);
+// Secret for each promoter's own read-only page (/ref/view). Older codes get one here.
+addColumn('refcodes', 'view_key', 'TEXT');
+for (const r of db.prepare('SELECT code FROM refcodes WHERE view_key IS NULL').all())
+  db.prepare('UPDATE refcodes SET view_key=? WHERE code=?').run(crypto.randomBytes(12).toString('hex'), r.code);
+// Codes that exist from the start. Inserted only if missing, so names and rates changed on /admin/referrals stay.
+const SEED_REFS = [{ code: '9HQ9S', game: 'nakasu', name: '紹介者1', rate: 0.2 }];
+for (const r of SEED_REFS)
+  db.prepare('INSERT OR IGNORE INTO refcodes(code,game,name,rate,active,created_at,view_key) VALUES(?,?,?,?,1,?,?)').run(r.code, r.game, r.name, r.rate, Date.now(), crypto.randomBytes(12).toString('hex'));
 const q = {
   insUser: db.prepare('INSERT INTO users(id,token_hash,transfer_code,created_at,game) VALUES(?,?,?,?,?)'),
   userByToken: db.prepare('SELECT * FROM users WHERE token_hash=?'),
@@ -154,13 +162,21 @@ const q = {
   spent: db.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM orders WHERE user_id=? AND status='paid' AND paid_at>=?"),
   refCode: db.prepare('SELECT * FROM refcodes WHERE code=?'),
   refCodes: db.prepare('SELECT r.*, (SELECT COUNT(*) FROM users u WHERE u.ref=r.code) AS users FROM refcodes r WHERE r.game=? ORDER BY r.created_at'),
-  upsertRef: db.prepare('INSERT INTO refcodes(code,game,name,rate,active,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET name=excluded.name, rate=excluded.rate, active=excluded.active'),
+  upsertRef: db.prepare('INSERT INTO refcodes(code,game,name,rate,active,created_at,view_key) VALUES(?,?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET name=excluded.name, rate=excluded.rate, active=excluded.active'),
   setUserRef: db.prepare('UPDATE users SET ref=?, ref_at=? WHERE id=? AND ref IS NULL'),
   setPI: db.prepare('UPDATE orders SET payment_intent=? WHERE id=? AND payment_intent IS NULL'),
   setMoney: db.prepare('UPDATE orders SET fee=?, net=?, refunded=? WHERE id=?'),
   setRefundByPI: db.prepare('UPDATE orders SET refunded=? WHERE payment_intent=?'),
   refOrders: db.prepare("SELECT * FROM orders WHERE ref IS NOT NULL AND status='paid' AND paid_at>=? AND paid_at<? AND user_id IN (SELECT id FROM users WHERE game=?)"),
   plainSales: db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(amount),0) AS s FROM orders WHERE ref IS NULL AND status='paid' AND paid_at>=? AND paid_at<? AND user_id IN (SELECT id FROM users WHERE game=?)"),
+  // One row per player who entered the code: when, and what they bought under it (all time).
+  refPlayers: db.prepare(`SELECT u.id, u.created_at, u.ref_at,
+    (SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS orders,
+    (SELECT COALESCE(SUM(o.amount),0) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS gross,
+    (SELECT COALESCE(SUM(o.refunded),0) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS refunded,
+    (SELECT MAX(o.paid_at) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS last
+    FROM users u WHERE u.ref=? AND u.game=? ORDER BY u.ref_at DESC LIMIT 1000`),
+  refCodeOrders: db.prepare("SELECT o.* FROM orders o JOIN users u ON u.id=o.user_id WHERE o.ref=? AND u.game=? AND o.status='paid' AND o.paid_at>=? AND o.paid_at<? ORDER BY o.paid_at DESC LIMIT 1000"),
   newRefUsers: db.prepare('SELECT ref, COUNT(*) AS n FROM users WHERE game=? AND ref IS NOT NULL AND ref_at>=? AND ref_at<? GROUP BY ref'),
 };
 
@@ -349,6 +365,22 @@ function referralReport(game, m) {
     total: list.reduce((t, r) => ({ orders: t.orders + r.orders, gross: t.gross + r.gross, base: t.base + r.base, payout: t.payout + r.payout }), { orders: 0, gross: 0, base: 0, payout: 0 }),
     withoutCode: { orders: plain.n, gross: plain.s } };
 }
+// Short number that identifies a player on the referral pages and in the game's settings (not a credential).
+const playerNo = id => String(id || '').replace(/^u_/, '').slice(0, 6).toUpperCase();
+const PRODUCT_NAME = Object.fromEntries(Object.values(GAMES).flatMap(g => g.products).map(x => [x.id, x.name]));
+// Who entered one code, and what each bought. withMoney=false leaves out the promoter's share (for the promoter's own page).
+function referralDetail(c, m) {
+  const { month, start, end } = monthRange(m);
+  const players = q.refPlayers.all(c.code, c.game).map(u => ({ no: playerNo(u.id), joinedAt: u.created_at, refAt: u.ref_at,
+    orders: u.orders, gross: u.gross, refunded: u.refunded, lastPaidAt: u.last }));
+  const orders = q.refCodeOrders.all(c.code, c.game, start, end).map(o => ({ no: playerNo(o.user_id), paidAt: o.paid_at,
+    product: PRODUCT_NAME[o.product] || o.product, qty: o.qty || 1, amount: o.amount, refunded: o.refunded || 0 }));
+  const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
+  return { code: c.code, name: c.name, month, players, orders,
+    summary: { users: players.length, payers: players.filter(p => p.orders > 0).length, gross: sum(players, 'gross'), refunded: sum(players, 'refunded'),
+      newUsers: players.filter(p => p.refAt >= start && p.refAt < end).length, monthOrders: orders.length, monthGross: sum(orders, 'amount') } };
+}
+const viewLink = c => `${CFG.publicUrl}/ref/view?code=${encodeURIComponent(c.code)}&k=${c.view_key}`;
 function adminAuth(req) {
   if (CFG.adminKey.length < 16) throw err(503, '管理用のパスワード（ADMIN_KEY）が未設定です。Render の環境変数に16文字以上で設定してください');
   const key = 'adminfail:' + ipOf(req); const h = hits.get(key);
@@ -401,7 +433,7 @@ async function handle(req, res) {
   if (M === 'GET' && p === '/api/me') {
     const u = auth(req);
     const g = gameOf(u);
-    return send(res, 200, { userId: u.id, game: u.game, transferCode: u.transfer_code, spentThisMonth: spentThisMonth(u.id), monthlyLimit: g.monthlyLimit, paymentMode: CFG.mode, salesOpen: !salesBlockers(g).length, ref: u.ref || null });
+    return send(res, 200, { userId: u.id, game: u.game, transferCode: u.transfer_code, spentThisMonth: spentThisMonth(u.id), monthlyLimit: g.monthlyLimit, paymentMode: CFG.mode, salesOpen: !salesBlockers(g).length, ref: u.ref || null, no: playerNo(u.id) });
   }
   // Enter a referral code (紹介コード). Once set it never changes.
   if (M === 'POST' && p === '/api/ref') {
@@ -506,13 +538,22 @@ async function handle(req, res) {
   }
 
   // ----- owner's referral page (password: ADMIN_KEY) -----
+  // ----- a promoter's own page: their code's players and sales, with the secret link from /admin/referrals -----
+  if (M === 'GET' && p === '/ref/view') return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', 'ref-view.html'), 'utf8'), 'text/html; charset=utf-8');
+  if (M === 'GET' && p === '/api/refview') {
+    rateLimit('refview:' + ipOf(req), 30, 60e3);
+    const c = q.refCode.get(normRef(url.searchParams.get('code')));
+    const k = String(url.searchParams.get('k') || '');
+    if (!c || !c.view_key || k.length !== c.view_key.length || !crypto.timingSafeEqual(Buffer.from(k), Buffer.from(c.view_key))) throw err(404, 'リンクが正しくありません');
+    return send(res, 200, { ...referralDetail(c, url.searchParams.get('month')), game: GAMES[c.game] ? GAMES[c.game].name : c.game, paymentMode: CFG.mode });
+  }
   if (M === 'GET' && p === '/admin/referrals') return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', 'admin-referrals.html'), 'utf8'), 'text/html; charset=utf-8');
   if (p.startsWith('/api/admin/')) {
     adminAuth(req);
     const game = GAMES[url.searchParams.get('game')] ? url.searchParams.get('game') : 'nakasu';
     if (M === 'GET' && p === '/api/admin/refcodes') {
       const link = GAMES[game].url;
-      return send(res, 200, { game, link, codes: q.refCodes.all(game).map(c => ({ code: c.code, name: c.name, rate: c.rate, active: !!c.active, users: c.users, link: link ? `${link}?ref=${c.code}` : '' })) });
+      return send(res, 200, { game, link, codes: q.refCodes.all(game).map(c => ({ code: c.code, name: c.name, rate: c.rate, active: !!c.active, users: c.users, link: link ? `${link}?ref=${c.code}` : '', viewLink: viewLink(c) })) });
     }
     if (M === 'POST' && p === '/api/admin/refcodes') {
       const b = await json(req);
@@ -523,8 +564,13 @@ async function handle(req, res) {
       if (!(rate >= 0 && rate <= 1)) throw err(400, '報酬の割合は0〜100%にしてください');
       const old = q.refCode.get(code);
       if (old && old.game !== game) throw err(409, 'このコードは別のゲームで使われています');
-      q.upsertRef.run(code, game, name, rate, b.active === false ? 0 : 1, now());
+      q.upsertRef.run(code, game, name, rate, b.active === false ? 0 : 1, now(), crypto.randomBytes(12).toString('hex'));
       return send(res, 200, { ok: true, code });
+    }
+    if (M === 'GET' && p === '/api/admin/referrals/players') {
+      const c = q.refCode.get(normRef(url.searchParams.get('code')));
+      if (!c || c.game !== game) throw err(404, '紹介コードが見つかりません');
+      return send(res, 200, referralDetail(c, url.searchParams.get('month')));
     }
     if (M === 'GET' && p === '/api/admin/referrals') return send(res, 200, referralReport(game, url.searchParams.get('month')));
     // Re-reads fees and refunds from Stripe for that month's referred orders.
