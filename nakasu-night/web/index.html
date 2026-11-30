@@ -3017,7 +3017,7 @@ let visT=0,visX=0;
    右上に「PR」を付ける（広告だとわかるように）。画像は web/promo/ に置く（2:1、1024×512）。広告を増やすときは VADS に足す（順番に出る） */
 function loadVisionAds(){for(const a of VADS){if(!a.src)continue;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.drawImage(im,0,0,1024,512);
       g.fillStyle='rgba(0,0,0,.6)';g.fillRect(1024-86,14,72,40);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(1024-86,14,72,40);g.fillStyle='#fff';g.font='bold 28px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('PR',1024-50,35);
-      if(a.url){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(1024-214,512-54,200,40);g.fillStyle='#fff';g.font='bold 22px sans-serif';g.fillText('タップでサイトへ',1024-114,512-34);}
+      if(a.url){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(1024-284,512-54,270,40);g.fillStyle='#fff';g.font='bold 22px sans-serif';g.fillText('タップして詳細をチェック',1024-149,512-34);}
       a.tex=new THREE.CanvasTexture(c);a.tex.anisotropy=4;};im.src=a.src;}}
 // 読み込めた広告が n 個なら、60/n 秒ごとに15秒ずつ順番に出す（どの広告も1分に15秒）
 function curVisionAd(){const L=VADS.filter(a=>a.tex);if(!L.length)return null;const cyc=60/L.length,t=performance.now()/1000,k=Math.floor(t/cyc);if(t%cyc<cyc-VAD_SEC)return null;return L[k%L.length];}
@@ -3026,12 +3026,15 @@ function visionAd(){const a=curVisionAd();return a?a.tex:null;}
 const visRay=new THREE.Raycaster(),visTap={id:null,x:0,y:0,t:0};
 function visionTap(cx,cy){if(!visionMesh||S.room)return false;const a=curVisionAd();if(!a||!a.url)return false;const r=gl.getBoundingClientRect();
   visRay.setFromCamera({x:(cx-r.left)/r.width*2-1,y:-(cy-r.top)/r.height*2+1},cam);if(!visRay.intersectObject(visionMesh).length)return false;
-  linkAd(a);return true;}
-// モニターの近く（40m以内）に来ると、画面の上に「タップでサイトへ」のバナーを出す（url のある広告。2026年11月30日、オーナーの指示）
-const VIS_NEAR=40;let visBanT=0;
+  openAd(a);return true;}
+// モニターの目の前（画面の正面、前へ2〜16m・左右9m以内）に来たときだけ「タップして詳細をチェック✅」のバナーを出す。
+// タップするとすぐ広告のページを開く（url のある広告。2026年11月30日、オーナーの指示で確認画面なしに変更）
+let visBanT=0;
+function inFrontOfVision(){if(!visionMesh)return false;const m=visionMesh.position,fx=Math.sin(visionMesh.rotation.y),fz=Math.cos(visionMesh.rotation.y),dx=P.x-m.x,dz=P.z-m.z;const fwd=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx);return fwd>2&&fwd<16&&side<9;}
+function openAd(a){try{window.open(a.url,'_blank','noopener');}catch(e){}}
 function linkAd(a){$('linkname').textContent=a.name||'広告主';$('linkurl').textContent=a.url;$('linkov').style.display='flex';mode='link';$('bLinkGo').onclick=()=>{window.open(a.url,'_blank','noopener');closeLink();};}
-function updVisBanner(dt){visBanT-=dt;if(visBanT>0)return;visBanT=.3;const a=VADS.find(v=>v.url&&v.tex),el=$('visban');
-  const on=!!(a&&visionMesh&&mode==='play'&&!S.room&&!mission&&!P.car&&Math.hypot(P.x-visionMesh.position.x,P.z-visionMesh.position.z)<VIS_NEAR);el.style.display=on?'block':'none';if(on&&el.dataset.n!==a.name){el.dataset.n=a.name;el.textContent='📺 '+a.name+'｜タップでサイトへ';el.onclick=()=>{if(mode==='play')linkAd(a);};}}
+function updVisBanner(){const t=performance.now();if(t<visBanT)return;visBanT=t+250;const a=VADS.find(v=>v.url&&v.tex),el=$('visban');
+  const on=!!(a&&mode==='play'&&!S.room&&!mission&&!P.car&&inFrontOfVision());el.style.display=on?'block':'none';if(on&&el.dataset.n!==a.name){el.dataset.n=a.name;el.textContent='📺 タップして詳細をチェック✅';el.onclick=()=>{if(mode==='play')openAd(a);};}}
 function closeLink(){$('linkov').style.display='none';if(mode==='link')mode='play';}
 function drawVision(dt){if(visionMesh){const ad=visionAd(),m=ad||visionTex;if(visionMesh.material.map!==m){visionMesh.material.map=m;visionMesh.material.needsUpdate=true;}if(ad)return;}visT-=dt;visX-=dt*90;if(visT>0)return;visT=.06;const g=visionCv.getContext('2d');const gr=g.createLinearGradient(0,0,512,256);gr.addColorStop(0,'#1a0a3a');gr.addColorStop(1,'#3a0a2a');g.fillStyle=gr;g.fillRect(0,0,512,256);
   g.fillStyle='#3de0ff';g.font='34px '+FONT;g.textAlign='left';g.fillText('TENJIN VISION',24,52);g.fillStyle='#ffd84a';g.font='bold 22px sans-serif';g.fillText(S.wanted>0?'【速報】天神周辺で逃走事件 手配度'+'★'.repeat(S.wanted):'博多の夜　気温 12℃',24,100);
@@ -3129,7 +3132,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
 }
 </script>
 </body></html>
