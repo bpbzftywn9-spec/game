@@ -958,7 +958,8 @@ function genDistrict(x0,x1,z0,z1,step,kind){for(let cx=x0;cx<x1;cx+=step)for(let
       else if(kind==='N'&&rx0<6&&PHOTO.r_signs1){b=addBldK(rx0,rx1,rz0,rz1,rand(14,30),pick(['nsign1','nsign2']));}// 川沿いの看板だらけのビル
       else{const hh=kind==='T'?rand(16,58):kind==='N'?rand(10,30):rand(12,40);b=addBld(rx0,rx1,rz0,rz1,hh,ri(0,BMATS.length-1));}
       b.kind=kind;decorate(b,kind);break;}w*=.7;d*=.7;}}}
-let AVLM=null,YATAI=[],visionTex=null,visionCv=null,reflections=[],flickerMats=[],polR,polB;
+const VADS=[{src:'promo/aivesta.jpg'}],VAD_CYCLE=60,VAD_SEC=15;// 天神ビジョンの自社広告（下の loadVisionAds）
+let visionMesh=null,AVLM=null,YATAI=[],visionTex=null,visionCv=null,reflections=[],flickerMats=[],polR,polB;
 function buildWorld(){
   // 外壁6種類×色2つ。窓の明かりは別の画像（emissiveMap）なので、壁そのものは光らない
   const BC=[0xffffff,0xd6d2cc];makeEnv();
@@ -1072,7 +1073,7 @@ function buildWorld(){
     addGeo('trunk',boxGeo(.3,3.2,.3,x,1.6,z));for(let k=0;k<4;k++){const c=new THREE.IcosahedronGeometry(rand(1.1,1.6),1);const p=c.attributes.position;for(let j=0;j<p.count;j++)p.setXYZ(j,p.getX(j)*rand(.85,1.15),p.getY(j)*rand(.8,1.1),p.getZ(j)*rand(.85,1.15));c.computeVertexNormals();c.translate(x+rand(-1,1),rand(3.6,4.8),z+rand(-1,1));addLeaf(c);}}
   // Tenjin Vision big screen
   visionCv=document.createElement('canvas');visionCv.width=512;visionCv.height=256;visionTex=new THREE.CanvasTexture(visionCv);
-  const vs=new THREE.Mesh(new THREE.PlaneGeometry(18,9),new THREE.MeshBasicMaterial({map:visionTex}));vs.position.set(-172.6,11,-5);vs.rotation.y=Math.PI/2;scene.add(vs);
+  const vs=new THREE.Mesh(new THREE.PlaneGeometry(18,9),new THREE.MeshBasicMaterial({map:visionTex}));vs.position.set(-172.6,11,-5);vs.rotation.y=Math.PI/2;scene.add(vs);visionMesh=vs;loadVisionAds();
   box(1,10,20,0x2a2a33,-173.3,9.5,-5);addGeo('pole',boxGeo(1.2,6,1.2,-173.3,3,-12));addGeo('pole',boxGeo(1.2,6,1.2,-173.3,3,2));
   // yatai row
   const yn=[['ラーメン','#ff3d8b'],['おでん','#ffb238'],['焼きラーメン','#ff5a3d'],['天ぷら','#ffe14d'],['もつ鍋','#ff3d8b'],['ラーメン','#3de0ff']];
@@ -2877,7 +2878,13 @@ function drawMap(){const c=mctx,Wm=248,cx=124,cy=124,s=.9;c.setTransform(1,0,0,1
   c.save();c.translate(cx,cy);c.rotate(angDiff(camYaw,(P.car||P).a)*-1);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-11);c.lineTo(8,8);c.lineTo(0,4);c.lineTo(-8,8);c.closePath();c.fill();c.restore();
   c.fillStyle='rgba(255,255,255,.75)';c.font='bold 18px sans-serif';c.textAlign='center';const [nx,ny]=proj(P.x,P.z-1000);const nd=Math.hypot(nx-cx,ny-cy);c.fillText('N',cx+(nx-cx)/nd*100,cy+(ny-cy)/nd*100+6);}
 let visT=0,visX=0;
-function drawVision(dt){visT-=dt;visX-=dt*90;if(visT>0)return;visT=.06;const g=visionCv.getContext('2d');const gr=g.createLinearGradient(0,0,512,256);gr.addColorStop(0,'#1a0a3a');gr.addColorStop(1,'#3a0a2a');g.fillStyle=gr;g.fillRect(0,0,512,256);
+/* 天神ビジョンの自社広告（オーナーの会社「AIVESTA」。2026年11月30日、オーナーの指示）：1分のうち15秒、ニュースの代わりに広告の画像を出す。
+   右上に「PR」を付ける（広告だとわかるように）。画像は web/promo/ に置く（2:1、1024×512）。広告を増やすときは VADS に足す（順番に出る） */
+function loadVisionAds(){for(const a of VADS){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.drawImage(im,0,0,1024,512);
+      g.fillStyle='rgba(0,0,0,.6)';g.fillRect(1024-86,14,72,40);g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(1024-86,14,72,40);g.fillStyle='#fff';g.font='bold 28px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('PR',1024-50,35);
+      a.tex=new THREE.CanvasTexture(c);a.tex.anisotropy=4;};im.src=a.src;}}
+function visionAd(){const t=performance.now()/1000,k=Math.floor(t/VAD_CYCLE);if(t%VAD_CYCLE<VAD_CYCLE-VAD_SEC)return null;const a=VADS[k%VADS.length];return a&&a.tex||null;}
+function drawVision(dt){if(visionMesh){const ad=visionAd(),m=ad||visionTex;if(visionMesh.material.map!==m){visionMesh.material.map=m;visionMesh.material.needsUpdate=true;}if(ad)return;}visT-=dt;visX-=dt*90;if(visT>0)return;visT=.06;const g=visionCv.getContext('2d');const gr=g.createLinearGradient(0,0,512,256);gr.addColorStop(0,'#1a0a3a');gr.addColorStop(1,'#3a0a2a');g.fillStyle=gr;g.fillRect(0,0,512,256);
   g.fillStyle='#3de0ff';g.font='34px '+FONT;g.textAlign='left';g.fillText('TENJIN VISION',24,52);g.fillStyle='#ffd84a';g.font='bold 22px sans-serif';g.fillText(S.wanted>0?'【速報】天神周辺で逃走事件 手配度'+'★'.repeat(S.wanted):'博多の夜　気温 12℃',24,100);
   g.fillStyle='#ff3d8b';g.fillRect(0,190,512,50);g.fillStyle='#fff';g.font='bold 28px sans-serif';const w=g.measureText(S.news).width;if(visX<-w)visX=512;g.fillText(S.news,visX,225);visionTex.needsUpdate=true;}
 
@@ -2973,7 +2980,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,Daily,ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,Daily,VADS,visionAd,get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
 }
 </script>
 </body></html>
