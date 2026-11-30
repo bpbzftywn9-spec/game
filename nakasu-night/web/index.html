@@ -306,7 +306,7 @@ R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.domElement.id='gl';document.body.prepend(R.domElement);
 const scene=new THREE.Scene();
 const SKY=0x0b0b22;scene.background=new THREE.Color(SKY).convertSRGBToLinear();scene.fog=new THREE.FogExp2(new THREE.Color(0x0d0f16).convertSRGBToLinear(),.0105);
-const cam=new THREE.PerspectiveCamera(60,1,.1,520);
+const cam=new THREE.PerspectiveCamera(60,1,.1,330);
 let W=1,H=1;
 let composer=null,bloom=null,finalPass=null;
 let FOV0=60;function resize(){W=innerWidth;H=innerHeight;R.setSize(W,H);cam.aspect=W/H;cam.fov=FOV0=W<H?72:58;cam.updateProjectionMatrix();if(composer){composer.setPixelRatio(R.getPixelRatio());composer.setSize(W,H);}}
@@ -383,29 +383,43 @@ function mergeGeos(geos){let nv=0,ni=0;for(const g of geos){nv+=g.attributes.pos
   const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=new Uint32Array(ni);let vo=0,io=0;
   for(const g of geos){pos.set(g.attributes.position.array,vo*3);nor.set(g.attributes.normal.array,vo*3);uv.set(g.attributes.uv.array,vo*2);const ia=g.index.array;for(let i=0;i<ia.length;i++)idx[io+i]=ia[i]+vo;vo+=g.attributes.position.count;io+=ia.length;}
   const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(pos,3));m.setAttribute('normal',new THREE.BufferAttribute(nor,3));m.setAttribute('uv',new THREE.BufferAttribute(uv,2));m.setIndex(new THREE.BufferAttribute(idx,1));m.computeBoundingSphere();return m;}
-const GEO={};const addGeo=(key,g)=>(GEO[key]||(GEO[key]=[])).push(g);
+const REGM={};let regNow='';// 広げた地区の影：その地区にいるときだけ（影を描く回数を増やさない）
+function updRegShadow(){const r=S.room?'':geoTile(P.x,P.z).slice(1);if(r===regNow)return;regNow=r;for(const k in REGM){const on=k===r;for(const m of REGM[k])m.castShadow=on;}}
+const GEO={};const geoTile=(x,z)=>x>CORE.x0&&x<CORE.x1&&z>CORE.z0&&z<CORE.z1?'':z<CORE.z0?(x<-400?'@NW':'@N'):x<CORE.x0?(z>CORE.z1?'@SW':'@W'):'@S';// 広げた地区は地区ごとに1つにまとめる（見えない地区は描かない。描く回数を増やしすぎない）
+const addGeo=(key,g)=>{const p=g.attributes.position,k=key+geoTile(p.getX(0),p.getZ(0));(GEO[k]||(GEO[k]=[])).push(g);};
+const geoAll=base=>Object.keys(GEO).filter(k=>k===base||k.startsWith(base+'@')).flatMap(k=>GEO[k]);
 function boxGeo(w,h,d,x,y,z,ry){const g=new THREE.BoxGeometry(w,h,d);if(ry)g.rotateY(ry);g.translate(x,y,z);return g;}
 
 // ================= WORLD DATA =================
 // 世界の広さ（1単位≒1m、北が −z）。2026年11月30日、天神（大名・天神北）・薬院（南）・博多（筑紫口）・呉服町（北）へ広げた
-const XMIN=-400,XMAX=400,ZMIN=-380,ZMAX=400,ZMID=(ZMIN+ZMAX)/2;
-const RIVERS=[{x0:-30,x1:-10,n:'那珂川'},{x0:70,x1:84,n:'博多川'}];
-const BRIDGES=[{x0:-33,x1:-7,z:-100,w:16,n:'西大橋'},{x0:-33,x1:-7,z:0,w:7,n:'福博であい橋',ped:1},{x0:-33,x1:-7,z:90,w:16,n:'春吉橋'},{x0:67,x1:87,z:-100,w:16},{x0:67,x1:87,z:90,w:16},{x0:67,x1:87,z:20,w:6,ped:1},{x0:-33,x1:-7,z:-230,w:14},{x0:67,x1:87,z:-230,w:14}];
-const ROADS=[{x0:XMIN,x1:XMAX,z0:-108,z1:-92,n:'明治通り'},{x0:XMIN,x1:XMAX,z0:82,z1:98,n:'国体道路'},{x0:-118,x1:-102,z0:ZMIN,z1:ZMAX,n:'渡辺通り'},{x0:-196,x1:-184,z0:ZMIN,z1:ZMAX,n:'天神西通り'},{x0:24,x1:36,z0:-100,z1:90,n:'中洲中央通り'},{x0:134,x1:146,z0:ZMIN,z1:ZMAX},{x0:214,x1:226,z0:ZMIN,z1:ZMAX,n:'大博通り'},
-  {x0:XMIN,x1:XMAX,z0:-236,z1:-224,n:'昭和通り'},{x0:-356,x1:-344,z0:ZMIN,z1:ZMAX,n:'大正通り'},{x0:-276,x1:-268,z0:188,z1:ZMAX,n:'浄水通り'},{x0:312,x1:324,z0:ZMIN,z1:ZMAX,n:'筑紫通り'},{x0:XMIN,x1:-30,z0:294,z1:306},{x0:84,x1:XMAX,z0:294,z1:306},
+const XMIN=-760,XMAX=400,ZMIN=-600,ZMAX=760,ZMID=(ZMIN+ZMAX)/2;
+// 2026年11月30日（2回目）、オーナーの指示で広げた：北＝天神北・那の津通り・博多ふ頭（海）、西＝舞鶴公園・大濠公園・西公園、南＝平尾・高宮（実際の位置関係を、今の地図と同じくらいに縮めて置いた）
+const CORE={x0:-400,x1:400,z0:-380,z1:400};// 前からの街（ここより外は地区ごとに形をまとめる）
+const COAST=x=>x>96&&x<264?-590:x>-690&&x<-470?-500:-470;// 海岸線（これより北は海。博多ふ頭と西公園の岬は海へ出ている）
+const POND={x:-640,z:-4,rx:62,rz:72};// 大濠公園の池（だ円）
+const PONDWALK=[{x0:-644,x1:-636,z0:-80,z1:72}],PONDISLE=[{x:-640,z:-40,r:9},{x:-640,z:-4,r:10},{x:-640,z:32,r:9},{x:-600,z:-20,r:5}],PONDBR=[{x0:-597,x1:-577,z0:-21.6,z1:-18.4}];
+const NISHI={x0:-690,x1:-500,z0:-500,z1:-404},MAIZURU={x0:-556,x1:-414,z0:-84,z1:74},PIER={x0:96,x1:264,z0:-590,z1:-470};
+const RIVERS=[{x0:-30,x1:-10,n:'那珂川',z0:-470,z1:ZMAX},{x0:70,x1:84,n:'博多川',z0:-470,z1:400}];
+const BRIDGES=[{x0:-33,x1:-7,z:-100,w:16,n:'西大橋'},{x0:-33,x1:-7,z:0,w:7,n:'福博であい橋',ped:1},{x0:-33,x1:-7,z:90,w:16,n:'春吉橋'},{x0:67,x1:87,z:-100,w:16},{x0:67,x1:87,z:90,w:16},{x0:67,x1:87,z:20,w:6,ped:1},{x0:-33,x1:-7,z:-230,w:14},{x0:67,x1:87,z:-230,w:14},{x0:-33,x1:-7,z:-451,w:12},{x0:67,x1:87,z:-451,w:12}];
+const ROADS=[{x0:XMIN,x1:XMAX,z0:-108,z1:-92,n:'明治通り'},{x0:XMIN,x1:XMAX,z0:82,z1:98,n:'国体道路'},{x0:-118,x1:-102,z0:-456,z1:ZMAX,n:'渡辺通り'},{x0:-196,x1:-184,z0:-380,z1:400,n:'天神西通り'},{x0:24,x1:36,z0:-100,z1:90,n:'中洲中央通り'},{x0:134,x1:146,z0:-456,z1:400},{x0:214,x1:226,z0:-580,z1:400,n:'大博通り'},
+  {x0:XMIN,x1:XMAX,z0:-236,z1:-224,n:'昭和通り'},{x0:-356,x1:-344,z0:-456,z1:ZMAX,n:'大正通り'},{x0:-276,x1:-268,z0:188,z1:ZMAX,n:'浄水通り'},{x0:312,x1:324,z0:-456,z1:400,n:'筑紫通り'},{x0:XMIN,x1:-30,z0:294,z1:306},{x0:84,x1:XMAX,z0:294,z1:306},
+  {x0:-466,x1:XMAX,z0:-456,z1:-446,n:'那の津通り'},{x0:-748,x1:-736,z0:-466,z1:400},{x0:-400,x1:-30,z0:470,z1:480},{x0:-400,x1:-30,z0:616,z1:626},{x0:100,x1:110,z0:-584,z1:-456},
   {x0:XMIN,x1:-30,z0:176,z1:188,n:'城南線'}];
-const LANES=[{x0:-10,x1:70,z0:-5,z1:5},{x0:-10,x1:0,z0:ZMIN,z1:ZMAX},{x0:-44,x1:-30,z0:ZMIN,z1:ZMAX},{x0:62,x1:70,z0:ZMIN,z1:ZMAX},{x0:0,x1:70,z0:-53,z1:-47},{x0:0,x1:70,z0:42,z1:48},{x0:-172,x1:-128,z0:-40,z1:30},{x0:84,x1:92,z0:ZMIN,z1:ZMAX},
+const LANES=[{x0:-10,x1:70,z0:-5,z1:5},{x0:-10,x1:0,z0:-466,z1:400},{x0:-44,x1:-30,z0:-466,z1:ZMAX},{x0:62,x1:70,z0:-466,z1:400},{x0:0,x1:70,z0:-53,z1:-47},{x0:0,x1:70,z0:42,z1:48},{x0:-172,x1:-128,z0:-40,z1:30},{x0:84,x1:92,z0:-466,z1:400},
   {x0:-344,x1:-196,z0:-63,z1:-57},{x0:-344,x1:-196,z0:-9,z1:-3},{x0:-344,x1:-196,z0:45,z1:51},{x0:-303,x1:-297,z0:-92,z1:82},{x0:-253,x1:-247,z0:-92,z1:82},{x0:266,x1:310,z0:-75,z1:-70}];
-const RESERVE=[{x0:-101,x1:-72,z0:189,z1:216},{x0:42,x1:61,z0:5,z1:19},{x0:44,x1:68,z0:58,z1:84},{x0:-64,x1:-44,z0:-92,z1:-76},{x0:-184,x1:-168,z0:-72,z1:-48},{x0:40,x1:68,z0:-74,z1:-56}];
+const RESERVE=[{x0:-722,x1:-558,z0:-90,z1:82},{x0:MAIZURU.x0,x1:MAIZURU.x1,z0:MAIZURU.z0,z1:MAIZURU.z1},{x0:NISHI.x0-4,x1:NISHI.x1+4,z0:NISHI.z0-6,z1:NISHI.z1+4},{x0:PIER.x0,x1:PIER.x1,z0:PIER.z0,z1:-466},{x0:-101,x1:-72,z0:189,z1:216},{x0:42,x1:61,z0:5,z1:19},{x0:44,x1:68,z0:58,z1:84},{x0:-64,x1:-44,z0:-92,z1:-76},{x0:-184,x1:-168,z0:-72,z1:-48},{x0:40,x1:68,z0:-74,z1:-56}];
 const POS={yahman:{x:51,z:4.2},start:{x:-150,z:20},hosp:{x:-123,z:41},snack:{x:38.6,z:-22},yatai:{x:-3.2,z:31},bar:{x:21.4,z:58},info:{x:-150,z:-22},bridge:{x:-20,z:0},
   shopT:{x:-120.6,z:-66},shopN:{x:38.6,z:30},sSnatch:{x:-178,z:-60},sDrunk:{x:50,z:-64},taxi:{x:-54,z:-86},sFight:{x:56,z:72}};
 const PATHS=[[[-110,-100],[140,-100],[140,90],[-110,90]],[[-110,-230],[-110,300],[-190,300],[-190,-230]],[[30,-100],[30,90],[140,90],[140,-100]],[[140,-100],[220,-100],[220,90],[140,90]],
   [[-190,-100],[-350,-100],[-350,90],[-190,90]],[[-110,-230],[-110,-100],[-350,-100],[-350,-230]],[[-110,182],[-110,300],[-350,300],[-350,182]],
-  [[220,-100],[318,-100],[318,90],[220,90]],[[140,-230],[220,-230],[220,-100],[140,-100]],[[140,90],[318,90],[318,300],[140,300]]];
+  [[220,-100],[318,-100],[318,90],[220,90]],[[140,-230],[220,-230],[220,-100],[140,-100]],[[140,90],[318,90],[318,300],[140,300]],
+  [[-350,-100],[-742,-100],[-742,90],[-350,90]],[[-350,-230],[-742,-230],[-742,-100],[-350,-100]],[[-110,-451],[220,-451],[220,-230],[-110,-230]],[[-110,300],[-110,621],[-350,621],[-350,300]],[[-110,475],[-110,621],[-272,621],[-272,475]]];
 const BLD=[];// collision boxes {x0,x1,z0,z1,h}
 const inR=(x,z,r,m=0)=>x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m;
-function isWater(x,z){for(const rv of RIVERS)if(x>rv.x0&&x<rv.x1){for(const b of BRIDGES)if(x>=b.x0&&x<=b.x1&&Math.abs(z-b.z)<b.w/2-.4)return false;return true;}return false;}
-const outB=(x,z)=>x<XMIN+2||x>XMAX-2||z<ZMIN+2||z>ZMAX-2;
+function isWater(x,z){if(z<COAST(x))return true;
+  {const dx=(x-POND.x)/POND.rx,dz=(z-POND.z)/POND.rz;if(dx*dx+dz*dz<1){for(const w of PONDWALK)if(inR(x,z,w))return false;for(const i of PONDISLE)if(Math.hypot(x-i.x,z-i.z)<i.r)return false;for(const b of PONDBR)if(inR(x,z,b))return false;return true;}}
+  for(const rv of RIVERS)if(x>rv.x0&&x<rv.x1&&z>rv.z0-1&&z<rv.z1+1){for(const b of BRIDGES)if(x>=b.x0&&x<=b.x1&&Math.abs(z-b.z)<b.w/2-.4)return false;return true;}return false;}
+const outB=(x,z)=>x<XMIN+2||x>XMAX-2||z<ZMIN+2||z>ZMAX-2||(z>400&&(x<-398||x>-12));// 南は平尾・高宮（那珂川の西）だけ
 function inBld(x,z,m=0){for(const b of BLD)if(x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m)return b;return null;}
 const walkable=(x,z)=>!isWater(x,z)&&!outB(x,z)&&!inBld(x,z,.6);
 
@@ -568,7 +582,8 @@ const G_N=['OFFICE','呉服町','BUSINESS','HOTEL','CLINIC','HAKATA'];
 const T_H=['天神','TENJIN','SALE','CAFE','BOOKS','HOTEL','FASHION','BEER','DRUG','SHOES','天神地下街','CINEMA'];
 
 // ================= AREAS =================
-const AREAS=[{n:'薬院エリア',en:'YAKUIN',test:(x,z)=>x<-30&&z>140},{n:'呉服町エリア',en:'GOFUKUMACHI',test:(x,z)=>x>=134&&z<-60},{n:'天神エリア',en:'TENJIN',test:x=>x<-30},{n:'中洲エリア',en:'NAKASU',test:x=>x>=-10&&x<70},{n:'博多エリア',en:'HAKATA',test:x=>x>=84}];
+const AREAS=[{n:'博多ふ頭エリア',en:'HAKATA PIER',test:(x,z)=>z<-380&&x>-10},{n:'西公園エリア',en:'NISHI PARK',test:(x,z)=>x<-400&&z<-236},{n:'大濠公園エリア',en:'OHORI PARK',test:(x,z)=>x<-400},
+  {n:'天神北エリア',en:'TENJIN-KITA',test:(x,z)=>x<-30&&z<-236},{n:'高宮エリア',en:'TAKAMIYA',test:(x,z)=>z>615},{n:'平尾エリア',en:'HIRAO',test:(x,z)=>z>400},{n:'薬院エリア',en:'YAKUIN',test:(x,z)=>x<-30&&z>140},{n:'呉服町エリア',en:'GOFUKUMACHI',test:(x,z)=>x>=134&&z<-60},{n:'天神エリア',en:'TENJIN',test:x=>x<-30},{n:'中洲エリア',en:'NAKASU',test:x=>x>=-10&&x<70},{n:'博多エリア',en:'HAKATA',test:x=>x>=84}];
 function areaOf(x,z){if(S.room)return null;for(const a of AREAS)if(a.test(x,z))return a;for(const r of RIVERS)if(x>=r.x0-3&&x<=r.x1+3)return {n:r.n,en:r.n==='那珂川'?'NAKA RIVER':'HAKATA RIVER',river:1};return null;}
 function litOnly(t,thr){const src=t.image;const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.drawImage(src,0,0);const d=g.getImageData(0,0,c.width,c.height),p=d.data;
   for(let i=0;i<p.length;i+=4){const r=p[i],gg=p[i+1],b=p[i+2];const lit=r>=235&&gg>=140&&(r-b)>=40;if(!lit){p[i]=p[i+1]=p[i+2]=0;}}g.putImageData(d,0,0);
@@ -679,7 +694,7 @@ function buildHakata(){
   LSRC.push({x:310,y:4,z:-12,c:0xe8f0ff,i:1.6});LSRC.push({x:310,y:4,z:12,c:0xe8f0ff,i:1.6});
 }
 // ---- 薬院（天神の南、渡辺通り沿い）：城南線、天神から南へのびる鉄道の高架と薬院駅、カフェや雑貨の多い低めの街並み ----
-let TRAIN=null;
+let TRAIN=null;const TSTOP=[190,533,677];// 電車の先頭の位置（3両の真ん中がホームに来る）
 function buildYakuin(){RESERVE.push({x0:-157,x1:-143,z0:34,z1:ZMAX},{x0:-143,x1:-131,z0:194,z1:216});
   const X=-150;addGeo('stone',boxGeo(8,1,ZMAX-34,X,7.5,(34+ZMAX)/2));for(const s of [-1,1])addGeo('stone',boxGeo(.3,.9,ZMAX-34,X+s*3.85,8.4,(34+ZMAX)/2));
   for(const s of [-1.2,1.2])for(const o of [-.75,.75])addGeo('grail',boxGeo(.12,.15,ZMAX-34,X+s+o,8.08,(34+ZMAX)/2));
@@ -695,8 +710,83 @@ function buildYakuin(){RESERVE.push({x0:-157,x1:-143,z0:34,z1:ZMAX},{x0:-143,x1:
   // 城南線の街路樹
   for(let x=XMIN+10;x<-36;x+=13){if(ROADS.some(r=>r!==ROADS[ROADS.length-1]&&inR(x,182,r,4))||Math.abs(x-X)<6)continue;treeAt(x,172.5,.9);if(!(x+6>-102&&x+6<-71))treeAt(x+6,191.5,.9);}}
 function updTrain(dt){const t=TRAIN;if(!t)return;if(t.wait>0){t.wait-=dt;return;}t.z+=t.dir*14*dt;
-  if(t.dir>0&&t.z>=190&&t.z<191&&!t.st){t.st=1;t.wait=6;}if(t.z<185)t.st=0;// 薬院駅で停車
+  for(const sz of TSTOP)if(Math.abs(t.z-sz)<.8&&t.st!==sz){t.st=sz;t.wait=6;}// 薬院・平尾・高宮の駅で停車
   if(t.z>ZMAX+40){t.dir=-1;t.wait=4;}if(t.z<10){t.dir=1;t.wait=4;}t.g.position.z=t.z;}
+// ===== 広げたエリア（2026年11月30日、オーナーの指示）=====
+const whouseTex=()=>{const t=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#9aa2a8';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=4){g.fillStyle=x%8?'#8a9298':'#b4bcc2';g.fillRect(x,0,2,h);}g.fillStyle='rgba(60,40,30,.25)';for(let i=0;i<40;i++)g.fillRect(rand(0,w),rand(h*.7,h),rand(1,3),rand(4,20));g.fillStyle='#5a6068';g.fillRect(0,h-6,w,6);});t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+function sakuraAt(x,z,s=1){addGeo('trunk',boxGeo(.3*s,2.8*s,.3*s,x,1.4*s,z));for(let k=0;k<5;k++){const c=new THREE.IcosahedronGeometry(rand(1,1.5)*s,1);c.translate(x+rand(-1.3,1.3)*s,rand(3,4.2)*s,z+rand(-1.3,1.3)*s);addGeo('sakura',idx(c));}}
+function lampAt(x,z,h=3.6,y0=0){addGeo('pole',boxGeo(.14,h,.14,x,y0+h/2,z));addGeo('bulb',boxGeo(.5,.22,.5,x,y0+h,z));LSRC.push({x,y:y0+h-.2,z,c:0xfff0d0,i:1.3});if(!y0)LAMPS.push({x,z});}
+// 高い所（丘の上など）に立てる木
+function treeY(x,y,z,s=1,sak){addGeo('trunk',boxGeo(.3*s,3*s,.3*s,x,y+1.5*s,z));for(let k=0;k<4;k++){const c=new THREE.IcosahedronGeometry(rand(1.1,1.5)*s,1);c.translate(x+rand(-1.1,1.1)*s,y+rand(3.2,4.4)*s,z+rand(-1.1,1.1)*s);if(sak)addGeo('sakura',idx(c));else addLeaf(c);}}
+// 海：北の海。岸壁（コンクリート）と手すり。博多ふ頭と西公園の岬は海へ出ている
+function buildSea(wm){const sea=new THREE.Mesh(new THREE.PlaneGeometry(2600,1400),wm);sea.rotation.x=-Math.PI/2;sea.position.set(-180,-1.15,-470-700);scene.add(sea);
+  const seg=[[XMIN-60,NISHI.x0,-470],[NISHI.x0,NISHI.x1,NISHI.z0],[NISHI.x1,PIER.x0,-470],[PIER.x0,PIER.x1,PIER.z0],[PIER.x1,XMAX+60,-470]];
+  for(const [a,b,z] of seg){addGeo('wall',boxGeo(b-a,1.3,.6,(a+b)/2,-.5,z));if(z===NISHI.z0)continue;for(let x=a+1.5;x<b;x+=3)addGeo('rail',boxGeo(.12,1,.12,x,.5,z+.5));addGeo('rail',boxGeo(b-a,.08,.1,(a+b)/2,1,z+.5));}
+  for(const [x,z0,z1] of [[NISHI.x0,NISHI.z0,-470],[NISHI.x1,NISHI.z0,-470],[PIER.x0,PIER.z0,-470],[PIER.x1,PIER.z0,-470]]){addGeo('wall',boxGeo(.6,1.3,z1-z0,x,-.5,(z0+z1)/2));if(x===PIER.x0||x===PIER.x1){const s=x===PIER.x0?.5:-.5;for(let z=z0+1.5;z<z1;z+=3)addGeo('rail',boxGeo(.12,1,.12,x+s,.5,z));addGeo('rail',boxGeo(.1,.08,z1-z0,x+s,1,(z0+z1)/2));}}}
+// 博多ふ頭：フェリーのりば、赤い鉄骨の港のタワー、コンテナ置き場とクレーン、停泊中のフェリー、倉庫
+function buildPort(){const P0=PIER;
+  addBldK(116,178,-560,-528,13,'glass');addSign('博多港 フェリーのりば','#ffffff',false,147,10.5,-527.9,0,18,2.2);addSign('FERRY TERMINAL','#3de0ff',false,147,8.2,-527.9,0,14,1.3);
+  addGeo('roof',boxGeo(30,.4,8,147,5,-524));for(const x of [134,147,160])addGeo('pole',boxGeo(.3,5,.3,x,2.5,-520.5));LSRC.push({x:147,y:4,z:-522,c:0xe8f4ff,i:2});
+  // 港のタワー（赤い鉄骨。上に展望室）
+  {const tx=236,tz=-540,H=64;for(let i=0;i<=10;i++){const y=i*H/10,hw=5-i*.36;for(const [a,b,c,d] of [[-1,-1,1,-1],[-1,1,1,1]])addGeo('tower',boxGeo(hw*2,.3,.3,tx,y+.2,tz+b*hw));for(const sx of [-1,1])addGeo('tower',boxGeo(.3,.3,hw*2,tx+sx*hw,y+.2,tz));}
+    for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])for(let i=0;i<10;i++){const y0=i*H/10,h1=5-i*.36,h2=5-(i+1)*.36;addGeo('tower',boxGeo(.5,H/10+.1,.5,tx+sx*(h1+h2)/2,y0+H/20,tz+sz*(h1+h2)/2));}
+    addBldK(tx-4,tx+4,tz-4,tz+4,3,'glass');addGeo('glass',boxGeo(5,4,5,tx,H-6,tz));addGeo('tower',boxGeo(1.2,10,1.2,tx,H+5,tz));const bc=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),bas(0xff2018));bc.position.set(tx,H+10.4,tz);scene.add(bc);LSRC.push({x:tx,y:6,z:tz+6,c:0xff6a4a,i:2.2});}
+  // コンテナ置き場とクレーン
+  for(let i=0;i<7;i++)for(let j=0;j<3;j++){const n=ri(1,3),x=160+i*6.4,z=-584+j*3.2;for(let k=0;k<n;k++)addGeo('cont'+ri(1,5),boxGeo(6,2.5,2.4,x,1.25+k*2.6,z));BLD.push({x0:x-3,x1:x+3,z0:z-1.2,z1:z+1.2,h:n*2.6});}
+  for(const x of [122,142]){for(const z of [-588,-579])addGeo('crane',boxGeo(1,22,1,x,11,z));addGeo('crane',boxGeo(1.4,1.6,30,x,22,-596));addGeo('crane',boxGeo(3,4,4,x,19.5,-581));BLD.push({x0:x-.6,x1:x+.6,z0:-588.6,z1:-578.4,h:22});}
+  // 停泊中のフェリー（岸壁の北）
+  {const fx=180,fz=-600;addGeo('hull',boxGeo(80,7,15,fx,1.2,fz));addGeo('hullB',boxGeo(80.2,1.2,15.2,fx,2.2,fz));addGeo('hull',boxGeo(52,5,13,fx-6,7.2,fz));addGeo('glass',boxGeo(52.2,1.4,13.2,fx-6,7.6,fz));addGeo('hull',boxGeo(26,4,11,fx-12,11.6,fz));addGeo('hullB',boxGeo(4,5,4,fx+8,12.2,fz));
+    for(let i=0;i<16;i++)addGeo('bulbB',boxGeo(.4,.3,.3,fx-36+i*4.6,4.2,fz+7.55));}
+  // 倉庫（ふ頭の手前）
+  for(const [x0,x1,z0,z1] of [[230,262,-444,-404],[268,306,-444,-410],[330,368,-444,-404],[372,396,-444,-412]]){if([...ROADS,...LANES].some(r=>x1>r.x0&&x0<r.x1&&z1>r.z0&&z0<r.z1))continue;addBldK(x0,x1,z0,z1,rand(9,13),'whouse');}
+  for(let x=P0.x0+6;x<P0.x1-4;x+=10)addGeo('curb',boxGeo(.4,.6,.4,x,.3,P0.z0+1.6));for(const [x,z] of [[130,-500],[190,-500],[250,-500],[120,-570],[250,-570]])lampAt(x,z,6);
+  addGeo('stone',boxGeo(3.2,1,.6,226.5,.5,-462));addSign('博多ふ頭','#ffffff',false,226.5,.75,-461.68,0,2.8,.6);}
+// 公園：舞鶴公園（城あとの石垣と櫓）、大濠公園（池・中の島と橋・池の上のお堂・周りの道）、西公園（海の見える丘。石段で上る）
+function buildParks(){
+  const grassPlane=(shape,y)=>{const g=new THREE.ShapeGeometry(shape,64);g.rotateX(-Math.PI/2);g.translate(0,y,0);addGeo('grass',g);};
+  const ell=(x,z,rx,rz,cw)=>{const p=new THREE.Path();p.absellipse(x,-z,rx,rz,0,TAU,cw,0);return p;};
+  // 大濠公園：池のまわりの芝生と、ジョギングの道（だ円の輪）
+  {const o=new THREE.Shape();o.absellipse(POND.x,-POND.z,POND.rx+12,POND.rz+12,0,TAU,false,0);o.holes.push(ell(POND.x,POND.z,POND.rx+9,POND.rz+9,true));grassPlane(o,.03);
+   const r=new THREE.Shape();r.absellipse(POND.x,-POND.z,POND.rx+9,POND.rz+9,0,TAU,false,0);r.holes.push(ell(POND.x,POND.z,POND.rx+5,POND.rz+5,true));const rg=new THREE.ShapeGeometry(r,64);rg.rotateX(-Math.PI/2);rg.translate(0,.04,0);addGeo('gpath',rg);
+   const i2=new THREE.Shape();i2.absellipse(POND.x,-POND.z,POND.rx+5,POND.rz+5,0,TAU,false,0);i2.holes.push(ell(POND.x,POND.z,POND.rx,POND.rz,true));grassPlane(i2,.03);
+   // 池の水と、石の縁
+   const w=new THREE.Mesh(new THREE.CircleGeometry(1,72),new THREE.MeshStandardMaterial({color:0x0a1a24,roughness:.08,metalness:.8,envMapIntensity:1.5}));w.scale.set(POND.rx,POND.rz,1);w.rotation.x=-Math.PI/2;w.position.set(POND.x,-.55,POND.z);lin(w);scene.add(w);
+   const rim=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.7,72,1,true),std(0x8a8478,.9,0,.4));rim.material.side=THREE.DoubleSide;rim.scale.set(POND.rx,1,POND.rz);rim.position.set(POND.x,-.3,POND.z);scene.add(rim);
+   for(let i=0;i<96;i++){const a=i/96*TAU;addGeo('stone',boxGeo(3.6,.3,.9,POND.x+Math.cos(a)*(POND.rx+.45),.12,POND.z+Math.sin(a)*(POND.rz+.45),-a+Math.PI/2));}
+   // 中の島をつなぐ道（池の真ん中を南北に）と島
+   addGeo('gpath',boxGeo(8,.6,POND.rz*2+6,-640,-.25,POND.z));for(const sx of [-4.2,4.2]){for(let z=POND.z-POND.rz;z<POND.z+POND.rz;z+=3)if(!PONDISLE.some(i=>Math.hypot(-640-i.x,z-i.z)<i.r))addGeo('rail',boxGeo(.12,.9,.12,-640+sx,.45,z));}
+   for(const i of PONDISLE){const c=new THREE.CylinderGeometry(i.r,i.r,.8,28);c.translate(i.x,-.35,i.z);addGeo('grass',c);}
+   for(const i of PONDISLE.slice(0,3)){for(let k=0;k<3;k++)treeAt(i.x+rand(-i.r*.6,i.r*.6),i.z+rand(-i.r*.6,i.r*.6),1);lampAt(i.x+4.6,i.z+5);}
+   // 池の上のお堂（赤い柱と屋根）と、岸からの橋
+   {const ox=-600,oz=-20;for(const [dx,dz] of [[-2.6,-2.6],[2.6,-2.6],[-2.6,2.6],[2.6,2.6]])addGeo('verm',boxGeo(.3,3,.3,ox+dx,1.5,oz+dz));addGeo('wood',boxGeo(6.4,.3,6.4,ox,.1,oz));const r1=prismGeo(7.6,7.6,1.8);r1.translate(ox,3,oz);addGeo('roofT',r1);const r2=prismGeo(7.6,7.6,1.8);r2.rotateY(Math.PI/2);r2.translate(ox,3,oz);addGeo('roofT',r2);
+     addGeo('deck2',boxGeo(20,.4,3,-587,-.1,-20));for(const z of [-21.6,-18.4])addGeo('verm',boxGeo(20,.8,.15,-587,.5,z));LSRC.push({x:ox,y:2.5,z:oz,c:0xffc080,i:1.6});}
+   for(let i=0;i<64;i++){const a=i/64*TAU,x=POND.x+Math.cos(a)*(POND.rx+14),z=POND.z+Math.sin(a)*(POND.rz+14);if(ROADS.some(r=>inR(x,z,r,2)))continue;if(i%3===0)sakuraAt(x,z,1.05);else treeAt(x,z,1.05);if(i%8===4)lampAt(POND.x+Math.cos(a)*(POND.rx+10.5),POND.z+Math.sin(a)*(POND.rz+10.5));}
+   addGeo('stone',boxGeo(3.4,1,.6,-571,.5,-86));addSign('大濠公園','#ffffff',false,-571,.75,-85.68,0,3,.6);}
+  // 舞鶴公園：城あとの石垣（2段）と白い櫓、門
+  {const M=MAIZURU,cx=(M.x0+M.x1)/2,cz=(M.z0+M.z1)/2;const g=new THREE.PlaneGeometry(M.x1-M.x0,M.z1-M.z0);g.rotateX(-Math.PI/2);g.translate(cx,.03,cz);addGeo('grass',g);
+   for(const [hw,hd,h] of [[52,62,6],[34,42,11]]){addBldK(cx-hw,cx+hw,cz-hd,cz+hd,h,'stone');addGeo('grass',boxGeo(hw*2-1,.2,hd*2-1,cx,h+.1,cz));}
+   const yx=cx+10,yz=cz-12;addGeo('plaster',boxGeo(12,5,9,yx,13.5,yz));addGeo('plaster',boxGeo(8,3.4,6,yx,17.6,yz));for(const [w,d,y] of [[14,11,16],[10,8,19.4]]){const r=prismGeo(w,d,2.2);r.translate(yx,y,yz);addGeo('roofT',r);}
+   for(let i=0;i<10;i++){treeAt(cx-30+i*6.5,cz+24,1);sakuraAt(cx-28+i*6,cz-24,1);}
+   for(const dz of [-6,6])addGeo('stone',boxGeo(3,7,3,M.x1-2,3.5,cz+dz));const gr=prismGeo(9,4,1.6);gr.rotateY(Math.PI/2);gr.translate(M.x1-2,7,cz);addGeo('roofT',gr);
+   for(let x=M.x0+6;x<M.x1-6;x+=18){sakuraAt(x,M.z0+4,1.1);sakuraAt(x+8,M.z1-4,1.1);}
+   addGeo('stone',boxGeo(3.4,1,.6,M.x1-3,.5,M.z1-1.2));addSign('舞鶴公園','#ffffff',false,M.x1-3,.75,M.z1-.88,0,3,.6);}
+  // 西公園：海に突き出た丘。石段（28段、1段0.57m）で上がると、海の見える展望台と神社
+  {const N=NISHI,H=16,SX0=-600,SX1=-592,ZT=-428,ZB=-404;
+   const tiers=[[4,N.x0,N.x1,ZB],[8,N.x0+6,N.x1-6,ZB-8],[12,N.x0+12,N.x1-12,ZB-16],[H,N.x0+18,N.x1-18,ZT]];
+   let hp=0;for(const [h,x0,x1,z1] of tiers){const parts=h===H?[[x0,x1,N.z0,z1]]:[[x0,SX0,N.z0,z1],[SX1,x1,N.z0,z1]];
+     for(const [a,b,c,d] of parts){if(b-a<1)continue;BLD.push({x0:a,x1:b,z0:c,z1:d,h});addGeo('stone',boxGeo(b-a,h-hp,d-c,(a+b)/2,hp+(h-hp)/2,(c+d)/2));addGeo('grass',boxGeo(b-a-.3,.16,d-c-.3,(a+b)/2,h+.08,(c+d)/2));}
+     if(h<H){for(let x=x0+3;x<x1-3;x+=7){if(x>SX0-3&&x<SX1+3)continue;treeY(x,h,z1-3,.85);}}hp=h;}
+   const n=28;for(let i=0;i<n;i++){const z1=ZB-i*(ZB-ZT)/n,z0=ZB-(i+1)*(ZB-ZT)/n,h=(i+1)*H/n;BLD.push({x0:SX0,x1:SX1,z0,z1,h});addGeo('stone',boxGeo(SX1-SX0,h,z1-z0,(SX0+SX1)/2,h/2,(z0+z1)/2));}
+   const tx=(SX0+SX1)/2,tz=ZT-4;for(const d of [-2.2,2.2]){addGeo('verm',boxGeo(.35,4.4,.35,tx+d,H+2.2,tz));BLD.push({x0:tx+d-.2,x1:tx+d+.2,z0:tz-.2,z1:tz+.2,h:H+4.4});}addGeo('verm',boxGeo(5.6,.3,.35,tx,H+3.5,tz));addGeo('roofT',boxGeo(6.4,.35,.5,tx,H+4.3,tz));
+   addBldK(-650,-640,-476,-466,H+3.2,'wood');{const r=prismGeo(12,12,2.4);r.translate(-645,H+3.2,-471);addGeo('roofT',r);}
+   addGeo('wood',boxGeo(46,.3,8,-592,H+.35,N.z0+4.2));for(let x=-614;x<=-570;x+=2)addGeo('rail',boxGeo(.12,1,.12,x,H+.8,N.z0+.4));addGeo('rail',boxGeo(46,.1,.1,-592,H+1.3,N.z0+.4));
+   for(let i=0;i<14;i++){const x=rand(N.x0+22,N.x1-22),z=rand(N.z0+12,ZT-6);if(Math.abs(x-tx)<5)continue;treeY(x,H,z,1.05,true);}for(const [x,z] of [[-612,-440],[-570,-440],[-640,-490],[-544,-490],[-600,-470]])lampAt(x,z,3.6,H);
+   addGeo('stone',boxGeo(3.4,1,.6,SX0-4,.5,ZB+1.4));addSign('西公園','#ffffff',false,SX0-4,.75,ZB+1.72,0,3,.6);}}
+// 平尾・高宮：電車の高架の駅（平尾駅・高宮駅）と、駅前の小さな商店街
+function buildSouth(){const X=-150;
+  for(const [z,nm,en] of [[548,'平尾駅','HIRAO STA.'],[692,'高宮駅','TAKAMIYA STA.']]){RESERVE.push({x0:-143,x1:-131,z0:z-9,z1:z+9});addGeo('roof',boxGeo(9,.3,24,X,12.4,z));for(const dz of [-10,0,10])for(const sd of [-1,1])addGeo('upole',boxGeo(.2,3.8,.2,X+sd*3.6,10.4,z+dz));
+    addBldK(-143,-131,z-9,z+9,8,'glass');addSign(nm,'#ffffff',false,-130.93,6,z,Math.PI/2,6,1.6);addSign(en,'#3de0ff',false,-130.93,4.3,z,Math.PI/2,6,.9);LSRC.push({x:-129,y:3,z,c:0xe8f0ff,i:1.8});LSRC.push({x:X,y:11,z,c:0xe8f0ff,i:1.4});}
+  for(const z of [476,621])for(let x=-392;x<-40;x+=14){if(Math.abs(x-X)<8||ROADS.some(r=>r.z1-r.z0>r.x1-r.x0&&inR(x,z,r,4)))continue;treeAt(x,z-8.5,.85);}}
 // ---- 警固公園（天神。西鉄の天神駅の西、国体道路の北）：芝生・小さな築山・木とイルミネーション・園内灯・北側に警固神社の鳥居・国体道路側の角に警固交番 ----
 const KEGO={x0:-184,x1:-158,z0:38,z1:81};
 function buildKego(){const K=KEGO;RESERVE.push({x0:K.x0,x1:K.x1+1,z0:K.z0-2,z1:K.z1+1});const cx=(K.x0+K.x1)/2,cz=(K.z0+K.z1)/2;
@@ -822,7 +912,7 @@ function streetDetail(){
   for(const h of H)for(const v of V){const i=XN[h.n+'|'+v.n];if(i===undefined)continue;
     for(const [x,z,ry] of [[v.x0-1.4,h.z0-1.4,-Math.PI/2],[v.x1+1.4,h.z1+1.4,Math.PI/2],[v.x1+1.4,h.z0-1.4,Math.PI],[v.x0-1.4,h.z1+1.4,0]]){addGeo('guide',putG(pxPlane(1.5,.72,i*256,900,i*256+256,1024,512,1024),x+Math.sin(ry)*.17,4.7,z+Math.cos(ry)*.17,ry));addGeo('sgnbox',boxGeo(1.56,.78,.06,x+Math.sin(ry)*.13,4.7,z+Math.cos(ry)*.13,ry));}}
   // 電柱の変圧器（中洲の路地）
-  if(GEO.upole)for(const g of GEO.upole.slice()){const bb=(g.boundingBox||(g.computeBoundingBox(),g.boundingBox));if(bb.max.y>8.3&&bb.max.y<8.7&&bb.max.x-bb.min.x<.4&&Math.random()<.5){const c=new THREE.CylinderGeometry(.32,.32,.9,10);c.translate((bb.min.x+bb.max.x)/2+.42,6.3,(bb.min.z+bb.max.z)/2);addGeo('tlbox',c);}}}
+  for(const g of geoAll('upole')){const bb=(g.boundingBox||(g.computeBoundingBox(),g.boundingBox));if(bb.max.y>8.3&&bb.max.y<8.7&&bb.max.x-bb.min.x<.4&&Math.random()<.5){const c=new THREE.CylinderGeometry(.32,.32,.9,10);c.translate((bb.min.x+bb.max.x)/2+.42,6.3,(bb.min.z+bb.max.z)/2);addGeo('tlbox',c);}}}
 // ---- AIで作った写真の素材（web/tex/。Higgsfieldで生成し、つなぎ目なく繰り返せるように切り出したもの）。読み込めないときは、プログラムで描いた絵を使う ----
 // 外壁の画像1枚が実際の何m分か [横, 高さ]
 const PHOTO={},PHOTO_M={f_zakkyo:[11.6,26.4],f_ribbon:[14.3,25.2],f_barbldg:[16.2,28.8],f_hotel:[13.4,24],f_browntile:[11.4,26.4],f_whitetile:[12.2,26.4],f_glass:[14.2,24],f_glass2:[15.1,28],f_apt1:[9.4,21],f_apt2:[9,20.3],w_concrete:[5,8.84],w_tile:[12.1,19.2],w_alc:[6,6.9],r_signs1:[19.99,35.2],r_signs2:[15.67,25.6],d_upper:[14.0,26.46]};
@@ -977,7 +1067,9 @@ function buildWorld(){
     const k=Q===0?256:512,cv=document.createElement('canvas');cv.width=cv.height=k*3;const g=cv.getContext('2d');for(let i=0;i<3;i++)for(let j=0;j<3;j++)g.drawImage(PHOTO.sidewalk.image,i*k,j*k,k,k);
     PT=new THREE.CanvasTexture(cv);PT.encoding=THREE.sRGBEncoding;PT.anisotropy=4;PT.wrapS=PT.wrapT=THREE.RepeatWrapping;gcol=0x6e6a6c;}
   const gm=linMat(new THREE.MeshStandardMaterial({color:gcol,map:PT,roughnessMap:WT2,roughness:.9,metalness:.05,envMapIntensity:.45}));
-  [[XMIN-60,-30],[-10,70],[84,XMAX+60]].forEach(([a,b])=>{const pg=new THREE.PlaneGeometry(b-a,ZMAX-ZMIN+120);const uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(b-a)/4,uv.getY(i)*(ZMAX-ZMIN+120)/4);const m=new THREE.Mesh(pg,gm);m.rotation.x=-Math.PI/2;m.position.set((a+b)/2,0,ZMID);m.receiveShadow=true;scene.add(m);});
+  const gp=(a,b,z0,z1,hole)=>{const sh=new THREE.Shape();sh.moveTo(a,-z0);sh.lineTo(b,-z0);sh.lineTo(b,-z1);sh.lineTo(a,-z1);sh.lineTo(a,-z0);if(hole){const h=new THREE.Path();h.absellipse(hole.x,-hole.z,hole.rx,hole.rz,0,TAU,true,0);sh.holes.push(h);}
+    const g=new THREE.ShapeGeometry(sh,64);g.rotateX(-Math.PI/2);const uv=g.attributes.uv,pp=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,pp.getX(i)/4,pp.getZ(i)/4);const m=new THREE.Mesh(g,gm);m.receiveShadow=true;scene.add(m);};
+  gp(XMIN-60,-400,-470,460,POND);gp(-400,-30,-470,ZMAX+60);gp(-10,70,-470,460);gp(84,XMAX+60,-470,460);gp(PIER.x0,PIER.x1,PIER.z0,-470);gp(NISHI.x0,NISHI.x1,NISHI.z0,-470);
   const rm=lam(0x1f1e27);
   for(const r of ROADS){if(r.x1-r.x0>r.z1-r.z0){[[r.x0,-30],[-10,70],[84,r.x1]].forEach(([a,b])=>{a=Math.max(a,r.x0);b=Math.min(b,r.x1);if(b>a)addGeo('road',boxGeo(b-a,.04,r.z1-r.z0,(a+b)/2,.02,(r.z0+r.z1)/2));});
       for(let x=r.x0+4;x<r.x1;x+=9)if(!isWater(x,(r.z0+r.z1)/2)||1)addGeo('line',boxGeo(4,.05,.25,x,.05,(r.z0+r.z1)/2));}
@@ -992,10 +1084,11 @@ function buildWorld(){
   // rivers
   const wm=linMat(new THREE.MeshStandardMaterial({color:0x0a1226,roughness:.06,metalness:.85,emissive:0x040814,envMapIntensity:1.6}));
   if(PHOTO.r_water){PHOTO.r_water.repeat.set(1.2,36);wm.bumpMap=PHOTO.r_water;wm.bumpScale=.08;wm.roughness=.12;}// 川面のさざ波（AIの写真から）
-  for(const rv of RIVERS){const m=new THREE.Mesh(new THREE.PlaneGeometry(rv.x1-rv.x0,ZMAX-ZMIN+120),wm);m.rotation.x=-Math.PI/2;m.position.set((rv.x0+rv.x1)/2,-.9,ZMID);scene.add(m);
-    addGeo('wall',boxGeo(.5,1.0,ZMAX-ZMIN+120,rv.x0,-.45,ZMID));addGeo('wall',boxGeo(.5,1.0,ZMAX-ZMIN+120,rv.x1,-.45,ZMID));
-    for(let z=ZMIN;z<ZMAX;z+=3){addGeo('rail',boxGeo(.12,1,.12,rv.x0-.3,.5,z));addGeo('rail',boxGeo(.12,1,.12,rv.x1+.3,.5,z));}
-    addGeo('rail',boxGeo(.1,.08,ZMAX-ZMIN,rv.x0-.3,1,ZMID));addGeo('rail',boxGeo(.1,.08,ZMAX-ZMIN,rv.x1+.3,1,ZMID));}
+  for(const rv of RIVERS){const z1=rv.z1+(rv.z1>=ZMAX?60:60),L=z1-rv.z0,zm=(rv.z0+z1)/2;const m=new THREE.Mesh(new THREE.PlaneGeometry(rv.x1-rv.x0,L),wm);m.rotation.x=-Math.PI/2;m.position.set((rv.x0+rv.x1)/2,-.9,zm);scene.add(m);
+    addGeo('wall',boxGeo(.5,1.0,L,rv.x0,-.45,zm));addGeo('wall',boxGeo(.5,1.0,L,rv.x1,-.45,zm));
+    for(let z=rv.z0+1;z<Math.min(z1,ZMAX);z+=3){addGeo('rail',boxGeo(.12,1,.12,rv.x0-.3,.5,z));addGeo('rail',boxGeo(.12,1,.12,rv.x1+.3,.5,z));}
+    addGeo('rail',boxGeo(.1,.08,Math.min(z1,ZMAX)-rv.z0,rv.x0-.3,1,(rv.z0+Math.min(z1,ZMAX))/2));addGeo('rail',boxGeo(.1,.08,Math.min(z1,ZMAX)-rv.z0,rv.x1+.3,1,(rv.z0+Math.min(z1,ZMAX))/2));}
+  buildSea(wm);
   for(const b of BRIDGES){const L=b.x1-b.x0;addGeo(b.ped?'deck2':'deck',boxGeo(L,.5,b.w,(b.x0+b.x1)/2,-.2,b.z));
     addGeo('rail',boxGeo(L,1.1,.25,(b.x0+b.x1)/2,.55,b.z-b.w/2));addGeo('rail',boxGeo(L,1.1,.25,(b.x0+b.x1)/2,.55,b.z+b.w/2));
     for(let x=b.x0+3;x<b.x1;x+=6){addGeo('pole',boxGeo(.18,4.2,.18,x,2.1,b.z-b.w/2));addGeo(b.ped?'bulbB':'bulb',boxGeo(.5,.35,.5,x,4.3,b.z-b.w/2));addGeo('pole',boxGeo(.18,4.2,.18,x,2.1,b.z+b.w/2));addGeo(b.ped?'bulbB':'bulb',boxGeo(.5,.35,.5,x,4.3,b.z+b.w/2));}}
@@ -1036,6 +1129,11 @@ function buildWorld(){
   genDistrict(-184,-44,-376,140,26,'T');genDistrict(-184,-44,140,176,18,'Y');genDistrict(-344,-44,188,396,18,'Y');genDistrict(-344,-196,-92,176,15,'M');genDistrict(-344,-196,-376,-108,22,'G');genDistrict(-396,-356,-376,396,18,'Y');
   genDistrict(0,64,-160,160,14,'N');genDistrict(0,64,-376,-160,22,'E');genDistrict(0,64,160,396,22,'E');buildHakata();
   // 博多・呉服町（北へ）・博多駅の南・筑紫口
+  // 広げた地区（2026年11月30日）：天神北・博多ふ頭の手前、大濠公園のまわり（荒戸・大手門・赤坂・六本松の方）、平尾・高宮。家やマンション中心で、少しまばらに
+  genDistrict(-396,-36,-444,-380,22,'G');genDistrict(0,64,-444,-380,22,'E');genDistrict(90,128,-444,-380,22,'G');genDistrict(150,212,-444,-380,22,'G');
+  genDistrict(-732,-404,-444,-236,26,'Y');genDistrict(-732,-404,-224,-108,24,'M');genDistrict(-732,-404,98,176,26,'Y');genDistrict(-732,-404,188,396,26,'Y');
+  genDistrict(-344,-36,404,756,24,'Y');genDistrict(-396,-356,404,756,24,'H');
+  buildPort();buildParks();buildSouth();
   genDistrict(140,212,-376,-60,22,'G');genDistrict(90,140,-376,-60,22,'H');genDistrict(90,212,-60,396,22,'H');genDistrict(228,310,-376,-92,18,'G');genDistrict(228,310,52,396,18,'G');genDistrict(326,396,-376,396,22,'G');
   roadPlates();
   flushBld();streetFurniture();streetDetail();buildBusStops();
@@ -1073,7 +1171,7 @@ function buildWorld(){
     for(const [w,d,x,z] of [[b.x1-b.x0,.3,(b.x0+b.x1)/2,b.z0+.15],[b.x1-b.x0,.3,(b.x0+b.x1)/2,b.z1-.15],[.3,b.z1-b.z0,b.x0+.15,(b.z0+b.z1)/2],[.3,b.z1-b.z0,b.x1-.15,(b.z0+b.z1)/2]])addGeo('roof',boxGeo(w,.5,d,x,b.h+.25,z));}
   bldExtras();for(const b of BLD)if(b.open)addBaseShade(b);// 外階段・航空障害灯・足元の影
   // trees in Tenjin plaza and avenue
-  for(let i=0;i<26;i++){let x,z;if(i<12){x=rand(-170,-130);z=rand(-38,28);if(Math.abs(x+150)<6&&Math.abs(z+22)<6)continue;}else{x=pick([-120.5,-99.5]);z=rand(ZMIN+10,ZMAX-10);if(inR(x,z,ROADS[0],2)||inR(x,z,ROADS[1],2))continue;}
+  for(let i=0;i<26;i++){let x,z;if(i<12){x=rand(-170,-130);z=rand(-38,28);if(Math.abs(x+150)<6&&Math.abs(z+22)<6)continue;}else{x=pick([-120.5,-99.5]);z=rand(-440,ZMAX-10);if(inR(x,z,ROADS[0],2)||inR(x,z,ROADS[1],2)||isWater(x,z))continue;}
     if(PHOTO.t_zelkova){treeSprite(x,z,7*rand(.9,1.1),'treeZ');continue;}
     addGeo('trunk',boxGeo(.3,3.2,.3,x,1.6,z));for(let k=0;k<4;k++){const c=new THREE.IcosahedronGeometry(rand(1.1,1.6),1);const p=c.attributes.position;for(let j=0;j<p.count;j++)p.setXYZ(j,p.getX(j)*rand(.85,1.15),p.getY(j)*rand(.8,1.1),p.getZ(j)*rand(.85,1.15));c.computeVertexNormals();c.translate(x+rand(-1,1),rand(3.6,4.8),z+rand(-1,1));addLeaf(c);}}
   // Tenjin Vision big screen
@@ -1085,7 +1183,7 @@ function buildWorld(){
   yn.forEach(([n,c],i)=>YATAI.push(makeYatai(-7.2,12+i*9.2,n,c)));
   YATAI.forEach(y=>LSRC.push({x:y.x+1.4,y:2.2,z:y.z,c:0xff9a4a,i:2.2}));
   // 川沿いの柳（那珂川の両岸と博多川の両岸。橋・道路・屋台のところはあける）
-  if(PHOTO.t_willow)for(const x of [-8.9,-31.1,68.9,85.1])for(let z=ZMIN+8;z<ZMAX-8;z+=rand(16,24)){if(BRIDGES.some(b=>Math.abs(z-b.z)<b.w/2+4)||ROADS.some(r=>inR(x,z,r,3))||(x===-8.9&&z>6&&z<64)||inBld(x,z,.5))continue;treeSprite(x,z,rand(6.2,7.6),'treeW');}
+  if(PHOTO.t_willow)for(const x of [-8.9,-31.1,68.9,85.1])for(let z=-462;z<(x>60?392:ZMAX-8);z+=rand(16,24)){if(BRIDGES.some(b=>Math.abs(z-b.z)<b.w/2+4)||ROADS.some(r=>inR(x,z,r,3))||(x===-8.9&&z>6&&z<64)||inBld(x,z,.5))continue;treeSprite(x,z,rand(6.2,7.6),'treeW');}
   // reflections of neon on the river
   const rcols=[0xff3d8b,0x3de0ff,0xffb238,0xb26bff,0xff5a3d,0xffe14d];
   for(let i=0;i<46;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(rand(.4,1.1),rand(4,9)),new THREE.MeshBasicMaterial({color:pick(rcols),map:glowTex,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));
@@ -1096,8 +1194,8 @@ function buildWorld(){
   const AT=PHOTO.asphalt||asphaltTex(),RW=wetTex();AT.repeat.set(1,1);RW.repeat.set(1,1);const roadCol=PHOTO.asphalt?0x5c5c62:0xffffff;
   const STT=PHOTO.shops?null:storeTex();
   const MATS={pool:addMat(0xffcfa0,.2),road:linMat(new THREE.MeshStandardMaterial({color:roadCol,map:AT,roughnessMap:RW,roughness:.8,metalness:.1,envMapIntensity:.7})),curb:std(0x6a666a,.7,0,.6),upole:std(0x4a4848,.8,.1,.5),roof:std(0x5a5658,.85,.1,.4),awn1:std(0x8a1e22,.7,0,.5),awn2:std(0x1e3a5a,.7,0,.5),store:STT&&decal(linMat(new THREE.MeshBasicMaterial({map:STT,color:0xd8d0c8}))),spill:addMat(0xffc890,.16),line:lam(0xd8d8d8),wall:lam(0x4a4652),rail:lam(0x8a8a96),deck:lam(0x55525e),deck2:lam(0x7a5a44),pole:lam(0x3a3a44),bulb:bas(0xffe2a8),bulbB:bas(0x8fe8ff),vend:new THREE.MeshLambertMaterial({color:0x9aa0a8,emissive:0x1a1e24}),trunk:lam(0x3a2818),leaf:std(0x1a3a24,.9,0,.4)};
-  if(GEO.tact)for(const g of GEO.tact){const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/.3,p.getZ(i)/.3);}
-  if(GEO.road)for(const g of GEO.road){const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/7,p.getZ(i)/7);}
+  for(const g of geoAll('tact')){const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/.3,p.getZ(i)/.3);}
+  for(const g of geoAll('road')){const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/7,p.getZ(i)/7);}
   {const GL=PHOTO.f_glass?[null,null]:glassTex(),GT=GL[0],GE=GL[1],AT1=PHOTO.f_apt1?null:aptTex(),AT2=PHOTO.f_apt2?null:aptTex(),WT=woodTex();WT.repeat.set(2.4,2.3);if(GT){GT.repeat.set(1,.5);GE.repeat.set(1,.5);}const RS=rsignTex(),GD=guideTex();
    Object.assign(MATS,{glass:GT?linMat(new THREE.MeshStandardMaterial({color:0xffffff,map:GT,emissive:0xffffff,emissiveMap:GE,emissiveIntensity:.36,roughness:.16,metalness:.35,envMapIntensity:.7})):null,
     shop:PHOTO.shops?decal(new THREE.MeshBasicMaterial({map:PHOTO.shops,color:0xd2ccc6})):null,station:PHOTO.station?decal(new THREE.MeshBasicMaterial({map:PHOTO.station,color:0xc4c4c4})):null,
@@ -1123,11 +1221,13 @@ function buildWorld(){
    if(PHOTO.r_signs1){MATS.nsign1=photoMat('r_signs1',{base:.4});MATS.nsign2=PHOTO.r_signs2?photoMat('r_signs2',{base:.4}):MATS.nsign1;}
    if(PHOTO.d_upper)MATS.dept=photoMat('d_upper',{base:.3});
    if(PHOTO.w_concrete){MATS.side1=photoMat('w_concrete',{base:.1});MATS.side2=PHOTO.w_tile?photoMat('w_tile',{base:.1}):MATS.side1;MATS.side3=PHOTO.w_alc?photoMat('w_alc',{base:.1}):MATS.side1;}
-   AVLM=bas(0xff2018);Object.assign(MATS,{sdoor:std(0x46524c,.6,.45,.3),exitg:bas(0x3aff8a),stair:std(0x76797a,.7,.35,.4),avl:AVLM,awnT:linMat(new THREE.MeshLambertMaterial({map:awnTex(),side:THREE.DoubleSide,emissive:0xffffff,emissiveMap:null,emissiveIntensity:0})),
+   AVLM=bas(0xff2018);Object.assign(MATS,{grass:std(0x2c5430,.95,0,.3),plaster:std(0xece8dc,.85,0,.4),gpath:std(0x8c8474,.9,0,.3),tower:std(0xc8241c,.55,.35,.8),crane:std(0x2a62c8,.55,.35,.8),hull:std(0xf2f2f0,.5,.1,.8),hullB:std(0x1a3a8a,.5,.1,.8),
+     cont1:std(0xb83a24,.7,.2),cont2:std(0x2a5aa8,.7,.2),cont3:std(0x2e8a4a,.7,.2),cont4:std(0xd88a1a,.7,.2),cont5:std(0x8a8c90,.7,.2),whouse:linMat(new THREE.MeshStandardMaterial({map:whouseTex(),roughness:.75,metalness:.25})),sakura:std(0xf0b8cc,.9,0,.3),sdoor:std(0x46524c,.6,.45,.3),exitg:bas(0x3aff8a),stair:std(0x76797a,.7,.35,.4),avl:AVLM,awnT:linMat(new THREE.MeshLambertMaterial({map:awnTex(),side:THREE.DoubleSide,emissive:0xffffff,emissiveMap:null,emissiveIntensity:0})),
      ao:decal(new THREE.MeshBasicMaterial({map:aoTex(),transparent:true,depthWrite:false}))});if(PHOTO.d_ground)MATS.deptG=decal(new THREE.MeshBasicMaterial({map:PHOTO.d_ground,color:0xc8c8c8}));
    if(PHOTO.f_apt1)MATS.apt=photoMat('f_apt1',{base:.25});if(PHOTO.f_apt2)MATS.apt2=photoMat('f_apt2',{base:.25});if(!MATS.house)MATS.house=MATS.wood;}
   for(const k in TGEO)scene.add(new THREE.Mesh(mergeGeos(TGEO[k]),TENM[k]));
-  for(const k in GEO){const isB=k[0]==='b'&&k.length<=3&&!MATS[k];const mat=isB?BMATS[+k.slice(1)]:MATS[k];if(!mat)continue;const me=new THREE.Mesh(mergeGeos(GEO[k]),mat);if(isB||k==='wall'||k==='deck'||k==='deck2'||k==='vend'||k==='trunk'||k==='leaf'||k==='pole'){me.castShadow=true;me.receiveShadow=true;}if(k==='road'||k==='line'||k==='curb')me.receiveShadow=true;if(k==='upole'||k==='roof'||k==='stair'||k==='side1'||k==='side2'||k==='side3'||k==='glass'||k==='glass2'||k==='house'||k==='nsign1'||k==='nsign2'||k==='dept'||k==='apt'||k==='apt2'||k==='wood'||k==='tile'||k==='mallA'||k==='mallB'||k==='mallC'||k==='verm'||k==='roofT'||k==='stone'){me.castShadow=true;me.receiveShadow=true;}scene.add(me);}
+  for(const kk in GEO){const k=kk.split('@')[0];const isB=k[0]==='b'&&k.length<=3&&!MATS[k];const mat=isB?BMATS[+k.slice(1)]:MATS[k];if(!mat)continue;const me=new THREE.Mesh(mergeGeos(GEO[kk]),mat);const reg=kk.split('@')[1];if(isB||k==='wall'||k==='deck'||k==='deck2'||k==='vend'||k==='trunk'||k==='leaf'||k==='pole'){me.castShadow=true;me.receiveShadow=true;}if(k==='road'||k==='line'||k==='curb')me.receiveShadow=true;if(k==='upole'||k==='roof'||k==='stair'||k==='side1'||k==='side2'||k==='side3'||k==='glass'||k==='glass2'||k==='house'||k==='nsign1'||k==='nsign2'||k==='dept'||k==='apt'||k==='apt2'||k==='wood'||k==='tile'||k==='mallA'||k==='mallB'||k==='mallC'||k==='verm'||k==='roofT'||k==='stone'){me.castShadow=true;me.receiveShadow=true;}
+    if(reg&&me.castShadow){me.castShadow=false;(REGM[reg]||(REGM[reg]=[])).push(me);}scene.add(me);}
   for(const c in REFL){const me=new THREE.Mesh(mergeGeos(REFL[c]),addMat(parseInt(c.slice(1),16),.38));scene.add(me);}
   const sk=Object.keys(SIGNGEO);for(const k of sk){const e=SIGNGEO[k];scene.add(new THREE.Mesh(mergeGeos(e.g),e.s.m));}
   flickerMats=sk.filter(k=>SIGNGEO[k].s.st==='neon').slice(0,6).map(k=>SIGNGEO[k].s.m);
@@ -1770,8 +1870,12 @@ function luxCarMesh(kind,disp){const K=LUXK[kind],g=new THREE.Group(),{hl,wb,W}=
   // 車輪：タイヤ・クロームのホイール・5本スポーク
   for(const [x,z] of [[1,wb],[-1,wb],[1,-wb],[-1,-wb]]){const xx=x*(W/2-.12);const t=add(new THREE.CylinderGeometry(wr,wr,.28,24),rub,xx,wy,z);t.rotation.z=Math.PI/2;const rm=add(new THREE.CylinderGeometry(wr*.7,wr*.7,.29,22),chrome,xx+x*.005,wy,z);rm.rotation.z=Math.PI/2;
     const hb=add(new THREE.CylinderGeometry(wr*.62,wr*.62,.3,22),dark,xx+x*.006,wy,z);hb.rotation.z=Math.PI/2;for(let k=0;k<5;k++){const sp=bx(.03,wr*1.2,.06,chrome,xx+x*.16,wy,z);sp.rotation.x=k*TAU/5;}const cp=add(new THREE.CylinderGeometry(.06,.06,.32,12),chrome,xx+x*.01,wy,z);cp.rotation.z=Math.PI/2;}
+  luxMerge(g);
   if(!disp){const bm=new THREE.Mesh(beamG,beamM);bm.rotation.x=-Math.PI/2;bm.position.set(0,.06,hl+4.8);g.add(bm);const sh=new THREE.Mesh(new THREE.PlaneGeometry(W+.6,hl*2+.6),shadowM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);}
   lin(g);scene.add(g);return g;}
+// 部品（60個ほど）を材質ごとに1つの形にまとめる（描く回数を減らす）
+function luxMerge(g){const by=new Map();for(const o of g.children.slice()){if(!o.isMesh)continue;o.updateMatrix();const geo=o.geometry.clone().applyMatrix4(o.matrix);idx(geo);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(geo);g.remove(o);}
+  for(const [m,gs] of by){const me=new THREE.Mesh(mergeGeos(gs),m);me.castShadow=true;g.add(me);}}
 // ショールーム（薬院：渡辺通りと城南線の角。通り側はガラス張りで、中の車が回転台で回る）
 const DEALER={x0:-100,x1:-73,z0:191,z1:215,spin:[],door:{x:-86.5,z:189.6}};
 const emblemTex=()=>canvasTex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#ffffff');gr.addColorStop(.5,'#9aa0a8');gr.addColorStop(1,'#e8ecf0');g.strokeStyle=gr;g.lineWidth=14;g.beginPath();g.arc(128,128,110,0,TAU);g.stroke();
@@ -3226,9 +3330,12 @@ function drawMap(){const c=mctx,Wm=248,cx=124,cy=124,s=.9;c.setTransform(1,0,0,1
   if(S.room){c.fillStyle='#ff3d8b';c.font='bold 28px sans-serif';c.textAlign='center';c.fillText('店内',cx,cy+10);return;}
   const sn=Math.sin(camYaw),cs=Math.cos(camYaw);const a=-s*cs,b=-s*sn,cc=s*sn,d=-s*cs;c.setTransform(a,b,cc,d,cx-(a*P.x+cc*P.z),cy-(b*P.x+d*P.z));
   c.fillStyle='#2a2838';for(const r of [...LANES])c.fillRect(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);
-  c.fillStyle='#1e4a2a';c.fillRect(KEGO.x0,KEGO.z0,KEGO.x1-KEGO.x0,KEGO.z1-KEGO.z0);
+  c.fillStyle='#1e4a2a';c.fillRect(KEGO.x0,KEGO.z0,KEGO.x1-KEGO.x0,KEGO.z1-KEGO.z0);c.fillRect(MAIZURU.x0,MAIZURU.z0,MAIZURU.x1-MAIZURU.x0,MAIZURU.z1-MAIZURU.z0);c.fillRect(NISHI.x0,NISHI.z0,NISHI.x1-NISHI.x0,NISHI.z1-NISHI.z0);
+  c.beginPath();c.ellipse(POND.x,POND.z,POND.rx+12,POND.rz+12,0,0,TAU);c.fill();c.fillStyle='#1f5aa8';c.beginPath();c.ellipse(POND.x,POND.z,POND.rx,POND.rz,0,0,TAU);c.fill();
+  c.fillRect(XMIN-200,ZMIN-200,XMAX-XMIN+400,-470-(ZMIN-200));c.fillStyle='#14142a';c.fillRect(PIER.x0,PIER.z0,PIER.x1-PIER.x0,-470-PIER.z0);c.fillRect(NISHI.x0,NISHI.z0,NISHI.x1-NISHI.x0,-470-NISHI.z0);c.fillStyle='#1e4a2a';c.fillRect(NISHI.x0,NISHI.z0,NISHI.x1-NISHI.x0,-470-NISHI.z0);
+  c.fillStyle='#0c0c18';c.fillRect(-12,400,600,400);c.fillRect(XMIN-200,400,(-398)-(XMIN-200),400);
   c.fillStyle='#55556a';for(const r of ROADS)c.fillRect(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);c.fillStyle='#9a8a6a';c.fillRect(-151.5,34,3,ZMAX-34);
-  c.fillStyle='#1f5aa8';for(const r of RIVERS)c.fillRect(r.x0,ZMIN,r.x1-r.x0,ZMAX-ZMIN);
+  c.fillStyle='#1f5aa8';for(const r of RIVERS)c.fillRect(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);
   c.fillStyle='#7a7a8a';for(const b of BRIDGES)c.fillRect(b.x0,b.z-b.w/2,b.x1-b.x0,b.z+b.w/2-(b.z-b.w/2));
   if(S.route&&S.route.length>1){c.lineJoin='round';c.lineCap='round';c.beginPath();const T=P.car||P;c.moveTo(T.x,T.z);for(let i=1;i<S.route.length;i++)c.lineTo(S.route[i][0],S.route[i][1]);c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=9;c.stroke();c.strokeStyle='#ffd84a';c.lineWidth=5;c.stroke();}
   c.setTransform(1,0,0,1,0,0);
@@ -3314,7 +3421,7 @@ let areaT=0;function update(dt){S.t+=dt;
   if(S.goal&&S.goal.track)goalPil.position.set(S.goal.x,20,S.goal.z);
   if(S.room&&S.room.disco)S.room.disco.forEach((l,i)=>{const a=S.t*1.3+i*2.1;l.position.set(S.room.cx+Math.cos(a)*5,3.4,S.room.cz+Math.sin(a*1.2)*3.5);l.intensity=1.1+Math.sin(S.t*8+i)*.5;});
   if(S.room&&S.room.tiles&&Math.floor(S.t*4)!==S.tileT){S.tileT=Math.floor(S.t*4);for(const m of S.room.tiles)m.material=pick(S.room.tileM);}updPlayer(dt);updActors(dt);updCars(dt);updCrowd(dt);updWanted(dt);
-  updTrain(dt);updDealer(dt);S.clock+=dt;if(S.clock>=30*60){S.clock=20*60;S.dealTip=0;post('夜が明けた。……そして、また次の夜がくる','@博多っ子速報');}
+  updTrain(dt);updDealer(dt);updRegShadow();S.clock+=dt;if(S.clock>=30*60){S.clock=20*60;S.dealTip=0;post('夜が明けた。……そして、また次の夜がくる','@博多っ子速報');}
   popAcc+=dt;if(popAcc>1){popAcc=0;managePop();kegoPop();busStopPop();manageDealers();updEncounter();if(!S.room&&Math.random()<.04)post(pick(['中洲の屋台、今日も最高','天神のイルミ綺麗かった','那珂川の夜景、何回見てもよか','明太子おにぎり最強説','中洲で飲みすぎた。帰れん','博多ラーメンはバリカタ一択']));}
   checkWaiters();updCtx();
   if(S.targetT>0)S.targetT-=dt;
@@ -3363,7 +3470,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>
