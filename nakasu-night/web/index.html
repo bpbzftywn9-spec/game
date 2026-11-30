@@ -893,7 +893,7 @@ function addStairs(b,s){const FH=3.2,nf=Math.max(3,Math.round(b.h/FH)),Lr=2.6,le
   const c=Math.cos(ry),sn=Math.sin(ry),si=STAIRS.length-1;STAIRB[si]={x:ox-2.4*c+.55*sn,z:oz+2.4*sn+.55*c,si};
   for(let j=1;j<nf*2-1;j+=2){const yl=(j+1)*r,ex=-1.75;const dg=[boxGeo(.95,2.05,.08,ex,yl+1.03,.04),boxGeo(.08,.06,.12,ex+.32,yl+1,.1)],gg=boxGeo(.5,.18,.02,ex,yl+2.25,.09);
     for(const g of dg){g.rotateY(ry);g.translate(ox,0,oz);addGeo('sdoor',g);}gg.rotateY(ry);gg.translate(ox,0,oz);addGeo('exitg',gg);
-    DOORS2.push({x:ox+ex*c+.9*sn,z:oz-ex*sn+.9*c,y:yl,ry,i:DOORS2.length,si});}
+    DOORS2.push({x:ox+ex*c+.9*sn,z:oz-ex*sn+.9*c,y:yl,ry,i:DOORS2.length,si,fl:(j+1)/2+1});}
   return true;}
 function bldExtras(){for(const b of BLD){if(!b.kind)continue;
     // 外階段
@@ -1704,6 +1704,7 @@ function updObjective(){let t='',x='',g=null;
   else if(S.room){}
   else if(S.ch<7){t='次のストーリー　'+CHT[S.ch];x=LOCN[S.ch]+'へ行き、黄色い「！」で「'+(S.ch===6?'向かう':'話す')+'」';g=MAINLOC[S.ch];}
   else if((S.s2||0)<2){t=S2T1;if(!S.s2){x='千鶴ママのスナックへ行き、黄色い「！」で「話す」';g=POS.snack;}else if((S.s2n||0)>=S2.goal){x='千鶴ママのスナックへ戻り、黄色い「！」で「話す」';g=POS.snack;}else{x=`非常階段を上り、各階の扉で「扉を開ける」（開くのは5つに1つ）　壊滅 ${S.s2n||0}/${S2.goal}`;g=P.y>1?null:nearStairs();}}
+  else if(S.s2<6){t=s2t(S.s2);x='千鶴ママのスナックへ行き、黄色い「！」で「話す」';g=POS.snack;}
   else{t='自由行動';x='水色の「？」でサブストーリー。非常階段の扉の奥には、まだ隠れぼったくりバーがあるかも';}
   if(S.fl&&x){const n=S.fl.filter(e=>!e.dead&&actors.includes(e)).length;if(n>0)x+='（残り'+n+'人）';}
   let d='',red=false;if(S.wanted>0&&(!mission||!g||g!==S.goal||true)&&S.wanted>0){d='手配中 '+'★'.repeat(S.wanted)+'　警察の視界から逃げて振り切れ';red=true;}
@@ -2209,7 +2210,7 @@ function refreshMarkers(){if(!markers.length){makeMarker('main',POS.snack,'main'
     {const M=ROOMS.mall;for(const [id,side,dz,lab] of MALLB){const c=makeMarker('shop',side?{x:M.cx+side*(M.w/2-4.2),z:M.cz+dz}:{x:M.cx+dz,z:M.cz+M.d/2-3.6},'mb_'+id,lab);c.room='mall';c.booth=id;}const x=makeMarker('exit',{x:M.cx-M.w/2+1.3,z:M.cz-M.d/2+1.2},'gx_mall','出る');x.room='mall';}
     for(const d of MALLDOORS){const m=makeMarker('shop',{x:d.x,z:d.z},'md_'+d.nm,'入る');m.door=d;}
     makeMarker('main',POS.snack,'s2','話す');}
-  for(const m of markers){let on=!mission&&!S.room;if(m.venue)on=!mission&&S.venue===m.venue;else if(m.room)on=!mission&&S.room===ROOMS[m.room];else if(m.id==='s2')on=on&&S.ch>=7&&(!S.s2||(S.s2===1&&(S.s2n||0)>=S2.goal));else if(m.id==='izakaya'||m.id==='club')on=on&&S.ch>=1;if(m.id==='main'){on=on&&S.ch<7;if(S.ch<7){m.p=MAINLOC[S.ch];m.label=S.ch===6?'向かう':'話す';}}else if(m.id==='yahman')on=on&&S.ch>=3&&S.ch!==4;else if(m.id==='snack')on=on&&S.ch>=1;else if(m.k==='sub')on=on&&S.ch>=1&&(m.id==='fight'||!S.subs[m.id]);
+  for(const m of markers){let on=!mission&&!S.room;if(m.venue)on=!mission&&S.venue===m.venue;else if(m.room)on=!mission&&S.room===ROOMS[m.room];else if(m.id==='s2')on=on&&S.ch>=7&&(!S.s2||(S.s2===1&&(S.s2n||0)>=S2.goal)||(S.s2>=2&&S.s2<=5));else if(m.id==='izakaya'||m.id==='club')on=on&&S.ch>=1;if(m.id==='main'){on=on&&S.ch<7;if(S.ch<7){m.p=MAINLOC[S.ch];m.label=S.ch===6?'向かう':'話す';}}else if(m.id==='yahman')on=on&&S.ch>=3&&S.ch!==4;else if(m.id==='snack')on=on&&S.ch>=1;else if(m.k==='sub')on=on&&S.ch>=1&&(m.id==='fight'||!S.subs[m.id]);
     m.on=on;m.sp.visible=on;m.pil.visible=on;m.pil.position.set(m.p.x,20,m.p.z);}}
 const SHOPS={yahman:{h:'BAR YAHMAN',sub:'中洲の「夜のディズニーランド」。お酒は20歳になってから。ゲーム内の飲食はフィクションです。',prem:['d_yset','d_ychamp','d_ytower']},
   snack:{h:'スナック 月光',sub:'千鶴ママの店。お酒は20歳になってから。ゲーム内の飲食はフィクションです。',prem:['d_mizu','d_shochu','d_mama']},
@@ -2636,7 +2637,106 @@ const S2={p:.2,goal:3,
     if(tok!==runToken)return;removeActor(v);await exitRoom();S.s2=1;S.s2n=0;save();}},
   b:{id:'s2b',run:async(tok)=>{S.mt=S2T1;await enterRoom(ROOMS.snack);
     await talk([['千鶴ママ','テツ！ ヨルスナで見たよ。「非常階段の奥の店が、ひと晩で三軒も消えた」って。'],['鉄二','まだ他にもありそうだ。店の連中、口をそろえて「上の者」がどうとか言ってた。'],['千鶴ママ','客引きで客を集めて、隠れた店へ送り込む……。誰かが裏でまとめとるっちゃろうね。'],['鉄二','なら、その「上の者」まで辿り着くだけだ。']]);
-    if(tok!==runToken)return;await exitRoom();S.s2=2;card('第二部 第一章 完','第二章「客引きの網」は準備中。非常階段の扉の奥には、まだ隠れた店があるかもしれない');reward(80000,'中洲の非常階段の奥にあった隠れぼったくりバー、3軒まとめて摘発されたらしい','@中洲の夜回り');}}};
+    if(tok!==runToken)return;await exitRoom();S.s2=2;card('第二部 第一章 完','次は第二章「客引きの網」。千鶴ママのスナックの黄色い「！」へ');reward(80000,'中洲の非常階段の奥にあった隠れぼったくりバー、3軒まとめて摘発されたらしい','@中洲の夜回り');}}};
+// ---- 第二章〜第五章（2026年11月30日、オーナーの指示「第二部の5章まで作って」）。S.s2：2＝第二章から、3＝第三章、4＝第四章、5＝第五章、6＝第二部クリア ----
+const S2CH=['','非常階段の向こう側','客引きの網','偽りの明細','屋上の帳簿','中洲、夜明け'],s2t=n=>'第二部 第'+'〇一二三四五'[n]+'章　'+S2CH[n];
+const inNakasu=p=>p.x>-2&&p.x<66&&p.z>-82&&p.z<82;
+function stairBld(si){const s=STAIRS[si];return BLD.find(b=>Math.abs(b.h-s[3])<.01&&s[0]>=b.x0-.1&&s[0]<=b.x1+.1&&s[1]>=b.z0-.1&&s[1]<=b.z1+.1)||null;}
+function doorsOf(si){return DOORS2.filter(d=>d.si===si).sort((a,b)=>a.y-b.y);}
+// 踊り場・屋上など高い所の目的地（p.y の高さに着いたら進む）
+async function reachUp(p,label,r){setGoal(p,label);await waitUntil(()=>!S.room&&Math.hypot(P.x-p.x,P.z-p.z)<(r||1.4)&&Math.abs((P.y||0)-(p.y||0))<.8);setGoal(null,'');}
+// 物語の隠れぼったくりバー（店の中で黒服→店長。終わると入った扉の前に戻る）。d に y があれば踊り場、なければ地面の店の入口
+async function hbarRaid(tok,d,o){const r=ROOMS.hbar;r.out={x:d.x,z:d.z,a:d.ry,y:d.y};setRoomSign(r,o.sign||'会員制');await enterRoom(r);if(o.card)card(o.card[0],o.card[1]);
+  const vic=o.vic===false?null:npc(o.vic||'salary',r.cx-4.6,r.cz+1.2,Math.PI/2,'客');const boss=spawnActor('thug',r.cx,r.cz+2.4,{look:o.bossLook||'host',hostile:false,m:true,name:o.boss,a:Math.PI});boss.npc=true;
+  const f=spawnFoes({x:r.cx,z:r.cz},o.n||4,{r0:2.2,r1:4.4,look:o.look||'suit',hp:o.hp||75,name:o.fname||'黒服'});f.forEach(e=>{e.hostile=false;e.npc=true;});
+  if(o.pre)await talk(o.pre);if(tok!==runToken)return false;f.forEach(e=>{e.npc=false;e.hostile=true;});await fight(f,(o.fname||'黒服')+'を片付けろ');if(tok!==runToken)return false;
+  removeActor(boss);const b=spawnBoss({x:r.cx,z:r.cz+2.4},{name:o.boss,hp:o.bossHp||180,look:o.bossLook||'host',dmg:o.bossDmg||13,guard:o.guard||.35,money:o.money||15000,scale:o.scale});
+  if(o.mid)await talk(o.mid);if(tok!==runToken)return false;await fight([b],o.boss+'を倒せ');if(tok!==runToken)return false;
+  if(o.post)await talk(o.post);if(tok!==runToken)return false;if(vic)removeActor(vic);setRoomSign(r,'会員制');await exitRoom();return true;}
+function s2done(n,money,news){S.s2=n+1;card(s2t(n).replace('　',' ')+' 完',n<5?'次は第'+'〇一二三四五'[n+1]+'章「'+S2CH[n+1]+'」。千鶴ママのスナックの黄色い「！」へ':'');reward(money,news,'@中洲の夜回り');}
+Object.assign(S2,{
+ c2:{id:'s2c2',run:async(tok)=>{S.mt=s2t(2);await enterRoom(ROOMS.snack);card('第二部 第二章 客引きの網','—— 声をかける男 ——');
+  await talk([['千鶴ママ','テツ、また相談よ。店の子が見たって。中洲の通りで客引きが声をかけて、酔ったお客さんを雑居ビルの非常階段へ連れて行きよるって。'],['鉄二','その客引きの後をつければ、扉の場所がわかるってわけか。'],['千鶴ママ','近づきすぎたら気づかれるよ。しゃがんで、物陰から追いなさい。'],['鉄二','……尾行は昔から得意でな。']]);if(tok!==runToken)return;
+  await exitRoom();
+  const cand=STAIRS.map((s,i)=>i).filter(i=>STAIRB[i]&&inNakasu(STAIRB[i])&&doorsOf(i).length>=1);const si=cand.length?pick(cand):DOORS2[0].si,base=STAIRB[si],ds=doorsOf(si),door=ds[Math.floor(ds.length/2)];
+  const st=ring(base,1,30,44)[0];await reach(st,5,'中洲の通りで、客引きを探せ');if(tok!==runToken)return;
+  // 客引きは、鉄二から12mほど先（階段へ向かう道の上）に出す
+  const pth0=(navPath(P.x,P.z,base.x,base.z)||[]).map(q=>({x:q[0],z:q[1]}));let sp={x:P.x+3,z:P.z},acc=0;for(let i=1;i<pth0.length;i++){const a=pth0[i-1],q=pth0[i],l=Math.hypot(q.x-a.x,q.z-a.z);if(acc+l>=12){const k=(12-acc)/l;sp={x:a.x+(q.x-a.x)*k,z:a.z+(q.z-a.z)*k};break;}acc+=l;sp=q;}
+  const t=spawnActor('ped',sp.x,sp.z,{look:'host',hp:60,name:'客引き',money:5000});t.m=true;const c=spawnActor('ped',sp.x+.9,sp.z+.6,{look:'salary',hp:40,name:'客',money:0});c.m=true;
+  await talk([['客引き','お兄さん、もう一軒どうです？ 今ならセット三千円ポッキリ！'],['客','三千円？ じゃあ……ちょっとだけ。'],['鉄二','（あれだな。……距離をとって、気づかれんように後をつける）']]);if(tok!==runToken)return;
+  S2.tail={t,door,base};const path=(navPath(t.x,t.z,base.x,base.z)||[]).map(q=>({x:q[0],z:q[1]})).concat([{x:base.x,z:base.z}]);let wi=0,spot=0,lt=S.t,t0=S.t,out='';
+  t.ai=(e,dt)=>{const w=path[wi];if(!w){e.mv=0;return;}const dx=w.x-e.x,dz=w.z-e.z;if(Math.hypot(dx,dz)<1){wi++;return;}e.a=lerpAng(e.a,Math.atan2(dx,dz),dt*6);go(e,2.3,dt);};
+  c.ai=(e,dt)=>{const dx=t.x-e.x,dz=t.z-e.z;if(Math.hypot(dx,dz)<1.4){e.mv=0;return;}e.a=lerpAng(e.a,Math.atan2(dx,dz),dt*6);go(e,2.5,dt);};
+  setGoal(t,'客引きを尾行しろ（近づきすぎると気づかれる。しゃがむと見つかりにくい）');
+  await waitUntil(()=>{const dt=Math.min(.1,S.t-lt);lt=S.t;const d=dist(P,t);if(S.t-t0<2)return false;if(d<(P.crouch?2.2:5.5))spot+=dt*(d<2.2?2:1);else spot=Math.max(0,spot-dt*.5);
+    if(spot>1.4){out='spot';return true;}if(d>42){out='lost';return true;}if(wi>=path.length){out='ok';return true;}return false;});if(tok!==runToken)return;
+  setGoal(null,'');
+  if(out==='spot'){toast('客引き「……なんや、お前。つけてきよったな！」',2);removeActor(c);t.ai=(e,dt)=>{e.a=lerpAng(e.a,Math.atan2(e.x-P.x,e.z-P.z)+(e.off||0),dt*4);if(go(e,5.6,dt))e.off=rand(-1.6,1.6);};
+    setGoal(t,'気づかれた！ 客引きを捕まえろ');await waitUntil(()=>dist(P,t)<1.7);if(tok!==runToken)return;setGoal(null,'');t.ai=null;t.hostile=true;t.speed=3.8;await fight([t],'客引きを倒せ');if(tok!==runToken)return;
+    await talk([['客引き','わ、わかった！ 言う！ 店は、すぐそこのビルの非常階段の、'+door.fl+'階の扉や……！'],['鉄二','その店に、客を何人送った。'],['客引き','……数えとらん。客を連れていけば、一人いくらで金が入るって……「上」が言うけん……']]);}
+  else{if(out==='lost')toast('見失った……。だが、向かった先の見当はつく',2.4);else toast('客引きが客を連れて、非常階段を上っていった……',2.4);removeActor(t);removeActor(c);}
+  if(tok!==runToken)return;await reachUp(door,'非常階段を上り、'+door.fl+'階の扉へ（目印の柱）');if(tok!==runToken)return;toast('この扉だ……！',1.4);
+  if(!await hbarRaid(tok,door,{card:['隠れぼったくりバー','—— '+door.fl+'階の扉の奥 ——'],boss:'店長 蛭間',n:4,hp:80,bossHp:200,
+    pre:[['黒服','……なんだ、お前。予約は入っとらんぞ。'],['客','た、助けて……！ 三千円って言われたのに、会計が二十万って……'],['鉄二','三千円ポッキリの店ってのは、ここか。']],
+    mid:[['店長 蛭間','客引きの網に、自分からかかりに来たんか。……可愛がってやれ。']],
+    post:[['店長 蛭間','くっ……。俺らは店を任されとるだけや……。売上は全部、天神の「夜鷹」って店にまとめて送っとる……'],['鉄二','天神の夜鷹、か。'],['客','ありがとうございます……！ 警察には、ちゃんと話します。']]}))return;
+  addMsg('mama','テツ、ヨルスナ見たよ。客引きの店、つぶしたって？ 天神のことは、あたしの方でも聞いてみるけん。');s2done(2,60000,'中洲の客引き、非常階段の奥の店ごと摘発されたらしい');}},
+ c3:{id:'s2c3',run:async(tok)=>{S.mt=s2t(3);await enterRoom(ROOMS.snack);card('第二部 第三章 偽りの明細','—— 天神へ移った店 ——');
+  await talk([['千鶴ママ','芦塚刑事さんから連絡があったよ。天神で、ぼったくりの被害が急に増えとるって。'],['千鶴ママ','ただね、証拠がないと警察は動けんらしいの。被害に遭った人の「明細」……お店が渡した嘘の請求書を集めてほしいって。'],['鉄二','夜鷹の名前が入った明細を集めりゃいいんだな。'],['千鶴ママ','被害者の人は三人。天神と大名におるけん、話を聞いてあげて。']]);if(tok!==runToken)return;
+  await exitRoom();const ctr={x:-175,z:-55},pts=ring(ctr,3,18,46),names=['会社員 坂口','大学生 村上','看護師 立花'],looks=['salary','student','ol'];
+  const lines=[[['会社員 坂口','明細ですか……これです。「サービス料」「テーブルチャージ」……知らん項目ばっかりで十八万。'],['会社員 坂口','店の名前は「夜鷹」。大名の路地の奥にあるバーです。']],
+    [['大学生 村上','先輩の送別会の二次会で……。学生だって言ったのに、一人六万も払わされました。'],['大学生 村上','この明細、返そうと思って持ってたんです。使ってください。']],
+    [['看護師 立花','夜勤明けに一杯だけのつもりで……。払えないって言ったら、カードを取り上げられて。'],['看護師 立花','明細はこれ。……怖くて、誰にも言えなかったんです。']]];
+  for(let i=0;i<3;i++){const q=pts[i];await reach(q,4,`天神・大名で、被害者に話を聞け（明細 ${i}/3）`);if(tok!==runToken)return;const v=npc(looks[i],q.x+1,q.z+.6,0,names[i]);
+    await talk(lines[i].concat([['','明細を受け取った（'+(i+1)+'/3）']]));if(tok!==runToken)return;removeActor(v);}
+  const bars=SHOPDOORS.filter(d=>(d.cat==='bar'||d.cat==='izakaya')&&d.x<-60).sort((a,b)=>Math.hypot(a.x-ctr.x,a.z-ctr.z)-Math.hypot(b.x-ctr.x,b.z-ctr.z));const bd=bars[0]||{x:ctr.x,z:ctr.z,ry:0};
+  await reach(bd,2.2,'明細の店「夜鷹」へ乗り込め');if(tok!==runToken)return;
+  if(!await hbarRaid(tok,bd,{sign:'BAR 夜鷹',card:['BAR 夜鷹','—— 大名の路地の奥 ——'],boss:'オーナー 鷹野',n:5,hp:85,bossHp:240,bossLook:'suit',guard:.4,
+    pre:[['黒服','いらっしゃいませ。……おひとり様ですね？'],['鉄二','明細を三枚持ってきた。全部、この店の名前が入っとる。'],['黒服','……オーナー、こいつ。']],
+    mid:[['オーナー 鷹野','中洲でうちの店をつぶして回っとる男か。……天神まで来て、無事に帰れると思うなよ。']],
+    post:[['オーナー 鷹野','ぐっ……。帳簿か？ 本物の帳簿は、ここにはない……。集金役の烏丸が、毎晩店を回って持ち歩いとる……'],['鉄二','烏丸、か。']],vic:false}))return;
+  const a=npc('salary',P.x+1.6,P.z+1,Math.PI,'芦塚刑事');await talk([['芦塚刑事','黒田。……ママさんから聞いた。明細三枚、確かに預かる。これで夜鷹は摘発できる。'],['芦塚刑事','ただ、店を変えて同じことをやる連中だ。金の流れを止めるには、集金役の帳簿がいる。'],['鉄二','そっちも、なんとかする。']]);removeActor(a);
+  if(tok!==runToken)return;addMsg('ashizuka','明細の件、助かった。夜鷹のオーナーは任意で話を聞いている。集金役の烏丸は博多駅の近くで見かけたという話がある。無茶はするなよ。');s2done(3,80000,'天神・大名のバー「夜鷹」、ぼったくりの疑いで摘発');}},
+ c4:{id:'s2c4',run:async(tok)=>{S.mt=s2t(4);await enterRoom(ROOMS.snack);card('第二部 第四章 屋上の帳簿','—— 博多駅前のビル街 ——');
+  await talk([['千鶴ママ','集金役の烏丸って男、博多駅の近くのビルで見たって話よ。店から集めた金と帳簿を、どこかに隠してから「上」に渡しとるらしいの。'],['鉄二','隠し場所は……人の来ない所だろうな。'],['千鶴ママ','屋上よ、きっと。非常階段のないビルの屋上なら、誰も上がってこんけん。'],['鉄二','なら、隣のビルから跳び移るまでだ。']]);if(tok!==runToken)return;
+  await exitRoom();
+  // 非常階段のあるビル A と、すぐ隣（すき間0.6〜2.6m、高さの差は上へ0.3m・下へ4mまで）の階段のないビル B の屋上
+  let pair=null;const area=i=>STAIRB[i]&&STAIRB[i].x>84;
+  for(const pref of [area,i=>!!STAIRB[i]]){for(let i=0;i<STAIRS.length&&!pair;i++){if(!pref(i))continue;const A=stairBld(i);if(!A)continue;
+      for(const B of BLD){if(B===A||!B.kind||B.h<6||B.h>A.h+.3||B.h<A.h-4||STAIRS.some(s=>Math.abs(s[3]-B.h)<.01&&s[0]>=B.x0-.1&&s[0]<=B.x1+.1&&s[1]>=B.z0-.1&&s[1]<=B.z1+.1))continue;
+        const ox=Math.min(A.x1,B.x1)-Math.max(A.x0,B.x0),oz=Math.min(A.z1,B.z1)-Math.max(A.z0,B.z0);let gx=Math.max(B.x0-A.x1,A.x0-B.x1),gz=Math.max(B.z0-A.z1,A.z0-B.z1);let p=null;
+        if(oz>=3&&gx>=.6&&gx<=2.6){const z=(Math.max(A.z0,B.z0)+Math.min(A.z1,B.z1))/2,x=B.x0>A.x1?B.x0+1:B.x1-1;p={x,z};}
+        else if(ox>=3&&gz>=.6&&gz<=2.6){const x=(Math.max(A.x0,B.x0)+Math.min(A.x1,B.x1))/2,z=B.z0>A.z1?B.z0+1:B.z1-1;p={x,z};}
+        if(p&&!ROOFOBJ.some(o=>p.x>o.x0-.6&&p.x<o.x1+.6&&p.z>o.z0-.6&&p.z<o.z1+.6)){pair={si:i,A,B,p:{x:p.x,z:p.z,y:B.h}};break;}}}if(pair)break;}
+  if(!pair){const si=STAIRB.findIndex(b=>b&&b.x>84);const k=si>=0?si:STAIRB.findIndex(b=>!!b),A=stairBld(k);pair={si:k,A,B:A,p:{x:(A.x0+A.x1)/2,z:(A.z0+A.z1)/2,y:A.h}};}
+  S2.pair=pair;const base=STAIRB[pair.si];await reach(base,4,'博多駅の近く、非常階段のある雑居ビルへ');if(tok!==runToken)return;
+  await talk([['鉄二','（あの隣のビル……屋上に、黒いカバンが置いてある。非常階段はこっちのビルにしかない）'],['','非常階段で屋上に上がり、ジャンプで隣の屋上へ跳び移ろう。']]);if(tok!==runToken)return;
+  await reachUp({x:pair.A.x0/2+pair.A.x1/2,z:pair.A.z0/2+pair.A.z1/2,y:pair.A.h,approx:1},'非常階段で、このビルの屋上へ上がれ',99);if(tok!==runToken)return;
+  await reachUp(pair.p,pair.B===pair.A?'屋上のカバンを取れ':'隣のビルの屋上へ跳び移り、カバンを取れ（ジャンプ）',1.6);if(tok!==runToken)return;
+  await talk([['','カバンの中には、分厚い帳簿。中洲と天神の店の名前と、毎晩の売上。送り先には「会長」とだけ書かれている。'],['鉄二','……会長、か。']]);if(tok!==runToken)return;
+  setGoal({x:base.x,z:base.z},'帳簿を持って、地上へ下りろ（ロープか非常階段で）');await waitUntil(()=>!S.room&&(P.y||0)<.6);if(tok!==runToken)return;setGoal(null,'');
+  const f=spawnFoes(P,4,{r0:5,r1:8,look:'suit',hp:85,name:'集金役の手下'});const kb=spawnBoss(ring(P,1,6,8)[0],{name:'集金役 烏丸',hp:260,look:'suit',dmg:14,guard:.4,money:30000});kb.hostile=false;kb.npc=true;
+  f.forEach(e=>{e.hostile=false;e.npc=true;});await talk([['集金役 烏丸','屋上のカバン、持っていったのはお前か。……それは「会長」のもんたい。返してもらおうか。'],['鉄二','欲しけりゃ、取りに来い。']]);if(tok!==runToken)return;
+  f.forEach(e=>{e.npc=false;e.hostile=true;});await fight(f,'手下を片付けろ');if(tok!==runToken)return;kb.npc=false;kb.hostile=true;await fight([kb],'集金役 烏丸を倒せ');if(tok!==runToken)return;
+  await talk([['集金役 烏丸','くそ……。会長は、中洲でいちばん高い雑居ビルの、いちばん上の階におる……。客を集める網も、隠れた店も、全部あの人が作ったんや……'],['鉄二','中洲の、いちばん上か。'],['','帳簿は、千鶴ママを通して芦塚刑事に渡すことにした。']]);if(tok!==runToken)return;
+  s2done(4,100000,'博多駅前で、ぼったくり店の集金役が倒れとったらしい。帳簿は警察へ');}},
+ c5:{id:'s2c5',run:async(tok)=>{S.mt=s2t(5);await enterRoom(ROOMS.snack);card('第二部 第五章 中洲、夜明け','—— いちばん上の階へ ——');
+  await talk([['千鶴ママ','テツ……芦塚刑事さんが、帳簿で「会長」の正体をつかんだって。中洲でいちばん高いビルの、各階の非常扉の奥に店を持っとるらしいの。'],['千鶴ママ','警察が踏み込むのは夜明け。でも今夜も、お客さんが何人も閉じ込められとるって……。'],['鉄二','夜明けまで待てねぇな。下の階から順に、全部つぶしていく。'],['千鶴ママ','……行ってらっしゃい。帰ってきたら、朝ごはん作っとくけん。']]);if(tok!==runToken)return;
+  await exitRoom();
+  const cand=STAIRS.map((s,i)=>i).filter(i=>STAIRB[i]&&doorsOf(i).length>=3);const pool=cand.filter(i=>inNakasu(STAIRB[i]));const si=(pool.length?pool:cand).sort((a,b)=>STAIRS[b][3]-STAIRS[a][3])[0];const ds=doorsOf(si);
+  const fl=[ds[0],ds[Math.floor(ds.length/2)],ds[ds.length-1]];await reach(STAIRB[si],4,'中洲でいちばん高い雑居ビルへ');if(tok!==runToken)return;
+  const R=[{sign:'会員制 夜蝶',boss:'店長 蛾山',n:4,hp:90,bossHp:220,pre:[['黒服','……下の店から連絡があった。お前が黒田か。'],['鉄二','会長に会いに来た。順番に通してもらうぞ。']],mid:[['店長 蛾山','ここから上には、一歩も行かせん。']],post:[['店長 蛾山','うっ……上の店は、もっと手強いぞ……']]},
+    {sign:'会員制 黒薔薇',boss:'店長 茨木',n:5,hp:95,bossHp:250,pre:[['黒服','止まれ！ この階は通さん。'],['客','助けてください！ ドアに鍵をかけられて……！']],mid:[['店長 茨木','会長の邪魔はさせん。']],post:[['店長 茨木','会長は……最上階で、全部見とる……'],['客','ありがとう……！ 下に警察の人が来とるって、聞きました！']]}];
+  for(let k=0;k<2;k++){const d=fl[k];await reachUp(d,'非常階段を上り、'+d.fl+'階の扉へ（'+(k+1)+'/3）');if(tok!==runToken)return;
+    if(!await hbarRaid(tok,d,Object.assign({card:[R[k].sign,'—— '+d.fl+'階 ——']},R[k])))return;}
+  const top=fl[2];await reachUp(top,'最上階、'+top.fl+'階の扉へ（3/3）');if(tok!==runToken)return;
+  if(!await hbarRaid(tok,top,{sign:'会員制ラウンジ 月下',card:['会員制ラウンジ 月下','—— 最上階 ——'],boss:'会長 氷室',bossLook:'suit',n:5,hp:100,bossHp:420,bossDmg:16,guard:.45,scale:1.15,money:50000,vic:'ol',
+    pre:[['会長 氷室','……ようこそ、黒田鉄二くん。中洲の店を、ずいぶん減らしてくれたね。'],['会長 氷室','客引きで客を集め、看板のない扉の奥で飲ませる。払えなければ、カードと免許証を預かる。……よくできた仕組みだろう？'],['鉄二','仕組みはよくできとる。だが、その店はもう一軒も残らん。']],
+    mid:[['会長 氷室','いいだろう。……このビルの屋上から、夜明けの中洲を見せてやる。君が床に伏せたあとでね。']],
+    post:[['会長 氷室','ば、馬鹿な……私の店が……私の、街が……'],['鉄二','この街は、お前のもんじゃない。屋台の大将と、スナックのママと、ここで働くみんなのもんだ。'],['','階段の下から、たくさんの足音。夜明けとともに、警察が踏み込んできた。']]}))return;
+  const a=npc('salary',P.x+1.6,P.z+1,Math.PI,'芦塚刑事');await talk([['芦塚刑事','黒田……。会長の氷室は、こちらで連れていく。帳簿と明細で、店も客引きも全部たどれる。'],['芦塚刑事','閉じ込められていた客は、全員保護した。……礼を言う。今回だけは、見なかったことにはできんがな。'],['鉄二','……好きにしろ。腹が減った。'],['芦塚刑事','ふっ。ママさんの店で、朝飯でも食ってこい。']]);removeActor(a);if(tok!==runToken)return;
+  S.s2=6;reward(200000,'中洲の雑居ビルで、ぼったくり店のグループを一斉摘発。夜明けの中洲に、パトカーの列','@博多っ子速報');
+  $('ending').querySelector('h2').textContent='第二部 完';$('endtx').innerHTML='看板のない扉の奥の店は、夜明けとともに一掃された。<br>客引きの声も消えた中洲に、今日も朝日が差す。<br>――それでも夜が来れば、鉄二の夜回りは続く。<br><br><small style="opacity:.85">協力：BAR YAHMAN（福岡・中洲）</small>';mode='ending';$('ending').style.display='flex';}}});
 const RAIDBOSS=['店長 毒島','オーナー 鮫川','店長 蛭田','マスター 黒沼','店長 鬼頭','オーナー 蛇崎'];
 function raidDef(d){return {id:'raid',run:async(tok)=>{const r=ROOMS.hbar,k=S.raids||0,nm=RAIDBOSS[k%RAIDBOSS.length];S.mt=S.s2===1?S2T1:'隠れぼったくりバー';r.out={x:d.x,z:d.z,a:d.ry,y:d.y};
   await enterRoom(r);card('隠れぼったくりバー','—— 非常扉の向こう側 ——');const vl=pick(['salary','ol','student','oldman']);const vic=npc(vl,r.cx-4.6,r.cz+1.2,Math.PI/2,'客');
@@ -2657,7 +2757,7 @@ function tryDoor(d){if(S2TRY[d.i]||mission||S.room)return;if(hostiles().some(h=>
 let nsT=0,nsC=null;
 function nearStairs(){if(S.t<nsT&&nsC)return nsC;nsT=S.t+1;let best=null,bd=1e9;const open=new Set();for(const d of DOORS2)if(!S2TRY[d.i])open.add(d.si);for(const si of open){const b=STAIRB[si];if(!b)continue;const dd=Math.hypot(b.x-P.x,b.z-P.z);if(dd<bd){bd=dd;best=b;}}nsC=best;return best;}
 function useMarker(m){if(m.door){enterShopDoor(m.door);return;}if(m.room){if(m.k==='exit'){S.shopIn=null;exitRoom();return;}if(m.booth){openBooth(m.booth);return;}const d=S.shopIn;openGenMenu(d?d.cat:'shop',d?d.nm:ROOMS[m.room].n);return;}
-  if(m.id==='s2'){runMission(S.s2?S2.b:S2.a);return;}if(m.venue){if(m.k==='exit')leaveVenue();else openVenueMenu(m.venue);return;}if(VENUES[m.id]){enterVenue(m.id);return;}if(m.k==='shop'){openShop(m.id);return;}if(S.wanted>0&&m.k!=='shop'){toast('警察に追われている！ まず振り切れ',2);return;}
+  if(m.id==='s2'){runMission(!S.s2?S2.a:S.s2===1?S2.b:S2['c'+S.s2]);return;}if(m.venue){if(m.k==='exit')leaveVenue();else openVenueMenu(m.venue);return;}if(VENUES[m.id]){enterVenue(m.id);return;}if(m.k==='shop'){openShop(m.id);return;}if(S.wanted>0&&m.k!=='shop'){toast('警察に追われている！ まず振り切れ',2);return;}
   if(m.id==='main')runMission(MAINS[S.ch]);else runMission(SUBS[m.id]);}
 
 // ================= MISSIONS =================
@@ -2759,7 +2859,7 @@ const MAINS=[
   await enterRoom(ROOMS.yahman);{const r=ROOMS.yahman;window._yk=[npc('taiki',r.cx-1.2,r.cz+2.2,Math.PI,'TAIKI'),npc('onyo',r.cx+1.2,r.cz+2.2,Math.PI,'おにょ'),npc('mama',r.cx-2.6,r.cz+.6,Math.PI*.8,'千鶴ママ'),npc('gen',r.cx+2.6,r.cz+.6,-Math.PI*.8,'源さん')];}
   await still('y3',[['TAIKI','鉄二さん、お疲れさまでした！ 今夜はYAHMANの奢りっす！'],['おにょ','いきますよー！ 中洲の英雄・鉄二さんに、シャンパンいただきましたー！'],['一同','ゴーゴーレッツゴー！！'],['源さん','屋台の次はシャンパンか。テツ坊も出世したのう。'],['千鶴ママ','……五年分、ちゃんと飲みなさいよ。'],['鉄二','……騒がしい街だな。だが、悪くねぇ。']]);
   S.ch=7;reward(200000,'トクリュウの指示役が、那珂川の橋で逮捕されたらしい','@博多っ子速報');
-  await showStill('c6');$('endtx').innerHTML='トクリュウの指示役は逮捕され、福博連合も解散した。<br>中洲のネオンは今夜も那珂川に揺れ、源さんの屋台には湯気が立ちのぼる。<br>――街を汚す者がいる限り、鉄二の夜回りは続く。<br><br><small style="opacity:.85">協力：BAR YAHMAN（福岡・中洲）</small>';mode='ending';$('ending').style.display='flex';}}];
+  await showStill('c6');$('endtx').innerHTML='トクリュウの指示役は逮捕され、福博連合も解散した。<br>中洲のネオンは今夜も那珂川に揺れ、源さんの屋台には湯気が立ちのぼる。<br>――街を汚す者がいる限り、鉄二の夜回りは続く。<br><br><small style="opacity:.85">協力：BAR YAHMAN（福岡・中洲）</small>';$('ending').querySelector('h2').textContent='第一部 完';mode='ending';$('ending').style.display='flex';}}];
 const SUBS={
  snatch:{run:async(tok)=>{const v=npc('ol',POS.sSnatch.x+1,POS.sSnatch.z+1.4,Math.PI,'被害者');
   await still('s0',[['女性','きゃあっ！ 誰か！ バッグ取られた！'],['鉄二','……任せろ。']]);
@@ -2845,7 +2945,7 @@ $('bPause').onclick=()=>{if(mode==='play')openPause();};$('bResume').onclick=clo
 $('bQ').onclick=()=>{Q=(Q+2)%3;applyQ();toast('画質：'+QN[Q]+(Q===0?'（影・光のにじみ・雨なし）':''),1.6);};
 const openSpon=()=>{$('spon').style.display='flex';};$('bSpon').onclick=openSpon;$('bSpon2').onclick=openSpon;$('bSponClose').onclick=()=>{$('spon').style.display='none';};
 $('bTitle').onclick=()=>{save();location.reload();};
-$('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast('第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
+$('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast(S.s2>=6?'自由行動：非常階段の扉の奥には、まだ隠れた店があるかも':'第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
 function begin(data){initAudio();Ads.start=Ads.now();document.body.classList.remove('ttl');$('title').style.display='none';mode='play';
   if(data){S.money=data.money||0;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.cineDay=data.cineDay||'';S.tools=data.tools||{};S.dailyDay=data.dailyDay||'';S.dailyPend=data.dailyPend||null;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
   P.x=POS.start.x;P.z=POS.start.z;P.a=Math.PI/2;
@@ -2992,7 +3092,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission}};
 }
 </script>
 </body></html>

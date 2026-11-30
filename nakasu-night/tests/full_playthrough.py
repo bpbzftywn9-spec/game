@@ -7,7 +7,8 @@ if(G.mode!=='play')return G.mode;
 const h=G.hostiles();if(h.length){const e=h[0];G.P.x=e.x+1.2;G.P.z=e.z;G.P.heat=100;G.knockOut(e,0);return 'ko '+e.name;}
 if(G.S.wanted>0){G.S.wanted=0;return 'unwant';}
 if(G.S.goal&&G.S.goal.target){G.S.goal.hp=0;return 'van';}
-if(G.S.goal){G.P.x=G.S.goal.x;G.P.z=G.S.goal.z;return 'goal';}
+if(G.S.goal){G.P.x=G.S.goal.x;G.P.z=G.S.goal.z;if(G.S.goal.y){G.P.y=G.S.goal.y;G.P.vy=0;G.P._lx=G.P.x;G.P._lz=G.P.z;}return 'goal';}
+if(G.mission&&G.P.y>.6&&G.S.objx&&G.S.objx.includes('下りろ')){G.P.y=0;G.P.vy=0;return 'down';}
 const s=window.__step||0;return 'idle';})()'''
 async def main():
   async with async_playwright() as p:
@@ -70,6 +71,13 @@ async def main():
     await pg.evaluate("(()=>{const G=__G;G.P.y=0;const m=G.markers.find(m=>m.id==='s2');G.P.x=m.p.x;G.P.z=m.p.z;G.P._lx=m.p.x;G.P._lz=m.p.z;G.useMarker(m);})()")
     await run_until("__G.S.s2===2&&__G.mode==='play'&&!__G.mission")
     print('season2', await pg.evaluate("[__G.S.s2,__G.S.s2n,__G.S.raids]"))
+    # 第二部 第二章〜第五章：千鶴ママの「！」から始めて、会話・目的地（踊り場・屋上の高さも）・けんかを自動で進める
+    for chn in range(2,6):
+      await pg.evaluate("(()=>{const G=__G;G.P.y=0;const m=G.markers.find(m=>m.id==='s2');G.P.x=m.p.x;G.P.z=m.p.z;G.P._lx=m.p.x;G.P._lz=m.p.z;G.useMarker(m);})()")
+      ok=await run_until(f"__G.S.s2>={chn+1}&&__G.mode!=='talk'&&!__G.mission",500)
+      print('s2 chapter',chn,ok,await pg.evaluate("[__G.S.s2,__G.mode,__G.S.objx]"))
+      if chn==5: await pg.screenshot(path='s_s2_end.png')
+      if await pg.evaluate("__G.mode==='ending'"): await pg.evaluate("document.getElementById('bEndOk').click()"); await pg.wait_for_timeout(1500)
     print('ERR','\n'.join(errs[:20]))
     await b.close()
 asyncio.run(main())
