@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 START=int(os.environ.get('START','0'));END=int(os.environ.get('END','65'))
 URL='http://localhost:8123/web/index.html'
 SAVE=json.dumps({'v':2,'money':100000,'ch':7,'s2':6,'st':START,'subs':{},'maxhp':200})
-INIT=("(()=>{try{localStorage.setItem('nakasu_q','1');if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');"
+INIT=("(()=>{try{localStorage.setItem('nakasu_q','1');if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');localStorage.setItem('nakasu_bar_offer','1');"
       "localStorage.setItem('nakasu_night_v1',"+json.dumps(SAVE)+");}}catch(e){}})();")
 JS='''(()=>{const G=__G;
 if(G.mode==='ending'){const t=document.querySelector('#ending h2').textContent;document.getElementById('bEndOk').click();return 'ending:'+t;}
@@ -14,6 +14,7 @@ if(G.mode==='talk'){G.advance();G.advance();return 'talk';}
 if(G.mode==='daily'){document.getElementById('bDailyOk').click();return 'daily';}
 if(G.mode==='choice'&&G.CHO){document.querySelectorAll('#chl button')[G.CHO.ok].click();return 'choice';}
 if(G.mode==='timing'&&G.TMG){G.TMG.force();return 'timing';}
+if(G.mode==='confirm'){document.getElementById('bPcNo').click();return 'confirm-no';}
 if(G.mode!=='play')return G.mode;
 if(G.P.hp<80)G.P.hp=G.S.maxhp;
 const h=G.hostiles();if(h.length){const e=h[0];G.P.x=e.x+1.2;G.P.z=e.z;G.P.heat=100;G.knockOut(e,0);return 'ko '+e.name;}
