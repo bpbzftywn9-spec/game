@@ -18,7 +18,7 @@ process.env.SELLER_EMAIL = 'shop@example.com';
 process.env.NAKASU_URL = 'https://nakasu.example/';
 process.env.NAKASU_MONTHLY_LIMIT_JPY = '5000';
 process.env.ADMIN_KEY = 'admin-key-for-tests-0123456789';
-const { server, isOnPersistentMount } = require('../server');
+const { server, isOnPersistentMount, kinkoCompute } = require('../server');
 
 let base;
 test.before(() => new Promise(r => server.listen(0, () => { base = `http://127.0.0.1:${server.address().port}`; r(); })));
@@ -308,4 +308,51 @@ test('紹介コード: register codes, fixed per player, referred sales and the 
   assert.equal((await call('POST', '/api/ref', { code: '9hq9s' }, e)).status, 200);
   const e2 = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
   assert.equal((await call('POST', '/api/ref', { code: 'SS4XQ' }, e2)).status, 200);
+});
+
+test('組の金庫: 回数券は購入から6か月・期限の早い順に使う・全額返金で取り消し・上限', () => {
+  const D = 864e5, t0 = 1.7e12, o = (product, amount, paid_at, refunded = 0) => ({ product, amount, paid_at, refunded });
+  const orders = [o('taxi_10', 5000, t0), o('taxi_1', 600, t0 + 10 * D)], uses = [{ at: t0 + D }, { at: t0 + 2 * D }];
+  let st = kinkoCompute(orders, uses, t0 + 20 * D);
+  assert.equal(st.taxi_tickets, 9);
+  assert.equal(st.taxi_exp, t0 + 180 * D, 'the earliest expiry is shown');
+  st = kinkoCompute(orders, uses, t0 + 181 * D);
+  assert.equal(st.taxi_tickets, 1, 'the 10-ticket book expired after 6 months; the later 1-ticket is left');
+  assert.equal(kinkoCompute([o('shinogi_x2', 790, t0, 790)], [], t0).shinogi_x2, false, 'fully refunded');
+  assert.equal(kinkoCompute([o('shinogi_x2', 790, t0, 100)], [], t0).shinogi_x2, true, 'partly refunded stays');
+  assert.equal(kinkoCompute(Array(7).fill(o('own_bar', 6000, t0)), [], t0).bars, 5);
+  assert.equal(kinkoCompute(Array(9).fill(o('own_yatai', 1800, t0)), [], t0).yatai, 7);
+  assert.equal(kinkoCompute([o('taxi_unlimited', 8000, t0)], [], t0).taxi_unlimited, true);
+});
+
+test('組の金庫: 別タブで購入→権利→回数券を使う→二重購入はできない→返金で取り消し', async () => {
+  const a = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  assert.equal((await call('GET', '/api/kinko', undefined, a)).body.taxi_tickets, 0);
+  const buy = async (tok, product) => { const c = await call('POST', '/api/checkout', { product, consent: true, tab: true }, tok);
+    assert.equal(c.status, 200, JSON.stringify(c.body)); assert.match(c.body.url, /tab=1/); assert.ok(c.body.orderId);
+    const r = await call('POST', '/api/mock/pay', { order: c.body.orderId, tab: true }); assert.equal(r.body.redirect, '/kinko/done'); return c.body.orderId; };
+  await buy(a, 'taxi_1'); await buy(a, 'taxi_1');
+  let k = (await call('GET', '/api/kinko', undefined, a)).body;
+  assert.equal(k.taxi_tickets, 2);
+  assert.ok(k.taxi_exp > Date.now() + 179 * 864e5 && k.taxi_exp < Date.now() + 181 * 864e5);
+  k = (await call('POST', '/api/kinko/use', { kind: 'taxi' }, a)).body;
+  assert.equal(k.taxi_tickets, 1);
+  await call('POST', '/api/kinko/use', { kind: 'taxi' }, a);
+  assert.equal((await call('POST', '/api/kinko/use', { kind: 'taxi' }, a)).status, 409, 'no tickets left');
+  await buy(a, 'shinogi_x2');
+  assert.equal((await call('GET', '/api/kinko', undefined, a)).body.shinogi_x2, true);
+  assert.equal((await call('POST', '/api/checkout', { product: 'shinogi_x2', consent: true, tab: true }, a)).status, 409, 'a one-time item cannot be bought twice');
+  assert.match(await (await fetch(base + '/kinko/done')).text(), /購入が完了しました/);
+  assert.match(await (await fetch(base + '/kinko/cancel')).text(), /購入をやめました/);
+  // Stripe の通知で支払い→全額返金で、買い切りの権利が消える
+  const b = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  const c = await call('POST', '/api/checkout', { product: 'shinogi_x2', consent: true, tab: true }, b);
+  let raw = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_test_kinko', payment_status: 'paid', currency: 'jpy', amount_total: 790, payment_intent: 'pi_test_kinko', metadata: { order_id: c.body.orderId } } } });
+  await call('POST', '/api/stripe/webhook', raw, null, { 'Stripe-Signature': sign(raw) });
+  assert.equal((await call('GET', '/api/kinko', undefined, b)).body.shinogi_x2, true);
+  raw = JSON.stringify({ type: 'charge.refunded', data: { object: { payment_intent: 'pi_test_kinko', amount_refunded: 790 } } });
+  await call('POST', '/api/stripe/webhook', raw, null, { 'Stripe-Signature': sign(raw) });
+  assert.equal((await call('GET', '/api/kinko', undefined, b)).body.shinogi_x2, false, 'refunded');
+  const g = (await call('GET', '/api/grants', undefined, a)).body.grants;
+  assert.ok(g.some(x => x.items.kinko === 'taxi_1') && g.every(x => x.orderId));
 });

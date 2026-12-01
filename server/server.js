@@ -135,6 +135,9 @@ addColumn('orders', 'qty', 'INTEGER NOT NULL DEFAULT 1'); // 「みんなに奢�
 db.exec(`CREATE INDEX IF NOT EXISTS orders_ref ON orders(ref, status, paid_at);
 CREATE INDEX IF NOT EXISTS orders_pi ON orders(payment_intent);
 CREATE INDEX IF NOT EXISTS users_ref ON users(ref, ref_at);`);
+// 組の金庫：タクシー回数券を使った記録（残りの枚数は、支払い済みの注文とこの記録から計算する）
+db.exec(`CREATE TABLE IF NOT EXISTS kinko_use(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS kinko_use_user ON kinko_use(user_id, kind, at);`);
 // Secret for each promoter's own read-only page (/ref/view). Older codes get one here.
 addColumn('refcodes', 'view_key', 'TEXT');
 for (const r of db.prepare('SELECT code FROM refcodes WHERE view_key IS NULL').all())
@@ -180,6 +183,9 @@ const q = {
     (SELECT MAX(o.paid_at) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS last
     FROM users u WHERE u.ref=? AND u.game=? ORDER BY u.ref_at DESC LIMIT 1000`),
   refCodeOrders: db.prepare("SELECT o.* FROM orders o JOIN users u ON u.id=o.user_id WHERE o.ref=? AND u.game=? AND o.status='paid' AND o.paid_at>=? AND o.paid_at<? ORDER BY o.paid_at DESC LIMIT 1000"),
+  kinkoOrders: db.prepare("SELECT product, amount, refunded, paid_at FROM orders WHERE user_id=? AND status='paid' AND product IN ('shinogi_x2','taxi_1','taxi_10','taxi_unlimited','own_bar','own_yatai') ORDER BY paid_at"),
+  kinkoUses: db.prepare("SELECT at FROM kinko_use WHERE user_id=? AND kind='taxi' ORDER BY at"),
+  insKinkoUse: db.prepare('INSERT INTO kinko_use(user_id,kind,at) VALUES(?,?,?)'),
   newRefUsers: db.prepare('SELECT ref, COUNT(*) AS n FROM users WHERE game=? AND ref IS NOT NULL AND ref_at>=? AND ref_at<? GROUP BY ref'),
 };
 
@@ -328,8 +334,34 @@ const mockPage = order => `<!doctype html><html lang="ja"><meta charset="utf-8">
 <h2>テスト決済</h2><p>PAYMENT_MODE=mock のため、本物の請求は発生しません。</p>
 <p><b>${order.product}</b><br>¥${order.amount.toLocaleString()}</p>
 <button id="pay" style="font-size:18px;padding:12px 28px;border-radius:24px;border:0;background:#ff4fd8;color:#fff">支払う（テスト）</button>
-<p><a href="${esc(order.back)}?purchase=cancel" style="color:#ccc">キャンセル</a></p></div>
-<script>document.getElementById('pay').onclick=async()=>{const r=await fetch('/api/mock/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order:${JSON.stringify(order.id)}})});const j=await r.json();location.href=j.redirect;};</script></body></html>`;
+<p><a href="${order.tab ? '/kinko/cancel' : esc(order.back) + '?purchase=cancel'}" style="color:#ccc">キャンセル</a></p></div>
+<script>document.getElementById('pay').onclick=async()=>{const r=await fetch('/api/mock/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order:${JSON.stringify(order.id)},tab:${order.tab ? 'true' : 'false'}})});const j=await r.json();location.href=j.redirect;};</script></body></html>`;
+
+// ---------- 組の金庫（中洲ナイトの課金アイテム。権利の正本はここ）----------
+const KINKO_ONCE = new Set(['shinogi_x2', 'taxi_unlimited']), KINKO_MAX = { own_bar: 5, own_yatai: 7 }, TICKET_MS = 180 * 864e5;
+// 支払い済みの注文（全額返金を除く）と回数券を使った記録から、今の権利を計算する。回数券は期限の早いものから使う
+function kinkoCompute(orders, uses, t) {
+  const st = { shinogi_x2: false, taxi_unlimited: false, taxi_tickets: 0, taxi_exp: null, bars: 0, yatai: 0 }, batches = [];
+  for (const o of orders) {
+    if ((o.refunded || 0) >= o.amount) continue;
+    if (o.product === 'shinogi_x2') st.shinogi_x2 = true;
+    else if (o.product === 'taxi_unlimited') st.taxi_unlimited = true;
+    else if (o.product === 'own_bar') st.bars++;
+    else if (o.product === 'own_yatai') st.yatai++;
+    else if (o.product === 'taxi_1' || o.product === 'taxi_10') batches.push({ n: o.product === 'taxi_10' ? 10 : 1, from: o.paid_at, exp: o.paid_at + TICKET_MS });
+  }
+  batches.sort((a, b) => a.exp - b.exp);
+  for (const u of uses) { const b = batches.find(b => b.n > 0 && b.from <= u.at && b.exp > u.at); if (b) b.n--; }
+  for (const b of batches) if (b.exp > t && b.n > 0) { st.taxi_tickets += b.n; if (!st.taxi_exp || b.exp < st.taxi_exp) st.taxi_exp = b.exp; }
+  st.bars = Math.min(st.bars, KINKO_MAX.own_bar); st.yatai = Math.min(st.yatai, KINKO_MAX.own_yatai);
+  return st;
+}
+const kinkoState = userId => kinkoCompute(q.kinkoOrders.all(userId), q.kinkoUses.all(userId), now());
+// 別のタブで支払ったあとに開くページ（ゲームのタブはそのまま待っている）
+const kinkoPage = (title, msg) => `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<body style="font-family:system-ui,sans-serif;background:#120a1e;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0">
+<div style="max-width:380px;padding:24px;border:2px solid #ffd84a;border-radius:14px;text-align:center"><h2 style="color:#ffd84a">${esc(title)}</h2><p style="line-height:1.8">${esc(msg)}</p>
+<button onclick="window.close()" style="font-size:17px;padding:12px 26px;border-radius:24px;border:0;background:#ffd84a;color:#120a1e;font-weight:700">このタブを閉じる</button></div></body></html>`;
 
 // ---------- referrals (紹介コード) ----------
 const normRef = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
@@ -486,23 +518,30 @@ async function handle(req, res) {
     if (!prod) throw err(400, '商品が見つかりません');
     if (salesBlockers(g).length) throw err(503, '現在、販売の準備中です', 'The shop is not open yet');
     if (b.consent !== true) throw err(400, '購入前の確認にチェックしてください');
+    if (prod.kinko) {
+      const st = kinkoState(u.id);
+      if (KINKO_ONCE.has(prod.id) && st[prod.id]) throw err(409, 'もう持っています', 'You already own this');
+      if (prod.id === 'own_bar' && st.bars >= KINKO_MAX.own_bar) throw err(409, 'これ以上は開店できません（最大5店）', 'You already have the most bars');
+      if (prod.id === 'own_yatai' && st.yatai >= KINKO_MAX.own_yatai) throw err(409, 'これ以上は出せません（最大7軒）', 'You already have the most stalls');
+    }
     const { price, qty } = orderPrice(prod, b.qty);
     if (spentThisMonth(u.id) + price > g.monthlyLimit) throw err(403, `今月の購入上限（¥${g.monthlyLimit.toLocaleString()}）を超えるため購入できません`, `This purchase would go over the monthly limit (¥${g.monthlyLimit.toLocaleString()})`);
     const orderId = 'o_' + rid(12);
     const ref = refForOrder(u);
     q.insOrder.run(orderId, u.id, prod.id, price, 'pending', now(), ref, qty);
     const pname = prod.perPerson ? `${prod.name}（${qty}人）` : prod.name;
-    if (CFG.mode === 'mock') return send(res, 200, { url: `${u.game === 'jingi' ? '' : CFG.publicUrl}/mock-checkout?order=${orderId}` });
+    const tab = b.tab === true;// 組の金庫：支払い画面を別のタブで開き、終わったら完了のページへ（ゲームのタブはそのまま）
+    if (CFG.mode === 'mock') return send(res, 200, { orderId, url: `${u.game === 'jingi' ? '' : CFG.publicUrl}/mock-checkout?order=${orderId}${tab ? '&tab=1' : ''}` });
     const s = await stripe('POST', '/checkout/sessions', {
       mode: 'payment', locale: b.lang === 'en' ? 'en' : 'ja', client_reference_id: u.id,
       line_items: { 0: { quantity: 1, price_data: { currency: 'jpy', unit_amount: price, product_data: Object.assign(b.lang === 'en' ? { name: prod.name_en || pname, description: prod.desc_en || prod.desc } : { name: pname, description: prod.desc }, CFG.taxCode ? { tax_code: CFG.taxCode } : {}) } } },
       metadata: { order_id: orderId, user_id: u.id, product: prod.id, game: u.game, ...(qty > 1 ? { qty } : {}), ...(ref ? { ref } : {}) },
       ...(CFG.managedPayments === 'off' ? { managed_payments: { enabled: false } } : {}),
-      success_url: `${g.url}?purchase=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${g.url}?purchase=cancel`,
+      success_url: tab ? `${CFG.publicUrl}/kinko/done?session_id={CHECKOUT_SESSION_ID}` : `${g.url}?purchase=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: tab ? `${CFG.publicUrl}/kinko/cancel` : `${g.url}?purchase=cancel`,
     }, orderId);
     q.setSession.run(s.id, orderId);
-    return send(res, 200, { url: s.url });
+    return send(res, 200, { orderId, url: s.url });
   }
   // Called when the buyer returns, in case the webhook has not arrived yet.
   if (M === 'POST' && p === '/api/checkout/confirm') {
@@ -513,6 +552,30 @@ async function handle(req, res) {
     if (!o || o.user_id !== u.id) throw err(404, '注文が見つかりません');
     const s = await stripe('GET', '/checkout/sessions/' + encodeURIComponent(b.sessionId));
     return send(res, 200, { ok: true, paid: fulfillFromSession(s) && q.order.get(o.id).status === 'paid' });
+  }
+  if (M === 'GET' && p === '/api/kinko') {
+    const u = auth(req);
+    return send(res, 200, { ...kinkoState(u.id), salesOpen: !salesBlockers(gameOf(u)).length });
+  }
+  // 回数券を1枚使う（乗り放題を持っていれば減らさない）
+  if (M === 'POST' && p === '/api/kinko/use') {
+    const u = auth(req);
+    rateLimit('kinkouse:' + u.id, 30, 60e3);
+    const b = await json(req);
+    if (b.kind !== 'taxi') throw err(400, '種類が不正です');
+    const st = kinkoState(u.id);
+    if (st.taxi_unlimited) return send(res, 200, st);
+    if (st.taxi_tickets <= 0) throw err(409, 'タクシー回数券がありません', 'No taxi tickets left');
+    q.insKinkoUse.run(u.id, 'taxi', now());
+    return send(res, 200, kinkoState(u.id));
+  }
+  if (M === 'GET' && (p === '/kinko/done' || p === '/kinko/cancel')) {
+    if (p === '/kinko/cancel') return send(res, 200, kinkoPage('購入をやめました', '請求はされていません。ゲームの画面（もとのタブ）に戻ってください。'), 'text/html; charset=utf-8');
+    const sid = url.searchParams.get('session_id') || '';
+    if (CFG.mode === 'stripe' && /^cs_[A-Za-z0-9_]+$/.test(sid) && q.orderBySession.get(sid)) {
+      try { fulfillFromSession(await stripe('GET', '/checkout/sessions/' + encodeURIComponent(sid))); } catch (e) { console.warn('kinko done:', e.message); }
+    }
+    return send(res, 200, kinkoPage('購入が完了しました', 'ゲームの画面（もとのタブ）に戻ってください。数秒でアイテムが反映されます。このタブは閉じて大丈夫です。'), 'text/html; charset=utf-8');
   }
   if (M === 'GET' && p === '/api/grants') {
     const u = auth(req);
@@ -590,14 +653,14 @@ async function handle(req, res) {
       const o = q.order.get(url.searchParams.get('order') || '');
       if (!o || o.status !== 'pending') return send(res, 404, '注文が見つかりません', 'text/plain; charset=utf-8');
       const owner = db.prepare('SELECT game FROM users WHERE id=?').get(o.user_id);
-      return send(res, 200, mockPage({ ...o, back: (GAMES[owner && owner.game] || GAMES.jingi).url }), 'text/html; charset=utf-8');
+      return send(res, 200, mockPage({ ...o, tab: url.searchParams.get('tab') === '1', back: (GAMES[owner && owner.game] || GAMES.jingi).url }), 'text/html; charset=utf-8');
     }
     if (M === 'POST' && p === '/api/mock/pay') {
       const b = await json(req);
       const o = q.order.get(String(b.order || ''));
       if (!o || !fulfill(o.id)) throw err(404, '注文が見つかりません');
       const owner = db.prepare('SELECT game FROM users WHERE id=?').get(o.user_id);
-      return send(res, 200, { redirect: (GAMES[owner && owner.game] || GAMES.jingi).url + '?purchase=success&session_id=mock' });
+      return send(res, 200, { redirect: b.tab ? '/kinko/done' : (GAMES[owner && owner.game] || GAMES.jingi).url + '?purchase=success&session_id=mock' });
     }
   }
   send(res, 404, { error: 'not found' });
@@ -613,4 +676,4 @@ const server = http.createServer((req, res) => {
 if (require.main === module) {
   server.listen(CFG.port, () => console.log(`仁義サンシャイン server: ${CFG.publicUrl} (payment: ${CFG.mode})`));
 }
-module.exports = { server, verifyStripeSignature, monthStartJST, isOnPersistentMount, CFG, GAMES };
+module.exports = { server, verifyStripeSignature, monthStartJST, isOnPersistentMount, CFG, GAMES, kinkoCompute };

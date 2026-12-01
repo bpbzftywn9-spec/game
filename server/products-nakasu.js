@@ -8,6 +8,10 @@ const drink = (id, name, desc, price) => ({ id, name, desc, price, items: { drin
 // price は1人あたりの値段（一覧の表示用）。実際の請求額は server.js の orderPrice が人数から計算する。
 const treat = (id, venue, name, per, maxQty) => ({ id, name, desc: 'ゲーム内の飲食（店の客みんなに1杯ずつ・1回分）', price: per, perPerson: per, maxQty,
   priceText: `1人あたり¥${per.toLocaleString()}×人数×0.9`, items: { treat: venue } });
+// 組の金庫（2026年12月1日、オーナーの指示書 nakasu-night/docs/iap-spec.md・フェーズ4）。items.kinko＝商品ID。
+// 権利の正本はサーバー：server.js の kinkoState が支払い済みの注文（全額返金されたものを除く）から計算する。
+// タクシー回数券は購入日から6か月で期限切れ（オーナーの決定。前払式支払手段の適用除外の形にするため）。自分のバーは最大5店、屋台は最大7軒。
+const kin = (id, name, desc, price) => ({ id, name, desc, price, kinko: true, items: { kinko: id } });
 module.exports = [
   own('o_white', '白スーツ「中洲の帝王」', '服装（買い切り）', 2500),
   own('o_wine', 'ワインレッドのスーツ', '服装（買い切り）', 2500),
@@ -31,6 +35,13 @@ module.exports = [
   own('a_chain', '金のネックレス', 'アクセサリー（買い切り）', 1200),
   own('a_watch', '金の腕時計', 'アクセサリー（買い切り）', 1200),
   own('noads', '広告なし', '区切りの広告が出なくなる（買い切り）', 800),
+  kin('shinogi_x2', 'シノギ倍増', '組の金庫（買い切り）ゲーム内で稼ぐお金が2倍', 790),
+  kin('taxi_1', 'タクシー回数券（1回）', '組の金庫（購入日から6か月有効）タクシー移動1回分', 600),
+  kin('taxi_10', 'タクシー回数券（10回）', '組の金庫（購入日から6か月有効）タクシー移動10回分', 5000),
+  kin('taxi_unlimited', 'タクシー乗り放題', '組の金庫（買い切り）タクシー移動が無制限', 8000),
+  kin('revive_1', 'その場で復活', '組の金庫（購入と同時に使用）倒れた場所で立ち上がる', 300),
+  kin('own_bar', '自分のバー開店', '組の金庫（1店ごと・最大5店）売上はゲーム内のお金のみ', 6000),
+  kin('own_yatai', '自分の屋台開店', '組の金庫（1軒ごと・最大7軒）何度でも体力が全回復', 1800),
   drink('d_yset', 'BAR YAHMAN セット（60分）', 'ゲーム内の飲食（1回分）', 1200),
   drink('d_ychamp', 'BAR YAHMAN シャンパン', 'ゲーム内の飲食（1回分）', 3700),
   drink('d_ytower', 'BAR YAHMAN シャンパンタワー', 'ゲーム内の飲食（1回分）', 12200),
