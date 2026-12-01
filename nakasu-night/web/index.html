@@ -1787,7 +1787,10 @@ const PEDLOOKS=['salary','salary','ol','hostess','host','student','oldman','sala
 const actors=[];let P=null;
 // 敵の強さ（2026年11月30日、オーナーの指示で強くした）：体力×1.5（ボスは×1.35）、攻撃×1.3、攻撃の間隔×0.7、
 // ふつうの敵も2割ほどパンチをガードする（ボスは＋1割）、同時に殴りかかる人数 2→3（ボス 3→4）。警官は変えない
-const FOE={hp:1.5,bossHp:1.35,dmg:1.3,cd:.7,guard:.2,slots:3};
+// 2026年12月1日、オーナーの指示「もう少し強く」：体力×1.5→1.7（ボス×1.35→1.5）、ガード 2割→2割5分。
+// （同じ日に、11月29日から敵の攻撃が当たっていなかった不具合を直した。hurtPlayer の途中のコメントでダメージの処理が消えていた）
+const SFIGHT=[[1,55,9],[2,60,9],[3,65,10]];// ストリートファイト：第何戦・体力・攻撃（毎回5人）
+const FOE={hp:1.7,bossHp:1.5,dmg:1.3,cd:.7,guard:.25,slots:3};
 function toughen(e){if(!e||e.tough2||e.type==='cop'||e.npc)return;e.tough2=true;const k=e.boss?FOE.bossHp:FOE.hp;e.hp=Math.round(e.hp*k);e.maxhp=Math.round(e.maxhp*k);e.dmg=Math.round(e.dmg*FOE.dmg);e.guard=Math.min(.7,(e.guard||0)+(e.boss?.1:FOE.guard));}
 function spawnActor(type,x,z,o={}){const lk=o.look||type;const g=RIG.ok?makeRigged(LOOK[lk]?lk:'salary',undefined,o.face,o.outfit):lin(makeHuman((LOOK[lk]||LOOK.salary)()));scene.add(g);
   const e={type,look:lk,x,z,a:o.a??rand(0,TAU),g,hp:o.hp||40,maxhp:o.hp||40,r:.42,kx:0,kz:0,speed:o.speed||3.8,dmg:o.dmg||9,reach:o.reach||1.7,windT:o.windT||.45,
@@ -2304,7 +2307,7 @@ function knockOut(e,ang){e.fallS=Math.abs(angDiff(e.a,ang+Math.PI))<Math.PI/2?1:
 function panic(src){for(const a of actors)if(a.type==='ped'&&!a.hostile&&!a.npc&&dist(a,src)<16){a.flee=rand(4,7);a.fleeOff=rand(-.5,.5);}}
 function crimeSeen(n){if(S.crimeCd>0)return;for(const a of actors)if(a.type==='cop'&&!a.down&&dist(a,P)<38){addWanted(n);S.crimeCd=6;return;}if(Math.random()<.25)post(pick(['中洲で人が殴られとる…','今、天神でケンカ見た。こわ','オッサンが通行人どついとった']));}
 function addWanted(n){const was=S.wanted;S.wanted=clamp(S.wanted+n,0,5);S.lostT=0;if(S.wanted>was){toast(`手配度 ${'★'.repeat(S.wanted)}`,1.6);if(was===0)post(pick(['天神でパトカー何台も走っとる','中洲、サイレン鳴りっぱなし','警察が誰か追いよる！']),'@博多っ子速報');}}
-function hurtPlayer(dmg,src){if(P.inv>0)return;if(src&&typeof src.y==='number'&&Math.abs(src.y-(P.y||0))>1.6)return;// 高さが違う相手（屋上と地上）の攻撃は届かないif(P.car){if(P.car.bike){exitCar(true);toast('バイクから落とされた！',1.6);}else{P.car.hp-=dmg*.6;return;}}P.hp-=dmg;P.hitT=.3;P.act=null;P.regenT=0;const a=src?Math.atan2(P.x-src.x,P.z-src.z):P.a+Math.PI;setReact(P,dmg>=18?'heavy':src&&src.ak==='hook'?'hook':'head',src&&src.ak==='hook'?1:undefined);P.fallS=Math.abs(angDiff(P.a,a+Math.PI))<Math.PI/2?1:-1;P.kx=Math.sin(a)*(dmg>=16?9:4);P.kz=Math.cos(a)*(dmg>=16?9:4);
+function hurtPlayer(dmg,src){if(P.inv>0)return;if(src&&typeof src.y==='number'&&Math.abs(src.y-(P.y||0))>1.6)return;/* 高さが違う相手（屋上と地上）の攻撃は届かない */if(P.car){if(P.car.bike){exitCar(true);toast('バイクから落とされた！',1.6);}else{P.car.hp-=dmg*.6;return;}}P.hp-=dmg;P.hitT=.3;P.act=null;P.regenT=0;const a=src?Math.atan2(P.x-src.x,P.z-src.z):P.a+Math.PI;setReact(P,dmg>=18?'heavy':src&&src.ak==='hook'?'hook':'head',src&&src.ak==='hook'?1:undefined);P.fallS=Math.abs(angDiff(P.a,a+Math.PI))<Math.PI/2?1:-1;P.kx=Math.sin(a)*(dmg>=16?9:4);P.kz=Math.cos(a)*(dmg>=16?9:4);
   if(dmg>=18){P.downT=.9;P.down=true;}shake=Math.max(shake,.25);SFX.hurt();hitPt(_hp,P,false,src);impact(_hp,.8,0xffd0c0);$('vig').style.boxShadow='inset 0 0 120px rgba(255,0,30,.65)';setTimeout(()=>$('vig').style.boxShadow='inset 0 0 120px rgba(255,0,30,0)',220);
   if(P.hp<=0){P.hp=0;die();}}
 function btnH(){if(P.car||P.heat<100||P.downT>0||S.cine)return;let t=nearestFoe(3.6,true);if(!t){toast('近くに敵がいない',1.2);return;}
@@ -2555,7 +2558,7 @@ function managePop(){if(S.room)return;
 function spawnPoliceCar(){for(let i=0;i<20;i++){const r=pick(ROADS);const horiz=r.x1-r.x0>r.z1-r.z0;const x=horiz?rand(r.x0,r.x1):(r.x0+r.x1)/2,z=horiz?(r.z0+r.z1)/2:rand(r.z0,r.z1);const d=Math.hypot(x-P.x,z-P.z);if(d<55||d>95||isWater(x,z))continue;
   spawnCar(x,z,Math.atan2(P.x-x,P.z-z),'police',{v:8});return;}}
 function updWanted(dt){S.crimeCd-=dt;if(S.wanted<=0){S.seen=false;return;}let seen=false;
-  const sr=P.crouch||(P.y||0)>6?.55:1;// しゃがむ・屋上にいると見つかりにくいfor(const a of actors)if(a.type==='cop'&&a.chase&&!a.down&&dist(a,P)<36*sr){seen=true;break;}
+  const sr=P.crouch||(P.y||0)>6?.55:1;/* しゃがむ・屋上にいると見つかりにくい */for(const a of actors)if(a.type==='cop'&&a.chase&&!a.down&&dist(a,P)<36*sr){seen=true;break;}
   if(!seen)for(const c of cars)if(c.police&&c.driver==='npc'&&!c.leave&&dist(c,P)<46*sr){seen=true;break;}
   S.seen=seen;if(seen)S.lostT=0;else{S.lostT+=dt;if(S.lostT>4+S.wanted*1.4){S.wanted--;S.lostT=0;if(S.wanted===0){toast('警察を振り切った！',2.2);post('サイレン止んだね。逃げ切ったんかな','@博多っ子速報');}}}}
 
@@ -3489,10 +3492,12 @@ const SUBS={
   await talk([['部長','君ぃ……いいやつだなぁ……。これ、取っときたまえ……ひっく'],['鉄二','飲みすぎんなよ。']]);removeActor(dr);removeCar(tx);
   S.subs.drunk=1;reward(30000,'西大橋で酔っぱらいのおじさんを介抱しとる強面の人見た。博多やね','@那珂川ウォーク');}},
  fight:{run:async(tok)=>{const mc=npc('host',POS.sFight.x+1,POS.sFight.z+2,Math.PI,'仕切り屋');
-  await still('s2',[['仕切り屋','ここは中洲の裏ストリートファイト場たい。勝ち抜いたら賞金ばい。'],['仕切り屋','三連戦。途中で倒れたら賞金はナシ。……いくか？']]);
-  card('ストリートファイト','三連戦');const c={x:POS.sFight.x-2,z:POS.sFight.z-2};
-  for(const [n,hp] of [[1,90],[2,80],[3,85]]){const f=spawnFoes(c,n,{r0:5,r1:8,hp,dmg:11,name:pick(['喧嘩屋','元ボクサー','空手崩れ','巨漢'])});await fight(f,`ストリートファイト 第${n}戦`);if(tok!==runToken)return;await waitT(.6);}
-  await talk([['仕切り屋','三連勝！ あんた、ほんなこつ強かね。また来んしゃい。']]);removeActor(mc);reward(25000+S.ch*5000,'中洲の駐車場でストリートファイトやっとった…','@nakasu_watcher');}}};
+  await still('s2',[['仕切り屋','ここは中洲の裏ストリートファイト場たい。勝ち抜いたら賞金ばい。'],['仕切り屋','三連戦。相手は毎回5人がかりたい。途中で倒れたら賞金はナシ。……いくか？']]);
+  card('ストリートファイト','三連戦・毎回5人');const c={x:POS.sFight.x-2,z:POS.sFight.z-2};
+  // 2026年12月1日、オーナーの指示で相手を毎回5人に（前は1人・2人・3人）。近くで殴りかかるのは2人まで、残りはまわりを回って入れ替わる
+  for(const [n,hp,dmg] of SFIGHT){const f=spawnFoes(c,5,{r0:5,r1:8,hp,dmg});f.forEach((e,i)=>e.name=['喧嘩屋','元ボクサー','空手崩れ','巨漢','用心棒'][i]);await fight(f,`ストリートファイト 第${n}戦`);if(tok!==runToken)return;await waitT(.6);
+    if(n<3){P.hp=Math.min(S.maxhp,P.hp+Math.round(S.maxhp*.4));updHUD();toast('仕切り屋「水ば飲んどき」――体力が回復した',2);}}// 戦の合間に最大体力の4割を回復
+  await talk([['仕切り屋','三連勝！ 15人抜きやん……あんた、ほんなこつ強かね。また来んしゃい。']]);removeActor(mc);reward(25000+S.ch*5000,'中洲の駐車場でストリートファイトやっとった…','@nakasu_watcher');}}};
 
 // random street encounters
 // ================= 街で絡まれる =================
@@ -3714,7 +3719,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>
