@@ -43,7 +43,7 @@ td.l,th.l{text-align:left}tr:last-child td{border-bottom:0}
 
   <h2>登録した人</h2>
   <div class="wrap"><table>
-    <thead><tr><th class="l">プレイヤー番号</th><th class="l">コードを入れた日</th><th>購入件数</th><th>課金額</th><th class="l">最後に買った日</th></tr></thead>
+    <thead><tr><th class="l">プレイヤー番号</th><th class="l">コードを入れた日</th><th>購入件数</th><th>課金額</th><th class="l">最後に買った日</th><th class="l">最後に遊んだ日</th><th class="l">進み具合</th></tr></thead>
     <tbody id="players"></tbody>
   </table></div>
   <p class="sub">プレイヤー番号は、ゲームの「設定」の紹介コード欄に出る6文字です。名前などの個人情報は集めていません。</p>
@@ -73,11 +73,11 @@ async function load(){
     $('title').textContent=d.name+' さんの紹介の状況';$('game').textContent=d.game;$('code').textContent=d.code;
     $('mode').textContent=d.paymentMode==='stripe'?'':'いまはテスト決済の期間です（実際の売上ではありません）';
     const s=d.summary,k=$('kpis');k.textContent='';
-    for(const [l,v] of [['登録した人',s.users+'人'],['課金した人',s.payers+'人'],['課金額（累計）',yen(s.gross-s.refunded)],[d.month.replace('-','年')+'月の課金（'+s.monthOrders+'件）',yen(s.monthGross)]]){
+    for(const [l,v] of [['登録した人',s.users+'人'],['7日以内に遊んだ人',s.active7+'人'],['課金した人',s.payers+'人'],['課金額（累計）',yen(s.gross-s.refunded)],[d.month.replace('-','年')+'月の課金（'+s.monthOrders+'件）',yen(s.monthGross)]]){
       const e=document.createElement('div');e.className='kpi';const a=document.createElement('span');a.className='sub';a.textContent=l;const b=document.createElement('b');b.textContent=v;e.append(a,b);k.append(e);}
     const tp=$('players');tp.textContent='';
-    for(const u of d.players){const tr=document.createElement('tr');if(!u.orders)tr.className='off';tr.append(td(u.no,'l'),td(day(u.refAt),'l'),td(u.orders+'件'),td(yen(u.gross-u.refunded)),td(day(u.lastPaidAt),'l'));tp.append(tr);}
-    if(!d.players.length)empty(tp,'まだコードを入れた人はいません',5);
+    for(const u of d.players){const tr=document.createElement('tr');if(!u.orders)tr.className='off';tr.append(td(u.no,'l'),td(day(u.refAt),'l'),td(u.orders+'件'),td(yen(u.gross-u.refunded)),td(day(u.lastPaidAt),'l'),td(day(u.playedAt),'l'),td(u.progress||'—','l'));tp.append(tr);}
+    if(!d.players.length)empty(tp,'まだコードを入れた人はいません',7);
     const to=$('orders');to.textContent='';
     for(const o of d.orders){const tr=document.createElement('tr');tr.append(td(dtm(o.paidAt),'l'),td(o.no,'l'),td(o.product+(o.qty>1?'（'+o.qty+'人分）':''),'l'),td(yen(o.amount-o.refunded)));to.append(tr);}
     if(!d.orders.length)empty(to,'この月の購入はありません',4);

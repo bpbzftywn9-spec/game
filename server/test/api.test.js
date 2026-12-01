@@ -261,7 +261,15 @@ test('紹介コード: register codes, fixed per player, referred sales and the 
   const d = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
   assert.equal((await call('POST', '/api/ref', { code: 'TAIKI' }, d)).status, 404);
 
+  // the referred player starts playing (第四部 第三章: st=7)
+  assert.equal((await call('PUT', '/api/save', { data: { v: 2, ch: 7, s2: 6, st: 7 } }, a)).status, 200);
   const rep = (await call('GET', '/api/admin/referrals?game=nakasu', undefined, null, ADMIN)).body;
+  const act = rep.activity.rows.find(x => x.code === 'TAIKI');
+  assert.deepEqual([act.users, act.played, act.a1, act.a7, act.a30, act.payers], [1, 1, 1, 1, 1, 1]);
+  assert.equal(rep.activity.rows.find(x => x.code === 'ONYO1').users, 0);
+  assert.equal(rep.activity.none.name, '紹介なし');
+  assert.ok(rep.activity.none.users >= 2 && rep.activity.none.played === 0 && rep.activity.none.payers >= 1);
+  assert.equal(rep.activity.total.users, rep.activity.rows.reduce((t, r) => t + r.users, 0) + rep.activity.none.users);
   const t = rep.codes.find(x => x.code === 'TAIKI');
   assert.equal(t.users, 1);
   assert.equal(t.newUsers, 1);
@@ -285,6 +293,9 @@ test('紹介コード: register codes, fixed per player, referred sales and the 
   assert.equal(det.summary.gross, 5000);
   assert.equal(det.players[0].no, meA.no);
   assert.equal(det.players[0].orders, 2);
+  assert.equal(det.players[0].progress, '第四部 第三章');
+  assert.ok(det.players[0].playedAt > 0);
+  assert.equal(det.summary.active7, 1);
   assert.equal(det.orders.length, 2);
   assert.ok(det.orders.every(o => o.no === meA.no && o.product && o.amount === 2500));
   assert.equal((await call('GET', '/api/admin/referrals/players?game=nakasu&code=TAIKI')).status, 401);
@@ -355,4 +366,16 @@ test('組の金庫: 別タブで購入→権利→回数券を使う→二重購
   assert.equal((await call('GET', '/api/kinko', undefined, b)).body.shinogi_x2, false, 'refunded');
   const g = (await call('GET', '/api/grants', undefined, a)).body.grants;
   assert.ok(g.some(x => x.items.kinko === 'taxi_1') && g.every(x => x.orderId));
+});
+
+test('進み具合の表示（セーブから）', () => {
+  const { progressOf } = require('../server.js');
+  assert.equal(progressOf({ v: 2, ch: 0 }), '第一部 第一章');
+  assert.equal(progressOf({ v: 2, ch: 6 }), '第一部 第七章');
+  assert.equal(progressOf({ v: 2, ch: 7 }), '第二部 第一章');
+  assert.equal(progressOf({ v: 2, ch: 7, s2: 3 }), '第二部 第三章');
+  assert.equal(progressOf({ v: 2, ch: 7, s2: 6 }), '第三部 第一章');
+  assert.equal(progressOf({ v: 2, ch: 7, s2: 6, st: 64 }), '第十五部 第五章');
+  assert.equal(progressOf({ v: 2, ch: 7, s2: 6, st: 65 }), '第十五部 クリア');
+  assert.equal(progressOf('{bad'), '');
 });

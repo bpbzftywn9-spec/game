@@ -176,12 +176,17 @@ const q = {
   refOrders: db.prepare("SELECT * FROM orders WHERE ref IS NOT NULL AND status='paid' AND paid_at>=? AND paid_at<? AND user_id IN (SELECT id FROM users WHERE game=?)"),
   plainSales: db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(amount),0) AS s FROM orders WHERE ref IS NULL AND status='paid' AND paid_at>=? AND paid_at<? AND user_id IN (SELECT id FROM users WHERE game=?)"),
   // One row per player who entered the code: when, and what they bought under it (all time).
-  refPlayers: db.prepare(`SELECT u.id, u.created_at, u.ref_at,
+  refPlayers: db.prepare(`SELECT u.id, u.created_at, u.ref_at, s.updated_at AS played_at, s.data AS save,
     (SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS orders,
     (SELECT COALESCE(SUM(o.amount),0) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS gross,
     (SELECT COALESCE(SUM(o.refunded),0) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS refunded,
     (SELECT MAX(o.paid_at) FROM orders o WHERE o.user_id=u.id AND o.ref=u.ref AND o.status='paid') AS last
-    FROM users u WHERE u.ref=? AND u.game=? ORDER BY u.ref_at DESC LIMIT 1000`),
+    FROM users u LEFT JOIN saves s ON s.user_id=u.id WHERE u.ref=? AND u.game=? ORDER BY u.ref_at DESC LIMIT 1000`),
+  // 紹介者ごとのプレイ人数：遊び始めた（セーブがある）・直近に遊んだ（セーブの更新）・課金した。ref が NULL は紹介なし
+  refActivity: db.prepare(`SELECT u.ref AS ref, COUNT(*) AS users, COUNT(s.user_id) AS played,
+    SUM(CASE WHEN s.updated_at>=? THEN 1 ELSE 0 END) AS a1, SUM(CASE WHEN s.updated_at>=? THEN 1 ELSE 0 END) AS a7, SUM(CASE WHEN s.updated_at>=? THEN 1 ELSE 0 END) AS a30,
+    SUM(CASE WHEN EXISTS(SELECT 1 FROM orders o WHERE o.user_id=u.id AND o.status='paid') THEN 1 ELSE 0 END) AS payers
+    FROM users u LEFT JOIN saves s ON s.user_id=u.id WHERE u.game=? GROUP BY u.ref`),
   refCodeOrders: db.prepare("SELECT o.* FROM orders o JOIN users u ON u.id=o.user_id WHERE o.ref=? AND u.game=? AND o.status='paid' AND o.paid_at>=? AND o.paid_at<? ORDER BY o.paid_at DESC LIMIT 1000"),
   kinkoOrders: db.prepare("SELECT product, amount, refunded, paid_at FROM orders WHERE user_id=? AND status='paid' AND product IN ('shinogi_x2','taxi_1','taxi_10','taxi_unlimited','own_bar','own_yatai') ORDER BY paid_at"),
   kinkoUses: db.prepare("SELECT at FROM kinko_use WHERE user_id=? AND kind='taxi' ORDER BY at"),
@@ -382,6 +387,17 @@ function monthRange(m) {
 // What a referred order is worth to the promoter's share: net of the Stripe fee, minus refunds.
 // Until the fee is known (net is null) the paid amount stands in, and the report says so.
 const orderBase = o => Math.max(0, (o.net === null ? o.amount : o.net) - (o.refunded || 0));
+// 紹介者ごとに、何人が遊んでいるか（今の時点。月の指定に関係なく累計）。紹介なしの人と合計も出す
+function referralActivity(game, codes) {
+  const t = now(), by = new Map(q.refActivity.all(t - 864e5, t - 7 * 864e5, t - 30 * 864e5, game).map(r => [r.ref, r]));
+  const z = { users: 0, played: 0, a1: 0, a7: 0, a30: 0, payers: 0 };
+  const pick = r => ({ users: r.users | 0, played: r.played | 0, a1: r.a1 | 0, a7: r.a7 | 0, a30: r.a30 | 0, payers: r.payers | 0 });
+  const rows = codes.map(c => ({ code: c.code, name: c.name, active: !!c.active, ...pick(by.get(c.code) || z) }));
+  for (const [ref, r] of by) if (ref && !codes.some(c => c.code === ref)) rows.push({ code: ref, name: '（削除されたコード）', active: false, ...pick(r) });
+  const none = { code: null, name: '紹介なし', active: true, ...pick(by.get(null) || z) };
+  const sum = [...rows, none].reduce((a, r) => { for (const k in z) a[k] += r[k]; return a; }, { ...z });
+  return { at: t, rows, none, total: sum };
+}
 function referralReport(game, m) {
   const { month, start, end } = monthRange(m);
   const codes = q.refCodes.all(game);
@@ -396,9 +412,21 @@ function referralReport(game, m) {
   }
   const list = [...rows.values()].map(r => ({ ...r, payout: Math.floor(r.base * r.rate) }));
   const plain = q.plainSales.get(start, end, game);
-  return { game, month, refDays: CFG.refDays, paymentMode: CFG.mode, codes: list,
+  return { game, month, refDays: CFG.refDays, paymentMode: CFG.mode, codes: list, activity: referralActivity(game, codes),
     total: list.reduce((t, r) => ({ orders: t.orders + r.orders, gross: t.gross + r.gross, base: t.base + r.base, payout: t.payout + r.payout }), { orders: 0, gross: 0, base: 0, payout: 0 }),
     withoutCode: { orders: plain.n, gross: plain.s } };
+}
+// ゲームの進み具合（セーブから）。中洲ナイト：ch＝第一部（0〜7）、s2＝第二部（0〜6）、st＝第三部〜第十五部で終えた章の数（0〜65）
+const KANJI_NUM = n => ['〇','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'][n] || String(n);
+function progressOf(raw) {
+  let d; try { d = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return ''; }
+  if (!d || typeof d !== 'object') return '';
+  const st = d.st | 0, s2 = d.s2 | 0, ch = d.ch | 0;
+  if (st >= 65) return '第十五部 クリア';
+  if (st > 0 || s2 >= 6) return `第${KANJI_NUM(3 + Math.floor(st / 5))}部 第${KANJI_NUM(st % 5 + 1)}章`;
+  if (s2 >= 1) return `第二部 第${KANJI_NUM(Math.min(5, s2))}章`;
+  if (ch >= 7) return '第二部 第一章';
+  return `第一部 第${KANJI_NUM(ch + 1)}章`;
 }
 // Short number that identifies a player on the referral pages and in the game's settings (not a credential).
 const playerNo = id => String(id || '').replace(/^u_/, '').slice(0, 6).toUpperCase();
@@ -406,14 +434,15 @@ const PRODUCT_NAME = Object.fromEntries(Object.values(GAMES).flatMap(g => g.prod
 // Who entered one code, and what each bought. withMoney=false leaves out the promoter's share (for the promoter's own page).
 function referralDetail(c, m) {
   const { month, start, end } = monthRange(m);
-  const players = q.refPlayers.all(c.code, c.game).map(u => ({ no: playerNo(u.id), joinedAt: u.created_at, refAt: u.ref_at,
+  const players = q.refPlayers.all(c.code, c.game).map(u => ({ no: playerNo(u.id), joinedAt: u.created_at, refAt: u.ref_at, playedAt: u.played_at || null, progress: u.save ? progressOf(u.save) : '',
     orders: u.orders, gross: u.gross, refunded: u.refunded, lastPaidAt: u.last }));
   const orders = q.refCodeOrders.all(c.code, c.game, start, end).map(o => ({ no: playerNo(o.user_id), paidAt: o.paid_at,
     product: PRODUCT_NAME[o.product] || o.product, qty: o.qty || 1, amount: o.amount, refunded: o.refunded || 0 }));
   const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
   return { code: c.code, name: c.name, month, players, orders,
     summary: { users: players.length, payers: players.filter(p => p.orders > 0).length, gross: sum(players, 'gross'), refunded: sum(players, 'refunded'),
-      newUsers: players.filter(p => p.refAt >= start && p.refAt < end).length, monthOrders: orders.length, monthGross: sum(orders, 'amount') } };
+      newUsers: players.filter(p => p.refAt >= start && p.refAt < end).length, monthOrders: orders.length, monthGross: sum(orders, 'amount'),
+      played: players.filter(p => p.playedAt).length, active7: players.filter(p => p.playedAt >= now() - 7 * 864e5).length } };
 }
 const viewLink = c => `${CFG.publicUrl}/ref/view?code=${encodeURIComponent(c.code)}&k=${c.view_key}`;
 function adminAuth(req) {
@@ -676,4 +705,4 @@ const server = http.createServer((req, res) => {
 if (require.main === module) {
   server.listen(CFG.port, () => console.log(`仁義サンシャイン server: ${CFG.publicUrl} (payment: ${CFG.mode})`));
 }
-module.exports = { server, verifyStripeSignature, monthStartJST, isOnPersistentMount, CFG, GAMES, kinkoCompute };
+module.exports = { progressOf, server, verifyStripeSignature, monthStartJST, isOnPersistentMount, CFG, GAMES, kinkoCompute };

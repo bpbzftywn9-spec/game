@@ -66,7 +66,15 @@ code{font-size:13px}
   </div>
   <p class="warn" id="pending"></p>
 
-  <h2>紹介者ごとの集計</h2>
+  <h2>紹介者ごとのプレイ人数 <span class="sub" id="aAt"></span></h2>
+  <div class="wrap"><table>
+    <thead><tr><th class="l">コード</th><th class="l">紹介者</th><th>登録した人</th><th>遊び始めた人</th><th>24時間以内に<br>遊んだ人</th><th>7日以内に<br>遊んだ人</th><th>30日以内に<br>遊んだ人</th><th>課金した人</th><th class="l"></th></tr></thead>
+    <tbody id="aRows"></tbody>
+    <tfoot><tr><td class="l" colspan="2">合計</td><td id="aU"></td><td id="aP"></td><td id="a1"></td><td id="a7"></td><td id="a30"></td><td id="aPay"></td><td></td></tr></tfoot>
+  </table></div>
+  <p class="sub">今の時点の人数（上の「月」に関係なく累計）。登録した人＝ゲームを開いて紹介コードが付いた人。遊び始めた人＝ゲームを始めてセーブした人。「◯日以内に遊んだ人」は、最後にセーブした日で数えます（遊んでいる間は自動でセーブされます）。「紹介なし」は紹介コードを入れていない人です。</p>
+
+  <h2>紹介者ごとの集計（売上と支払額）</h2>
   <div class="wrap"><table>
     <thead><tr><th class="l">コード</th><th class="l">紹介者</th><th>登録した人<br>（累計）</th><th>この月に<br>登録した人</th><th>購入件数</th><th>売上</th><th>Stripe手数料</th><th>返金</th><th>対象額</th><th>割合</th><th>支払額</th><th class="l"></th></tr></thead>
     <tbody id="rows"></tbody>
@@ -79,7 +87,7 @@ code{font-size:13px}
     <div class="kpis" id="dKpis"></div>
     <h3 style="font-size:15px;margin:18px 0 8px">登録した人（全期間）</h3>
     <div class="wrap"><table>
-      <thead><tr><th class="l">プレイヤー番号</th><th class="l">コードを入れた日</th><th class="l">はじめて遊んだ日</th><th>購入件数</th><th>課金額</th><th>返金</th><th class="l">最後に買った日</th></tr></thead>
+      <thead><tr><th class="l">プレイヤー番号</th><th class="l">コードを入れた日</th><th class="l">はじめて遊んだ日</th><th>購入件数</th><th>課金額</th><th>返金</th><th class="l">最後に買った日</th><th class="l">最後に遊んだ日</th><th class="l">進み具合</th></tr></thead>
       <tbody id="dPlayers"></tbody>
     </table></div>
     <h3 style="font-size:15px;margin:18px 0 8px">この月の購入</h3>
@@ -133,7 +141,16 @@ async function loadAll(){
     else msg('msg',e.message,'err');
   }
 }
+function renderActivity(a){
+  const tb=$('aRows');tb.textContent='';const n=v=>v+'人';
+  for(const r of [...a.rows,a.none]){const tr=document.createElement('tr');if(!r.active)tr.className='off';
+    tr.append(td(r.code||'—','l'),td(r.name,'l'),td(n(r.users)),td(n(r.played)),td(n(r.a1)),td(n(r.a7)),td(n(r.a30)),td(n(r.payers)));
+    const dt=td('','l');if(r.code){const db=document.createElement('button');db.textContent='明細';db.onclick=()=>showDetail(r.code);dt.append(db);}tr.append(dt);tb.append(tr);}
+  $('aU').textContent=n(a.total.users);$('aP').textContent=n(a.total.played);$('a1').textContent=n(a.total.a1);$('a7').textContent=n(a.total.a7);$('a30').textContent=n(a.total.a30);$('aPay').textContent=n(a.total.payers);
+  $('aAt').textContent=dtm(a.at)+' 時点';
+}
 function render(r){
+  if(r.activity)renderActivity(r.activity);
   $('kGross').textContent=yen(r.total.gross);$('kBase').textContent=yen(r.total.base);$('kPay').textContent=yen(r.total.payout);
   $('kPlain').textContent=yen(r.withoutCode.gross)+'（'+r.withoutCode.orders+'件）';
   const tb=$('rows');tb.textContent='';let pend=0;
@@ -177,12 +194,12 @@ async function showDetail(code){
     const d=await api('GET','/api/admin/referrals/players'+qs()+'&code='+encodeURIComponent(code));
     $('dTitle').textContent=`${d.code}（${d.name}）が紹介した人の明細`;
     const k=$('dKpis');k.textContent='';
-    for(const [l,v] of [['登録した人（累計）',d.summary.users+'人'],['課金した人（累計）',d.summary.payers+'人'],['課金額（累計）',yen(d.summary.gross)],[d.month+' の課金（'+d.summary.monthOrders+'件）',yen(d.summary.monthGross)]]){
+    for(const [l,v] of [['登録した人（累計）',d.summary.users+'人'],['7日以内に遊んだ人',d.summary.active7+'人'],['課金した人（累計）',d.summary.payers+'人'],['課金額（累計）',yen(d.summary.gross)],[d.month+' の課金（'+d.summary.monthOrders+'件）',yen(d.summary.monthGross)]]){
       const e=document.createElement('div');e.className='kpi';const s=document.createElement('span');s.className='sub';s.textContent=l;const b=document.createElement('b');b.textContent=v;e.append(s,b);k.append(e);}
     const tp=$('dPlayers');tp.textContent='';
     for(const u of d.players){const tr=document.createElement('tr');if(!u.orders)tr.className='off';
-      tr.append(td(u.no,'l'),td(day(u.refAt),'l'),td(day(u.joinedAt),'l'),td(u.orders+'件'),td(yen(u.gross)),td(yen(u.refunded)),td(day(u.lastPaidAt),'l'));tp.append(tr);}
-    if(!d.players.length){const tr=document.createElement('tr');const c=td('まだこのコードを入れた人はいません','l');c.colSpan=7;tr.append(c);tp.append(tr);}
+      tr.append(td(u.no,'l'),td(day(u.refAt),'l'),td(day(u.joinedAt),'l'),td(u.orders+'件'),td(yen(u.gross)),td(yen(u.refunded)),td(day(u.lastPaidAt),'l'),td(day(u.playedAt),'l'),td(u.progress||'—','l'));tp.append(tr);}
+    if(!d.players.length){const tr=document.createElement('tr');const c=td('まだこのコードを入れた人はいません','l');c.colSpan=9;tr.append(c);tp.append(tr);}
     const to=$('dOrders');to.textContent='';
     for(const o of d.orders){const tr=document.createElement('tr');tr.append(td(dtm(o.paidAt),'l'),td(o.no,'l'),td(o.product+(o.qty>1?'（'+o.qty+'人分）':''),'l'),td(yen(o.amount)),td(yen(o.refunded)));to.append(tr);}
     if(!d.orders.length){const tr=document.createElement('tr');const c=td('この月の購入はありません','l');c.colSpan=5;tr.append(c);to.append(tr);}
@@ -203,7 +220,8 @@ $('bCsv').onclick=()=>{
   if(!last)return;
   const head=['月','コード','紹介者','登録した人(累計)','この月に登録した人','購入件数','売上','Stripe手数料','返金','対象額','割合(%)','支払額'];
   const q=v=>{const s=String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-  const lines=[head.join(',')].concat(last.codes.map(c=>[last.month,c.code,c.name,c.users,c.newUsers,c.orders,c.gross,c.fee,c.refunded,c.base,+(c.rate*100).toFixed(1),c.payout].map(q).join(',')));
+  const act=new Map(((last.activity&&last.activity.rows)||[]).map(r=>[r.code,r]));head.push('遊び始めた人','7日以内に遊んだ人','30日以内に遊んだ人','課金した人');
+  const lines=[head.join(',')].concat(last.codes.map(c=>{const a=act.get(c.code)||{};return [last.month,c.code,c.name,c.users,c.newUsers,c.orders,c.gross,c.fee,c.refunded,c.base,+(c.rate*100).toFixed(1),c.payout,a.played||0,a.a7||0,a.a30||0,a.payers||0].map(q).join(',');}));
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`紹介コード集計_${last.game}_${last.month}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
