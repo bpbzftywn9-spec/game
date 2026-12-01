@@ -228,6 +228,8 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
   <a href="about.html" style="display:inline-block;margin-top:10px;font-size:13px;color:#bff4ff;text-shadow:0 1px 2px #000">このゲームについて・遊び方・料金</a>
 </div>
 <div class="ov" id="dead"><h2 class="dg">仁義、ここに尽きる…</h2><p id="deadtx">病院送り。治療費で所持金の1割を失い、進行中のミッションは中断される。</p><button class="mbtn" id="bAdHosp" style="display:none;border-color:#3de0ff;color:#bff4ff">📺 広告を見て、治療費を0円にする</button><button class="mbtn" id="bRevivePay" style="display:none;border-color:#ffd84a;color:#ffe9a0">その場で復活（¥300）</button><button class="mbtn pri" id="bRevive">病院で目を覚ます</button></div>
+<div class="ov" id="choice" style="z-index:38;background:rgba(0,0,0,.55)"><div class="panel"><h3 class="dg" id="chq" style="color:#ffd84a;font-size:17px;line-height:1.5"></h3><div id="chl" style="display:flex;flex-direction:column;gap:8px"></div><p class="pnote" id="chm" style="color:#ffb0a0;min-height:1.3em"></p></div></div>
+<div class="ov" id="timing" style="z-index:38;background:rgba(0,0,0,.45)"><div class="panel" style="text-align:center"><h3 class="dg" id="tmh" style="color:#ffd84a;font-size:17px"></h3><div style="position:relative;height:28px;border-radius:14px;background:#2a2433;margin:16px 4px;overflow:hidden"><div id="tmz" style="position:absolute;top:0;bottom:0;background:#3ad07a"></div><div id="tmk" style="position:absolute;top:0;width:8px;height:28px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 8px #fff"></div></div><p class="pnote" id="tmc" style="text-align:center"></p><button class="mbtn pri" id="bTm">今だ！</button></div></div>
 <div class="ov" id="kwait" style="z-index:40;background:rgba(0,0,0,.8)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#ffd84a">支払いを待っています</h3><p class="pnote" style="text-align:center">別のタブで支払い画面（Stripe）を開きました。支払いが終わると、ここに反映されます。</p><button class="mbtn" id="bKwaitNo">待つのをやめる</button></div></div>
 <div class="ov" id="barn" style="z-index:39;background:rgba(0,0,0,.78)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#ffd84a">自分のバーの名前</h3><p class="pnote" style="text-align:center">12文字まで。空のままなら「BAR 鉄二」。</p><input id="barnin" maxlength="12" autocomplete="off" placeholder="BAR 鉄二" style="width:100%;font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff;background:#0008;color:#fff;text-align:center"><div id="barnst" class="pnote" style="text-align:center;color:#ff8a8a;min-height:1.4em"></div><button class="mbtn pri" id="bBarnOk">この名前で開店する</button></div></div>
 <div class="ov" id="shop"><div class="panel"><h3 class="dg" id="shoph">屋台</h3><div class="sub" id="shopsub"></div><div id="shopitems"></div><button class="mbtn" id="bShopClose">店を出る</button></div></div>
@@ -1235,7 +1237,7 @@ function buildWorld(){
   const sk=Object.keys(SIGNGEO);for(const k of sk){const e=SIGNGEO[k];e.mesh=new THREE.Mesh(mergeGeos(e.g),e.s.m);scene.add(e.mesh);}
   flickerMats=sk.filter(k=>SIGNGEO[k].s.st==='neon').slice(0,6).map(k=>SIGNGEO[k].s.m);
   // rooms
-  buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','hbar','gSake'])buildRoom(ROOMS[k]);
+  buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','hbar','gSake'])buildRoom(ROOMS[k]);buildStRooms();
   lin(scene);makeRain();
 }
 function addLeaf(g){const ng=g.index?g:g;if(!ng.index){const n=ng.attributes.position.count;const idx=[];for(let i=0;i<n;i++)idx.push(i);ng.setIndex(idx);}if(!ng.attributes.uv){ng.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(ng.attributes.position.count*2),2));}addGeo('leaf',ng);}
@@ -1426,6 +1428,9 @@ const LOOK={
   gen:()=>({shirt:0xf4f4f4,pants:0x2a2a2a,hair:0xaaaaaa,skin:0xd8a070,cap:0xf4f4f4}),
   taiki:()=>({shirt:0x46464a,pants:0x18181c,hair:0x4a3220,skin:0xe8b898,shoes:0xf0f0f0,pomp:1}),
   onyo:()=>({shirt:0xeef0e0,pants:0xeef0e0,cap:0x141414,hair:0x111111,skin:0xf0c8a8,shoes:0xf4f4f4,scale:1.05}),
+  blue:()=>({shirt:0x1f4fd8,jacket:0x163a9e,pants:0x163a9e,hair:pick([0x111111,0xd8c070]),skin:pick(SKIN),shoes:0x0e2060,shades:Math.random()<.4}),// 第十一部の怒羅炎門（全身青）
+  work:()=>({shirt:0x3a4a5a,pants:0x2a3440,hair:0x222222,skin:pick(SKIN),cap:0x2a3a4a,shoes:0x1a1a1a}),// 港の作業着
+  happi:()=>({shirt:0xf4f4f4,jacket:0x1a2a6a,pants:0xf4f4f4,hair:0x111111,skin:pick(SKIN),shoes:0x8a6a4a}),// 祭りの法被
 };
 // ---- rigged human models (GLB + retargeted mocap clips) ----
 const RIG={ok:false,man:null,woman:null,clips:{},tex:{}};
@@ -1512,7 +1517,9 @@ function rigLook0(lk){const fem=lk==='ol'||lk==='hostess'||lk==='mama';
     taiki:{j:0x46464a,v:0x46464a,s:0x46464a,t:0x46464a,p:0x18181c,f:0xf0f0f0,hair:0x4a3220,glasses:1,fluff:1},
     onyo:{j:0xeef0e0,v:0xeef0e0,s:0xeef0e0,t:0xeef0e0,p:0xeef0e0,f:0xf4f4f4,hat:0x141414,floral:1,towel:1,wide:1},
     dealer:{j:0x18181c,v:0x18181c,s:0x2a2a30,t:0x18181c,p:0x202228,f:0xf0f0f0,bcap:0x111114,mask:1},
-    gen:{j:0xeeeeea,v:0xdcdcd4,s:0xf4f4f0,t:0x2a2a2a,p:0x2a2a2e,f:0x2a1a10,beard:1}};
+    gen:{j:0xeeeeea,v:0xdcdcd4,s:0xf4f4f0,t:0x2a2a2a,p:0x2a2a2e,f:0x2a1a10,beard:1},
+    blue:{j:0x163a9e,v:0x163a9e,s:0x1f4fd8,t:0x0e2a7a,p:0x163a9e,f:0x0e2060,hair:0x111111},work:{j:0x3a4a5a,v:0x3a4a5a,s:0x4a5a6a,t:0x3a4a5a,p:0x2a3440,f:0x1a1a1a,hair:0x222222},
+    happi:{j:0x1a2a6a,v:0x1a2a6a,s:0xf4f4f4,t:0x1a2a6a,p:0xf4f4f4,f:0x8a6a4a,hair:0x111111}};
   if(fem){const pants={ol:[0x1a1a22,0x3a3a46],hostess:[0xd8206a,0x111111,0x7a2ad0,0xf0f0f0],mama:[0x5a1460]}[lk];
     const O=lk==='mama'?FOUT[2]:Math.random()<.15?null:pk(lk==='hostess'?[FOUT[1],FOUT[2],FOUT[4],FOUT[5]]:[FOUT[0],FOUT[3],FOUT[5],FOUT[6],FOUT[7],FOUT[4]]);
     return {fem:1,pal:{p:pk(pants),o:O},face:faceFor(lk,1)};}
@@ -2035,14 +2042,16 @@ const CHT=['第一章 中洲、帰還','第二章 ぼったくりBAR','第三章
 const LOCN=['中洲のスナック「月光」','中洲のスナック「月光」','中洲のスナック「月光」','中洲のスナック「月光」','中洲2丁目「BAR YAHMAN」前','那珂川沿いの屋台通り','福博であい橋'];
 const SUBN={snatch:'サブストーリー　ひったくりを追え',drunk:'サブストーリー　酔っぱらい部長',fight:'サブストーリー　ストリートファイト'};
 function setObj(s){S.objx=s||'';}
-const OBJC={t:null,x:null,d:null};
+const OBJC={t:null,x:null,d:null};let SEPIA=false;
 function updObjective(){let t='',x='',g=null;
   if(mission){t=S.mt||'';x=S.objx||'';g=S.goal;if(!x&&!g)t='';}
   else if(S.room){}
   else if(S.ch<7){t='次のストーリー　'+CHT[S.ch];x=LOCN[S.ch]+'へ行き、黄色い「！」で「'+(S.ch===6?'向かう':'話す')+'」';g=MAINLOC[S.ch];}
   else if((S.s2||0)<2){t=S2T1;if(!S.s2){x='千鶴ママのスナックへ行き、黄色い「！」で「話す」';g=POS.snack;}else if((S.s2n||0)>=S2.goal){x='千鶴ママのスナックへ戻り、黄色い「！」で「話す」';g=POS.snack;}else{x=`非常階段を上り、各階の扉で「扉を開ける」（開くのは5つに1つ）　壊滅 ${S.s2n||0}/${S2.goal}`;g=P.y>1?null:nearStairs();}}
   else if(S.s2<6){t=s2t(S.s2);x='千鶴ママのスナックへ行き、黄色い「！」で「話す」';g=POS.snack;}
-  else{t='自由行動';x='水色の「？」でサブストーリー。非常階段の扉の奥には、まだ隠れぼったくりバーがあるかも';}
+  else if((S.st||0)<65){t='次のストーリー　'+stTitle(stPart(),stCh());x=stWhere()+'へ行き、黄色い「！」で「話す」';g=stLoc();}
+  else{t='自由行動';x='水色の「？」でサブストーリー。中洲の夜回りは続く';}
+  {const sep=!!(mission&&mission.sepia);if(sep!==SEPIA){SEPIA=sep;R.domElement.style.filter=sep?'sepia(.85) saturate(.8) contrast(1.05)':'';}}// 第十四部（五年前の回想）はセピア色
   if(S.fl&&x){const n=S.fl.filter(e=>!e.dead&&actors.includes(e)).length;if(n>0)x+='（残り'+n+'人）';}
   let d='',red=false;if(S.wanted>0&&(!mission||!g||g!==S.goal||true)&&S.wanted>0){d='手配中 '+'★'.repeat(S.wanted)+'　警察の視界から逃げて振り切れ';red=true;}
   else if(g&&!S.room){const m=Math.round(Math.hypot(g.x-P.x,g.z-P.z));d='◆ 目的地まで '+m+'m'+(m<6?'（到着）':'');}
@@ -2591,8 +2600,9 @@ function refreshMarkers(){if(!markers.length){makeMarker('main',POS.snack,'main'
     for(const [k,lab] of [['gRamen','注文'],['gCafe','注文'],['gShop','買う'],['gSake','買う']]){const r=ROOMS[k];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'gc_'+k,lab);c.room=k;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'gx_'+k,'出る');x.room=k;}
     {const M=ROOMS.mall;for(const [id,side,dz,lab] of MALLB){const c=makeMarker('shop',side?{x:M.cx+side*(M.w/2-4.2),z:M.cz+dz}:{x:M.cx+dz,z:M.cz+M.d/2-3.6},'mb_'+id,lab);c.room='mall';c.booth=id;}const x=makeMarker('exit',{x:M.cx-M.w/2+1.3,z:M.cz-M.d/2+1.2},'gx_mall','出る');x.room='mall';}
     for(const d of MALLDOORS){const m=makeMarker('shop',{x:d.x,z:d.z},'md_'+d.nm,'入る');m.door=d;}
-    makeMarker('main',POS.snack,'s2','話す');kinkoMarkers();}
+    makeMarker('main',POS.snack,'s2','話す');makeMarker('main',POS.snack,'st','話す');kinkoMarkers();}
   for(const m of markers){let on=!mission&&!S.room;if(m.venue)on=!mission&&S.venue===m.venue;else if(m.room)on=!mission&&S.room===ROOMS[m.room]&&(m.booth!=='katana'||katanaOpen());else if(m.id==='s2')on=on&&S.ch>=7&&(!S.s2||(S.s2===1&&(S.s2n||0)>=S2.goal)||(S.s2>=2&&S.s2<=5));else if(m.id==='izakaya'||m.id==='club')on=on&&S.ch>=1;if(m.id==='main'){on=on&&S.ch<7;if(S.ch<7){m.p=MAINLOC[S.ch];m.label=S.ch===6?'向かう':'話す';}}else if(m.id==='yahman')on=on&&S.ch>=3&&S.ch!==4;else if(m.id==='snack')on=on&&S.ch>=1;else if(m.k==='sub')on=on&&S.ch>=1&&(m.id==='fight'||!S.subs[m.id]);
+    if(m.id==='st'){on=!mission&&!S.room&&(S.s2||0)>=6&&(S.st||0)<65;if(on)m.p=stLoc();}
     if(m.kin)on=Kinko.on&&kinkoMarkOn(m);
     m.on=on;m.sp.visible=on;m.pil.visible=on;m.pil.position.set(m.p.x,20,m.p.z);}}
 const SHOPS={yahman:{h:'BAR YAHMAN',sub:'中洲の「夜のディズニーランド」。お酒は20歳になってから。ゲーム内の飲食はフィクションです。',prem:['d_yset','d_ychamp','d_ytower']},
@@ -3178,7 +3188,9 @@ const TL=[];const POSTIMG={};let snapCb=null;
 function snap(cb){snapCb=cb;}
 function addPost(txt,url,place){const id='p'+Date.now();const likes=Math.round(S.followers*rand(.08,.2)+rand(3,12));S.posts.unshift({id,txt,likes,place:place||'',t:clockTx()});if(S.posts.length>30)S.posts.pop();if(url)POSTIMG[id]=url;save();}
 // ---- 連絡アプリ ----
-const CONTACTS={mama:{n:'千鶴ママ',c:'#b04aa0',i:'月'},gen:{n:'源さん',c:'#c87a2a',i:'源'},miki:{n:'ミキ',c:'#3a8ad8',i:'ミ'},ashizuka:{n:'芦塚刑事',c:'#3a4a6a',i:'芦'},taiki:{n:'TAIKI',c:'#ff5a1a',i:'T'},onyo:{n:'おにょ',c:'#e8e0c0',i:'お'}};
+const CONTACTS={mama:{n:'千鶴ママ',c:'#b04aa0',i:'月'},gen:{n:'源さん',c:'#c87a2a',i:'源'},miki:{n:'ミキ',c:'#3a8ad8',i:'ミ'},ashizuka:{n:'芦塚刑事',c:'#3a4a6a',i:'芦'},taiki:{n:'TAIKI',c:'#ff5a1a',i:'T'},onyo:{n:'おにょ',c:'#e8e0c0',i:'お'},
+  hina:{n:'陽菜',c:'#e85a8a',i:'陽'},oura:{n:'大浦のおやっさん',c:'#4a6a8a',i:'大'},kenta:{n:'健太',c:'#2a8a5a',i:'健'},todo:{n:'藤堂',c:'#6a6a6a',i:'藤'},misaki:{n:'美咲',c:'#d8742a',i:'美'},mio:{n:'ミオ',c:'#c84aff',i:'オ'},
+  onizuka:{n:'鬼塚',c:'#aa2a2a',i:'鬼'},washio:{n:'鷲尾',c:'#8a6a3a',i:'鷲'},rin:{n:'リン',c:'#3aa8c8',i:'リ'},murakami:{n:'村上',c:'#2a4aaa',i:'村'},kuroki:{n:'黒木',c:'#333344',i:'黒'}};
 const INTRO_MSG='テツ、帰ってきたとやろ？ 落ち着いたら中洲の「月光」に顔出しなさいよ。';
 // 章が進むと届くメッセージ。TAIKI・おにょのメッセージは、ゲーム内ですでに使っているセリフだけを使う
 const CHMSG={1:[['mama','源さんの件、ありがとうね。……相談したいことがあると。また店に来て。'],['gen','テツ坊、屋台はいつでも開けとくけん。腹減ったら来んしゃい。'],['gen','そうそう、居酒屋「ほたる」の客に一杯奢ってみ。気前のいい男はすぐ噂になるばい。']],
@@ -3362,6 +3374,466 @@ function raidDef(d){return {id:'raid',run:async(tok)=>{const r=ROOMS.hbar,k=S.ra
   removeActor(vic);S.raids=k+1;if(S.s2===1)S.s2n=(S.s2n||0)+1;await exitRoom();
   reward(S.s2===1?30000:15000,'中洲の雑居ビル、非常階段の奥にあった看板のない店が摘発されたらしい','@中洲の夜回り');gainFollowers(S.s2===1?40:20,'隠れぼったくりバー壊滅');
   if(S.s2===1)toast((S.s2n>=S2.goal?'3軒つぶした！ 千鶴ママのスナック（黄色い「！」）へ戻ろう':`隠れぼったくりバー 壊滅 ${S.s2n}/${S2.goal}`),3.5);}};}
+// ================= 第三部〜第十五部（2026年12月1日、オーナーの指示「第3部から15部のストーリーを実装して」）=================
+// 構想は docs/story-plan-part3-15.pdf（全15部・各5章）。S.st＝第三部〜第十五部で終えた章の数（0〜65）。部＝3＋⌊st/5⌋、章＝st%5＋1。
+// 決まり：けんかは素手・血は出さず誰も命を落とさない・悪い人は警察へ・犯罪の手口は描かない・名前は架空・お酒は20歳から。
+// TAIKIさん・おにょさんは、ご本人とオーナーの確認がとれるまで、この部分には出さない。新しい場所（倉庫・地下街・蔵・工場・タワーなど）は店の中と同じ「部屋」で作った。
+const KNUM=['〇','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
+const STP={3:{t:'天神ランナーズ',s:'闇バイトの誘いから、若者を守れ',ch:['高収入の罠','警固公園の夜','消えた後輩','大名の隠れ家','笛吹き男']},
+ 4:{t:'博多港ナイト',s:'倉庫街に眠る、偽物の山',ch:['偽物の土産','河口の灯','倉庫の屋根','大浦のおやっさん','夜明けの埠頭']},
+ 5:{t:'山笠の男たち',s:'夏祭りの寄付金を、町の手に',ch:['法被の偽者','流の結束','締め込みの誓い','祭り前夜','朝の追い山']},
+ 6:{t:'薬院ハイウェイ・ブルース',s:'消えた高級車を追え',ch:['ショールームの夜','消えたロワイヤル','浄水通りの坂','港の地下ガレージ','都市高速の決着']},
+ 7:{t:'地下街の迷宮',s:'歌えなくなった歌い手たち',ch:['消えた歌声','甘い契約','地下の迷路','ステージの罠','蜘蛛の巣を断つ']},
+ 8:{t:'博多ナイトファイト',s:'素手の拳に、うそはつけない',ch:['招待状','予選、河川敷','八百長の匂い','雨の準決勝','王者の拳']},
+ 9:{t:'刀の記憶',s:'鞘に収めたまま、取り戻す',ch:['鷲尾の涙','骨董市の噂','太宰府へ','蔵の中の偽物','鞘に収めて']},
+ 10:{t:'国際犯罪グループを止めろ',s:'ATMの前の男たち',ch:['ATMの前の男','使われた口座','現金の行き先','アジト','一斉摘発']},
+ 11:{t:'カラーギャング壊滅作戦',s:'夜の警固公園に集まる、青い集団',ch:['青い集会','天神〜博多の暴走','ひとりずつ止める','総長の居場所','壊滅']},
+ 12:{t:'大麻工場を叩け',s:'トクリュウの指示役、ふたたび',ch:['売人の影','運び屋の車','栽培拠点','密売組織のアジト','指示役を倒せ']},
+ 13:{t:'顔のない指示役',s:'すべての糸は、ひとりにつながる',ch:['濡れ衣','海辺のタワー','仲間たちの証言','炎上','凪の声']},
+ 14:{t:'五年前',s:'鉄二が、中洲を去った理由',ch:['セピアの中洲','約束の橋','あの夜','去る理由','現在へ']},
+ 15:{t:'仁義',s:'拳で語り、朝を迎える',ch:['総力戦の夜','七つの街の灯','塔の頂へ','拳で語る','中洲、朝焼け']}};
+// 章の始まる場所（黄色い「！」）
+const STL={snack:POS.snack,yatai:{x:-3.4,z:24},tenjin:{x:-150,z:-22},tconv:{x:-118,z:-64},kego:{x:-171,z:60},daimyo:{x:-250,z:-30},daimyo2:{x:-280,z:-6},daimyo3:{x:-300,z:-60},
+  mouth:{x:-37,z:-440},port:{x:250,z:-451},whs:{x:330,z:-451},pier:{x:180,z:-500},kushida:{x:112,z:-50},kawabata:{x:88,z:-20},gion:{x:220,z:-70},
+  dealer:{x:-86.5,z:188.5},yakuin:{x:-110,z:205},josui:{x:-272,z:320},hirao:{x:-121,z:540},chika:{x:-140,z:-40},bank:{x:-37,z:150},bank2:{x:-37,z:240},
+  ohori:{x:-575,z:-88},hakata:{x:236,z:-12},nakasuS:{x:30,z:70},nakasuN:{x:30,z:-60},bridge:{x:-20,z:0},showa:{x:-110,z:-230},daihaku:{x:220,z:-150}};
+const STWN={snack:'千鶴ママのスナック',yatai:'中洲の屋台通り（源さんの屋台）',tenjin:'天神',tconv:'天神のコンビニ（ヨカマート）',kego:'警固公園',daimyo:'大名',daimyo2:'大名',daimyo3:'大名の路地',mouth:'那珂川の河口',port:'博多ふ頭',whs:'博多ふ頭の倉庫街',pier:'博多ふ頭の埠頭',
+  kushida:'櫛田神社の前',kawabata:'川端の商店街',gion:'祇園の町',dealer:'薬院の「ヴァルドルフ 福岡薬院」',yakuin:'薬院',josui:'浄水通り',hirao:'平尾',chika:'天神の地下街の入口',bank:'那珂川の河川敷',bank2:'那珂川の河川敷（南）',
+  ohori:'大濠公園',hakata:'博多駅前',nakasuS:'中洲中央通り（南）',nakasuN:'中洲中央通り（北）',bridge:'福博であい橋',showa:'昭和通り',daihaku:'大博通り'};
+const STAT={3:['tenjin','kego','daimyo','daimyo3','kego'],4:['yatai','mouth','whs','pier','pier'],5:['kushida','kawabata','gion','kawabata','kushida'],6:['dealer','yakuin','josui','port','showa'],
+  7:['chika','tenjin','chika','tenjin','tenjin'],8:['snack','bank','bank2','bank','nakasuS'],9:['tenjin','kego','tenjin','tenjin','ohori'],10:['tconv','tenjin','hakata','port','port'],
+  11:['kego','tenjin','nakasuS','kego','port'],12:['nakasuN','hirao','hirao','port','port'],13:['snack','ohori','snack','tenjin','bridge'],14:['bridge','bridge','nakasuS','snack','bridge'],15:['snack','tenjin','daihaku','daihaku','yatai']};
+const stPart=()=>3+Math.floor((S.st||0)/5),stCh=()=>(S.st||0)%5+1;
+const stTitle=(p,c)=>`第${KNUM[p]}部 第${KNUM[c]}章　${STP[p].ch[c-1]}`;
+function stp(k){const q=STL[k];if(!q.ok)Object.assign(q,okPt({x:q.x,z:q.z}),{ok:1});return q;}// 歩ける所に寄せる
+const stKey=()=>(STAT[stPart()]||STAT[3])[stCh()-1];
+const stLoc=()=>stp(stKey()),stWhere=()=>STWN[stKey()];
+function stDef(){const p=stPart(),c=stCh(),n=S.st||0;return {id:'st'+n,part:p,sepia:p===14&&c<5,run:async tok=>{S.mt=stTitle(p,c);
+  if(c===1)card(`第${KNUM[p]}部　${STP[p].t}`,'—— '+STP[p].s+' ——');else card(stTitle(p,c).replace('　',' '),'');await waitT(c===1?1.6:.5);if(tok!==runToken)return;await ST[p][c-1](tok);}};}
+// 章の終わり：報酬（章 40,000円＋部×5,000円、部の最後 120,000円＋部×15,000円）と次の案内
+function stDone(news,h){const p=stPart(),c=stCh();const money=c===5?120000+p*15000:40000+p*5000;S.st=(S.st||0)+1;
+  if(S.st>=65){reward(money,news,h);return;}const np=stPart(),nc=stCh();
+  card(c===5?`第${KNUM[p]}部 完　${STP[p].t}`:stTitle(p,c).replace('　',' ')+' 完',`次は第${KNUM[np]}部 第${KNUM[nc]}章「${STP[np].ch[nc-1]}」。${stWhere()}の黄色い「！」へ`);
+  reward(money,news,h||'@中洲の夜回り');gainFollowers(c===5?120:40,STP[p].t);}
+// ---- 部品 ----
+async function reachIn(p,r,label){setGoal(p,label);await waitUntil(()=>Math.hypot(P.x-p.x,P.z-p.z)<(r||2)&&Math.abs((P.y||0)-(p.y||0))<1.2);setGoal(null,'');}
+async function visit(tok,q,label,look,name,lines,r){await reach(q,r||3.5,label);if(tok!==runToken)return false;const v=npc(look,q.x+1.2,q.z+.6,0,name);v.m=true;await talk(lines);removeActor(v);return tok===runToken;}
+async function brawl(tok,at,n,o,label,pre){const f=spawnFoes(at,n,o);if(pre){await talk(pre);if(tok!==runToken)return false;}await fight(f,label||'敵を全員倒せ');return tok===runToken;}
+async function bossFight(tok,at,o,pre,guards){const b=spawnBoss(at,o);const L=[b];if(guards)L.push(...spawnFoes(at,guards.n,guards));if(pre){await talk(pre);if(tok!==runToken)return false;}await fight(L,(guards?'手下と':'')+o.name+'を倒せ');return tok===runToken;}
+const foe=(p,o)=>Object.assign({hp:60+p*4,dmg:9+Math.floor(p/4)},o);// 部が進むほど少し強い
+const boss=(p,o)=>Object.assign({hp:230+p*22,dmg:13+Math.floor(p/3),guard:.4,money:20000+p*2000},o);
+// 走って逃げる相手を捕まえて倒す
+async function runner(tok,at,look,name,label){const t=spawnActor('ped',at.x,at.z,{look,hp:60,name,money:3000});t.m=true;
+  t.ai=(e,dt)=>{e.a=lerpAng(e.a,Math.atan2(e.x-P.x,e.z-P.z)+(e.off||0),dt*4);if(go(e,5.2,dt))e.off=rand(-1.6,1.6);};
+  setGoal(t,label);await waitUntil(()=>dist(P,t)<1.8);if(tok!==runToken)return false;setGoal(null,'');t.ai=null;t.hostile=true;toughen(t);t.speed=3.8;await fight([t],name+'を倒せ');return tok===runToken;}
+// 車：逃げる車にぶつけて止める（ram）か、離れずについて行く（tail 秒）
+function giveCar(q,kind){const c=spawnCar(q.x,q.z,q.a||0,kind||'car',{parked:true});c.keep=true;STCARS.push(c);return c;}
+async function carChase(tok,o){const c=spawnCar(o.at.x,o.at.z,o.a||0,o.kind||'van',{path:o.path,idx:o.idx||0,lane:o.lane||3.4,v:o.v||12});STCARS.push(c);c.keep=true;c.noEnter=true;c.track=true;c.m=true;
+  if(o.tail){setGoal(c,o.label);S.goal.track=true;const t0=S.t;await waitUntil(()=>{const d=dist(P,c);if(d>60)c.v=Math.min(c.v,3);return S.t-t0>o.tail&&d<60;});}
+  else{c.target=true;c.fast=true;c.hp=o.hp||130;setGoal(c,o.label);S.goal.track=true;toast(o.hint||'ヒント：車に乗って（「乗る」）、相手の車にぶつけろ',3.2);await waitUntil(()=>c.hp<=0);}
+  if(tok!==runToken)return null;c.driver=null;c.target=false;c.fast=false;c.v=0;if(c.npcRider){c.g.remove(c.npcRider);c.npcRider=null;}setGoal(null,'');if(!o.tail){SFX.crash();burst(c.x,1.4,c.z,22,0xff8a2a,8,.9,4,.6);toast(o.done||'止まった！',1.8);}
+  return c;}
+// 選ぶ（説得・鑑定・張り込み）。ok を渡すと、違う答えでは miss の言葉を出して選び直し
+let CHO=null;
+function choose(q,opts,ok,miss,best){return new Promise(res=>{const prev=mode;mode='choice';$('chq').textContent=q;const L=$('chl');L.textContent='';$('chm').textContent='';CHO={ok:ok??best??0,n:opts.length};
+  opts.forEach((t,i)=>{const b=document.createElement('button');b.className='mbtn';b.style.textAlign='left';b.textContent=t;b.onclick=()=>{if(ok!=null&&i!==ok&&miss){$('chm').textContent=(Array.isArray(miss)?miss[i]:miss)||'……違うようだ。';SFX.block();return;}
+    $('choice').style.display='none';CHO=null;if(mode==='choice')mode=prev==='choice'?'play':prev;res(i);};L.append(b);});$('choice').style.display='flex';});}
+// タイミング（荷運び・腕相撲・祭りの準備・山を走らせる）：動く目印が緑の枠に入ったときに押す。need 回成功で終わり（何度失敗してもよい）
+let TMG=null;
+function timing(title,need,speed){return new Promise(res=>{const prev=mode;mode='timing';$('tmh').textContent=title;$('timing').style.display='flex';let pos=0,dir=1,ok=0,last=performance.now();const zone=[.41,.59];
+  $('tmz').style.left=zone[0]*100+'%';$('tmz').style.width=(zone[1]-zone[0])*100+'%';const upd=()=>{$('tmc').textContent=`成功 ${ok}/${need}`;};upd();
+  const hit=()=>{if(!TMG)return;if(pos>=zone[0]&&pos<=zone[1]){ok++;SFX.coin();}else SFX.block();upd();if(ok>=need){TMG=null;$('timing').style.display='none';if(mode==='timing')mode=prev==='timing'?'play':prev;res(ok);}};
+  TMG={hit,force(){pos=.5;hit();}};$('bTm').onclick=hit;
+  const tick=t=>{if(!TMG)return;const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;pos+=dir*dt*(speed||.9);if(pos>1){pos=1;dir=-1;}if(pos<0){pos=0;dir=1;}$('tmk').style.left=pos*100+'%';requestAnimationFrame(tick);};requestAnimationFrame(tick);});}
+addEventListener('keydown',e=>{if(mode==='timing'&&TMG&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();TMG.hit();}});
+// 見つからずに進む：見張りは2点を往復。正面にいると遠くからでも気づかれる（しゃがむと見つかりにくい）。気づかれたら見張りと戦ってから進む
+async function sneak(tok,goal,guards,label,inRoom){const G=guards.map(g=>{const e=spawnActor('thug',g.x,g.z,{look:g.look||'suit',hp:g.hp||80,m:true,name:g.name||'見張り'});let to=1;
+    e.ai=(a,dt)=>{const tx=to?g.x2:g.x,tz=to?g.z2:g.z;const dx=tx-a.x,dz=tz-a.z;if(Math.hypot(dx,dz)<.8){to=1-to;return;}a.a=lerpAng(a.a,Math.atan2(dx,dz),dt*5);go(a,1.5,dt);};return e;});
+  let spot=0,lt=S.t,out='';setGoal(goal,label+'（見張りに近づきすぎると気づかれる。しゃがむと見つかりにくい）');
+  await waitUntil(()=>{const dt=Math.min(.1,S.t-lt);lt=S.t;let near=false;for(const e of G){if(e.dead||e.hostile)continue;const d=dist(P,e),front=Math.abs(angDiff(e.a,Math.atan2(P.x-e.x,P.z-e.z)))<1.1;if(d<(P.crouch?2.3:4.6)*(front?1.6:1))near=true;}
+    spot=near?spot+dt:Math.max(0,spot-dt*.5);if(spot>1.2){out='spot';return true;}if(Math.hypot(P.x-goal.x,P.z-goal.z)<(goal.r||2.2)){out='ok';return true;}return false;});
+  if(tok!==runToken)return false;setGoal(null,'');
+  if(out==='spot'){toast('見張り「誰だ、そこにおるのは！」',2);G.forEach(e=>{e.ai=null;e.hostile=true;toughen(e);});await fight(G,'気づかれた！ 見張りを倒せ');if(tok!==runToken)return false;
+    if(inRoom)await reachIn(goal,goal.r||2.2,label);else await reach(goal,goal.r||2.2,label);}
+  else G.forEach(removeActor);return tok===runToken;}
+// 仲間が一緒に戦う：いちばん近い敵へ向かい、少しずつ殴る（敵は鉄二をねらう）
+const ALLY=[];
+function ally(look,x,z,name){const e=spawnActor('ally',x,z,{look,name,hp:9999,m:true});e.ally=true;let cd=rand(.3,1);ALLY.push(e);
+  e.ai=(a,dt)=>{cd-=dt;const h=hostiles();if(!h.length){const d=dist(a,P);if(d>3.2){a.a=lerpAng(a.a,Math.atan2(P.x-a.x,P.z-a.z),dt*6);go(a,4.2,dt);}return;}
+    let t=h[0],bd=1e9;for(const q of h){const d=dist(a,q);if(d<bd){bd=d;t=q;}}const ang=Math.atan2(t.x-a.x,t.z-a.z);a.a=lerpAng(a.a,ang,dt*8);if(bd>1.35){go(a,4.6,dt);return;}
+    if(cd<=0){cd=rand(1.1,1.6);a.atkT=.22;hurtActor(t,13,ang,5,Math.random()<.3);}};return e;}
+function allyGone(){for(const e of ALLY.splice(0))removeActor(e);}
+// 手配から逃げ切る
+async function escape(tok,lv,label){S.wanted=lv;S.lostT=0;S.crimeCd=0;setObj(label);await waitUntil(()=>S.wanted===0);setObj('');return tok===runToken;}
+// 部屋（新しい場所）に入る：out は出たときに立つ場所
+async function stEnter(k,out,sign){const r=ROOMS[k];r.out={x:out.x,z:out.z,a:out.a||0,y:out.y};setRoomSign(r,sign||r.n);await enterRoom(r);return r;}
+const rp=(r,dx,dz)=>({x:r.cx+dx,z:r.cz+dz});
+const near=(q,dx,dz)=>okPt({x:q.x+dx,z:q.z+dz});
+const STCARS=[];
+function stCleanup(){allyGone();for(const c of STCARS.splice(0))removeCar(c);if(CHO){$('choice').style.display='none';CHO=null;}if(TMG){$('timing').style.display='none';TMG=null;}}
+// 怒羅炎門のバイク：乗っている人を青い服に
+function blueRider(c){const st=c.g.userData.seat;if(!st||!RIG.ok)return;if(c.npcRider){c.g.remove(c.npcRider);c.npcRider=null;}const rg=makeRigged('blue');scene.remove(rg);const hipH=sitPose(rg,c.kind);helmet(rg,true,0x1f4fd8);rg.userData.blob.visible=false;rg.position.set(0,st.y+.05-hipH,st.z);c.g.add(rg);c.npcRider=rg;}
+// 屋上の立てる所（屋上の物をよける）
+function roofPt(A){const c={x:(A.x0+A.x1)/2,z:(A.z0+A.z1)/2,y:A.h};const free=p=>!ROOFOBJ.some(o=>p.x>o.x0-.7&&p.x<o.x1+.7&&p.z>o.z0-.7&&p.z<o.z1+.7);if(free(c))return c;
+  for(let r=1;r<8;r++)for(let k=0;k<12;k++){const p={x:c.x+Math.cos(k/12*TAU)*r,z:c.z+Math.sin(k/12*TAU)*r,y:A.h};if(p.x>A.x0+.8&&p.x<A.x1-.8&&p.z>A.z0+.8&&p.z<A.z1-.8&&free(p))return p;}return c;}// 部屋の中の位置（中心から）
+function stNews(t,h){post(t,h||'@博多っ子速報');}
+// 新しい場所（部屋）を作る。店の中と同じ作り（cx 1600 の列）
+function buildStRooms(){const R0={wh:{n:'倉庫',cx:1600,cz:0,w:34,d:30,col:0x3a3c40,light:0xc8d8ff,floor:0x4a4a4c},ug:{n:'天神地下街 関係者通路',cx:1600,cz:110,w:20,d:46,col:0x5a5a60,light:0xfff0d0,floor:0x8a8478},
+  live:{n:'LIVE HOUSE 夜鳴',cx:1600,cz:200,w:24,d:20,col:0x141018,light:0xc04aff,floor:0x1a1418,discoC:[0xff3d8b,0x3de0ff,0xffd84a]},kura:{n:'古い蔵',cx:1600,cz:280,w:16,d:14,col:0x5a3a22,light:0xffc890,floor:0x4a3420},
+  fac:{n:'山あいの古い工場',cx:1600,cz:370,w:32,d:32,col:0x4a4a3a,light:0xd8ffd0,floor:0x3a3a34},tower:{n:'海辺のタワー 展望フロア',cx:1600,cz:470,w:22,d:22,col:0x1a2a40,light:0x9ad0ff,floor:0x20242c},
+  ring:{n:'博多ナイトファイト',cx:1600,cz:560,w:26,d:26,col:0x18141c,light:0xfff0c0,floor:0x22202a},den:{n:'事務所',cx:1600,cz:650,w:20,d:16,col:0x2a2a30,light:0xffe0b0,floor:0x3a3030},
+  roof:{n:'屋上',cx:1600,cz:740,w:26,d:26,col:0x30343c,light:0xa0b8ff,floor:0x4a4c50}};
+  for(const k in R0){ROOMS[k]=Object.assign(R0[k],{style:'st',st:k,noBar:true,out:{x:0,z:0,a:0}});buildRoom(ROOMS[k]);stDeco(ROOMS[k]);}}
+function stDeco(r){const {cx,cz,w,d}=r,B=(x,z,sx,sz,h,c)=>{box(sx,h,sz,c,cx+x,h/2,cz+z);BLD.push({x0:cx+x-sx/2,x1:cx+x+sx/2,z0:cz+z-sz/2,z1:cz+z+sz/2,h});};
+  if(r.st==='wh'){for(const [x,z,h] of [[-12,-6,2.4],[-12,2,3.6],[-12,9,1.2],[12,-6,3.6],[12,2,2.4],[12,9,2.4],[-4,4,1.2],[4,-2,2.4],[0,10,3.6]])B(x,z,2.6,2.6,h,pick([0x6a5232,0x5a4428,0x7a6040]));
+    for(const x of [-6,6])B(x,-11,.6,.6,6,0x2a2a2e);}
+  else if(r.st==='ug'){for(let z=-18;z<=18;z+=6)for(const x of [-5,5])B(x,z,.7,.7,4.5,0x8a8a90);for(let z=-20;z<=20;z+=8)box(16,.06,.5,bas(0xfff4d8),cx,4.4,cz+z);}
+  else if(r.st==='live'){B(0,6.5,14,5,1,0x2a2030);for(const x of [-5,0,5])box(.3,.3,.3,bas(pick([0xff3d8b,0x3de0ff,0xffd84a])),cx+x,4,cz+5);box(3,2,.4,0x111111,cx-6,2,cz+8.8);box(3,2,.4,0x111111,cx+6,2,cz+8.8);}
+  else if(r.st==='kura'){for(const x of [-6.6,6.6])B(x,0,1.4,10,2.6,0x6a4a2a);B(0,4.5,4,1.2,1,0x7a5a34);box(1.6,.12,.3,0xc8c8c8,cx,1.08,cz+4.5);}
+  else if(r.st==='fac'){for(const x of [-10,-3,4,11])for(const z of [-6,4])B(x,z,4.4,1.4,1.2,0x3a5a2a);for(const x of [-10,-3,4,11])for(const z of [-6,4])box(4,.5,1.1,0x3a8a3a,cx+x,1.45,cz+z);B(-13,12,3,3,2.4,0x5a5a50);}
+  else if(r.st==='tower'){for(const z of [-10.6,10.6])box(w-.6,3.6,.08,new THREE.MeshBasicMaterial({color:0x6aa0e0,transparent:true,opacity:.25}),cx,2.2,cz+z);B(0,0,4,2.4,1.1,0x2a3448);box(1.2,.8,.06,bas(0x8ad8ff),cx,1.6,cz-.9);}
+  else if(r.st==='ring'){box(9,.06,9,0x4a6ac8,cx,.03,cz);for(const [x,z] of [[-3,-3],[3,-3],[-3,3],[3,3]])box(1.6,.12,1.6,bas(0xfff6e0),cx+x,4.3,cz+z);for(const [x,z] of [[-4.4,-4.4],[4.4,-4.4],[-4.4,4.4],[4.4,4.4]])box(.25,1.8,.25,0xc8c8c8,cx+x,.9,cz+z);
+    for(const h of [1,1.4])for(const [x,z,lx,lz] of [[0,-4.4,8.8,.05],[0,4.4,8.8,.05],[-4.4,0,.05,8.8],[4.4,0,.05,8.8]])box(lx,.05,lz,bas(0xff3a3a),cx+x,h,cz+z);}
+  else if(r.st==='den'){B(0,3.5,4,1.6,.8,0x3a2a1a);B(-7,5,4,1.2,.9,0x2a1a1a);B(7,5,4,1.2,.9,0x2a1a1a);box(6,.1,.3,0x8a6a3a,cx,2.6,cz+7.6);}
+  else if(r.st==='roof'){for(const [x,z] of [[-8,-8],[8,-8],[-8,8],[8,8]])B(x,z,2.4,2.4,1.6,0x6a6a70);box(w-.4,.9,.2,0x8a8a90,cx,.45,cz+d/2-.3);}}
+// ---- 各章 ----
+const ST={};
+const HEAL40=()=>{P.hp=Math.min(S.maxhp,P.hp+Math.round(S.maxhp*.4));updHUD();};
+// 第三部 天神ランナーズ（闇バイトの勧誘グループ〈ハーメルン〉／首領「笛吹」）
+ST[3]=[
+ async tok=>{const q=stLoc();const h=npc('ol',q.x+1.4,q.z+.6,0,'陽菜');h.m=true;
+  await talk([['陽菜','あの……黒田鉄二さんですか？ 千鶴ママから、困ったらこの人に、って。'],['陽菜','大学の後輩の翔太くんが、三日前から連絡がつかないんです。最後に「すごい高収入のバイト見つけた」って……'],['鉄二','どこで見つけたバイトだ。'],['陽菜','ヨルスナです。翔太くんが見てた募集を、スクショしてあって……']]);if(tok!==runToken)return;
+  await choose('ヨルスナの募集。いちばん危ないのは？',['「カフェのホール　時給1,100円　週2日から」','「日給5万円・即日払い・誰でもOK・詳しくはDMで」','「イベント設営の短期バイト　交通費支給」'],1,['ふつうの募集だ。仕事の中身も時給もはっきり書いてある。',null,'ふつうの募集だ。会社の名前も中身も書いてある。']);if(tok!==runToken)return;
+  await talk([['鉄二','これだ。仕事の中身が書いてない。日給五万で「誰でもOK」なんて話があるか。'],['陽菜','この投稿、毎晩「警固公園で面接」って……'],['鉄二','面接ねぇ。……今夜、見てくる。陽菜は家にいろ。'],['','仕事の中身が書いていない「高収入」の募集は、犯罪の手伝いのことがある。応じずに、家族や警察（相談窓口 #9110）へ相談を。']]);removeActor(h);if(tok!==runToken)return;
+  await reach(stp('kego'),5,'警固公園の様子を見に行け');if(tok!==runToken)return;
+  await talk([['鉄二','（若いのが何人も、スマホを見ながら誰かを待っとる……。今夜は顔を覚えるだけにしとくか）']]);if(tok!==runToken)return;
+  addMsg('hina','鉄二さん、ありがとうございます。翔太くんのこと、よろしくお願いします。');stDone('天神で「日給5万」の怪しい募集がヨルスナで拡散中。気をつけて','@天神の夜回り');},
+ async tok=>{const q=stLoc();const Y=[['student','大学生 健吾'],['student','専門学校生 ユウ'],['salary','フリーター 佐野']];
+  const L=[{q:'「日給5万っすよ？ 一回だけなら大丈夫っしょ」',o:['「好きにしろ。俺には関係ない」','「中身の書いてない仕事は、犯罪の手伝いのことがある。一回で抜けられんようになるぞ」','「金がないなら、俺が貸してやる」'],ok:1},
+    {q:'「身分証の写真、もう送っちゃったんです……」',o:['「家族か警察に、今すぐ相談しろ。脅されても、ひとりで抱えるな」','「なら、もう逃げられんな」','「写真くらい、大したことない」'],ok:0},
+    {q:'「断ったら、家に来るって言われて……」',o:['「そいつらの言うとおりにしとけ」','「黙っとけば大丈夫だ」','「脅しは警察がいちばん嫌う。近くの交番へ行け。俺も一緒に行く」'],ok:2}];
+  for(let i=0;i<3;i++){const p=near(q,4*(i-1),5);const y=npc(Y[i][0],p.x,p.z,0,Y[i][1]);y.m=true;await reach(p,2.6,`面接を待つ若者に声をかけろ（${i}/3）`);if(tok!==runToken)return;
+    await talk([[Y[i][1],L[i].q.replace(/^「|」$/g,'')]]);if(tok!==runToken)return;const k=await choose(Y[i][1]+'に、なんと言う？',L[i].o,null,null,L[i].ok);if(tok!==runToken)return;
+    if(k===L[i].ok){await talk([[Y[i][1],'……そうっすよね。やっぱ、やめときます。帰って、親に話してみます。']]);}
+    else{if(!await brawl(tok,p,2,foe(3,{name:'ハーメルンの見張り',look:'thug'}),'見張りを追い払え',[['ハーメルンの見張り','おい、余計なこと吹き込むなや。']]))return;await talk([[Y[i][1],'……やっぱ、怖いっす。帰ります。'],['鉄二','（言い方がまずかったな。……次は、ちゃんと届く言葉で）']]);}
+    removeActor(y);if(tok!==runToken)return;}
+  if(!await brawl(tok,q,5,foe(3,{name:'ハーメルンの勧誘係',look:'host'}),'勧誘係を倒せ',[['勧誘係','おいおい、面接に来た子を帰らせたんは、お前か？'],['鉄二','面接ってのは、仕事の中身を話すもんだ。話せんなら、ここで店じまいだ。']]))return;
+  await talk([['勧誘係','くっ……集めた子の名簿は、大名の「隠れ家」にある……。後輩？ 翔太って子も、そこや……']]);if(tok!==runToken)return;stDone('警固公園で「面接」を待っていた若者たち、自分から帰っていったらしい','@天神の夜回り');},
+ async tok=>{const q=stLoc();const W=[[near(q,-20,-28),'salary','コンビニの店員',['コンビニの店員','この写真の子……先週、黒いパーカーの男と何回か来ましたよ。路地の奥へ入っていきました。']],
+    [near(q,-30,24),'ol','古着屋の店員',['古着屋の店員','見たことあります。「仕事の受け子、怖い」って、泣きそうな顔で電話してて……']],[near(q,30,-8),'oldman','大名の大家',['大名の大家','あの雑居ビルの三階に、最近若いのが出入りしよる。夜中に大声出すけん、困っとったと。']]];
+  for(let i=0;i<3;i++){if(!await visit(tok,W[i][0],`大名の路地で聞き込み（${i}/3）`,W[i][1],W[i][2],[W[i][3]]))return;}
+  await talk([['鉄二','……誰かが見とる。'],['','路地の角で、黒いパーカーの男がこちらを見て、走り出した。']]);if(tok!==runToken)return;
+  if(!await runner(tok,near(P,8,6),'thug','ハーメルンの使い走り','黒いパーカーの男を追え'))return;
+  await talk([['使い走り','わ、わかった！ 隠れ家は、この先の雑居ビルの三階！ 集めた子らは、そこで「研修」させられとる……']]);if(tok!==runToken)return;stDone('大名の路地で、走って逃げる男を誰かが取り押さえたらしい','@大名ナウ');},
+ async tok=>{const q=stLoc();await reach(q,3,'大名の雑居ビル、ハーメルンの隠れ家へ');if(tok!==runToken)return;const r=await stEnter('den',q,'ハーメルン');
+  const Yg=[npc('student',r.cx-7,r.cz+5,Math.PI/2,'翔太'),npc('student',r.cx-7,r.cz+3,Math.PI/2,'若者'),npc('salary',r.cx-7,r.cz+7,Math.PI/2,'若者')];Yg.forEach(e=>e.m=true);
+  if(!await brawl(tok,rp(r,2,1),6,foe(3,{name:'ハーメルンの構成員',look:'thug'}),'ハーメルンの構成員を倒せ',[['構成員','誰だお前！ ここは関係者以外……'],['翔太','黒田さん……？ 陽菜先輩の……'],['鉄二','翔太だな。迎えに来た。']]))return;
+  await talk([['翔太','すみません……。「受け取って運ぶだけ」って言われて、気づいたら身分証も取られてて……'],['鉄二','よく踏みとどまった。悪いのは、お前らを集めて使い捨てにする連中だ。'],['鉄二','ここにおる全員、家に帰れ。それから警察に全部話せ。それが、いちばんの近道だ。'],['','名簿は首領「笛吹」が持っている。今夜、警固公園に現れるらしい。']]);if(tok!==runToken)return;
+  Yg.forEach(removeActor);await exitRoom();addMsg('hina','翔太くんから連絡がありました！ 本当に、本当にありがとうございます……！');stDone('大名の雑居ビルで、集められていた若者たちが保護されたらしい','@大名ナウ');},
+ async tok=>{const q=stLoc();await reach(q,4,'警固公園へ。首領「笛吹」が名簿を持って現れる');if(tok!==runToken)return;
+  if(!await bossFight(tok,near(q,0,5),boss(3,{name:'首領 笛吹',look:'host',hp:300}),[['首領 笛吹','若い子は素直でいい。「高収入」と笛を吹けば、いくらでも集まる。'],['鉄二','集まった子を使い捨てにして、自分は表に出ん。……その笛、ここで折る。']],foe(3,{n:4,name:'ハーメルンの構成員',look:'thug'})))return;
+  const a=npc('salary',P.x+1.6,P.z+1,Math.PI,'芦塚刑事'),h=npc('ol',P.x-1.4,P.z+1.2,Math.PI,'陽菜');a.m=h.m=true;
+  await talk([['芦塚刑事','黒田。その名簿があれば、勧誘されかけた子にも連絡がとれる。……預かる。'],['陽菜','翔太くん、ちゃんと家に帰りました。みんなも……。'],['鉄二','誘われても、断っていい。困ったら、相談していい。……それだけ、伝わればいい。'],['','闇バイトの誘いは断る。もう応じてしまっても、警察に相談すれば守ってもらえる（相談窓口 #9110）。']]);removeActor(a);removeActor(h);if(tok!==runToken)return;
+  stDone('天神の闇バイト勧誘グループ、首領ごと摘発。名簿の若者たちには警察が連絡','@博多っ子速報');}];
+// 第四部 博多港ナイト（偽ブランド品の密売グループ〈海鴉〉／船長「灘」）
+ST[4]=[
+ async tok=>{ensureGen();const q=stLoc();const c1=npc('salary',q.x+2,q.z+2.4,0,'客');c1.m=true;
+  await talk([['客','大将！ ここで買った博多の土産、全部偽物やったぞ！'],['源さん','そ、そげなはずは……。うちは、問屋さんから仕入れとるだけで……'],['鉄二','源さん、その箱、見せてくれ。']]);if(tok!==runToken)return;
+  await choose('偽物の出どころの手がかりは？',['箱のふたに貼られた値札','箱の底に押された「錨にカラス」の印','中に入っていた説明書'],1,['値札は源さんが貼ったものだ。',null,'説明書はどれも同じ印刷だ。']);if(tok!==runToken)return;
+  await talk([['鉄二','錨にカラス……。港の連中の印だな。'],['源さん','そういや、問屋の兄ちゃんが「港から安く入る」って……']]);if(tok!==runToken)return;removeActor(c1);
+  if(!await brawl(tok,near(q,2,6),4,foe(4,{name:'海鴉の売り子',look:'thug'}),'海鴉の手下を追い払え',[['海鴉の売り子','おっちゃん、余計なこと言いよったら、屋台続けられんごとなるばい？'],['鉄二','源さんの屋台に、偽物を押しつけたのはお前らか。']]))return;
+  await talk([['源さん','テツ……すまん。疑いが晴れんと、客が戻らん……'],['鉄二','晴らすさ。品物の出どころを、全部たどる。']]);if(tok!==runToken)return;stDone('中洲の屋台に偽物の土産を卸していた業者、手下が逃げていったらしい','@中洲の夜回り');},
+ async tok=>{const q=stLoc();giveCar({x:q.x+3,z:q.z+4,a:Math.PI});await talk([['鉄二','（夜だけ動くトラックがあるって話だ……。あれか）']]);if(tok!==runToken)return;
+  const c=await carChase(tok,{at:{x:-60,z:-451+3.4},a:Math.PI/2,kind:'van',path:PATHS[12],idx:1,v:10,tail:32,label:'夜のトラックに離れずについて行け（離れすぎると見失う）'});if(!c)return;
+  toast('トラックが倉庫街へ入っていく……',2);await reach(stp('whs'),6,'博多ふ頭の倉庫街へ');if(tok!==runToken)return;
+  await talk([['鉄二','この倉庫か。……正面は見張りだらけだ。屋根からなら、入れるかもしれん。']]);if(tok!==runToken)return;stDone('博多ふ頭の倉庫街、夜中にトラックの出入りが多いと近所で噂','@港の朝');},
+ async tok=>{const q=stLoc();await reach(q,4,'倉庫の裏へ');if(tok!==runToken)return;card('ロープで屋根から中へ','—— 海鴉の倉庫 ——');const r=await stEnter('wh',q,'海鴉の倉庫');
+  const g=[{x:r.cx-9,z:r.cz-8,x2:r.cx+9,z2:r.cz-8},{x:r.cx+9,z:r.cz+7,x2:r.cx-9,z2:r.cz+7},{x:r.cx-6,z:r.cz-1,x2:r.cx+6,z2:r.cz-1}].map(o=>Object.assign(o,{name:'海鴉の見張り'}));
+  if(!await sneak(tok,Object.assign(rp(r,6,12.5),{r:1.8}),g,'奥の机の帳簿を押さえろ',true))return;
+  await talk([['鉄二','（帳簿だ。偽物の数と、卸した先……全部書いてある。写真に撮っておく）'],['','帳簿の写真を撮った。偽物は明日の夜明け、船で運び出されるらしい。']]);if(tok!==runToken)return;await exitRoom();stDone('博多ふ頭の倉庫で、偽ブランド品の帳簿が見つかったという投稿','@港の朝');},
+ async tok=>{const q=stLoc();const o=npc('work',q.x+1.4,q.z+.6,0,'大浦のおやっさん');o.m=true;
+  await talk([['大浦のおやっさん','あんたが、中洲の黒田か。港のもんは、よそ者に口はきかん。'],['鉄二','海鴉の船が夜明けに出る。手を貸してほしい。'],['大浦のおやっさん','口で言うのは誰でもできる。……荷を担いでみろ。']]);if(tok!==runToken)return;
+  await timing('荷運び：息を合わせて木箱を持ち上げろ',3,.9);if(tok!==runToken)return;
+  await talk([['大浦のおやっさん','ほう、腰が入っとる。……最後に、腕相撲で決めようや。']]);if(tok!==runToken)return;
+  await timing('腕相撲：ここぞで力を込めろ！',3,1.4);if(tok!==runToken)return;
+  await talk([['大浦のおやっさん','……ははっ、負けた負けた！ 海鴉の連中には、港の名前に泥を塗られとった。夜明け、船の前で待っとるぞ。']]);removeActor(o);if(tok!==runToken)return;
+  addMsg('oura','夜明けの四時、第三埠頭や。港の若い衆も連れていく。');stDone('博多ふ頭で、港の男たちと腕相撲する男がいたらしい','@港の朝');},
+ async tok=>{const q=stLoc();ally('work',q.x+2,q.z+1,'大浦のおやっさん');ally('work',q.x-2,q.z+1,'港の若い衆');
+  if(!await brawl(tok,near(q,0,8),6,foe(4,{name:'海鴉の船員',look:'thug'}),'海鴉の船員を倒せ',[['海鴉の船員','船を出せ！ 早う積み込め！'],['大浦のおやっさん','港の朝を汚す船は、一隻も出させん！']]))return;
+  if(!await bossFight(tok,near(q,0,8),boss(4,{name:'船長 灘',look:'suit',hp:340}),[['船長 灘','港の男まで味方につけたか……。だが、海の上なら誰も追ってこれん。'],['鉄二','船には乗せん。ここで終わりだ。']]))return;
+  allyGone();const a=npc('cop',P.x+1.6,P.z+1,Math.PI,'警察官'),c=npc('salary',P.x-1.6,P.z+1,Math.PI,'税関の職員');a.m=c.m=true;
+  await talk([['税関の職員','偽ブランド品、コンテナ三本分……。これは大きな摘発になります。'],['警察官','船長の灘は、こちらで連れていきます。'],['大浦のおやっさん','黒田。港の朝日は、きれいやろ。'],['','源さんの屋台の疑いは晴れ、客が戻ってきた。']]);removeActor(a);removeActor(c);if(tok!==runToken)return;
+  stDone('博多ふ頭で偽ブランド品の大量摘発。夜明けの埠頭に港の男たちの歓声','@博多っ子速報');}];
+// 第五部 山笠の男たち（祭りの寄付金をだまし取るグループ／偽の世話役「法被の男」）
+ST[5]=[
+ async tok=>{const q=stLoc();const o=npc('oldman',q.x+1.4,q.z+.6,0,'岩永の親方');o.m=true;
+  await talk([['岩永の親方','あんた、中洲の黒田さんか。……町内が一年かけて集めた祭りの寄付金が、消えたとよ。'],['岩永の親方','法被を着た男が「世話役の代理」て言うて、一軒ずつ集めて回ったげな。うちの町内に、そげな世話役はおらん。'],['鉄二','その男を見た人を、当たってみる。']]);removeActor(o);if(tok!==runToken)return;
+  const W=[[stp('kawabata'),'salary','川端の店主',['川端の店主','うちも払うたよ。紺の法被で、背中に見たことない町名が入っとった。']],[near(q,26,12),'ol','神社の近くの奥さん',['神社の近くの奥さん','その人、集めたお金を祇園のほうの車に積んどったよ。黒いワゴン。']],
+    [stp('gion'),'student','祇園の若い衆',['祇園の若い衆','法被の男なら、毎晩、祭りの準備をのぞきに来とる。……俺ら、よそ者の手は借りんけど。']]];
+  for(let i=0;i<3;i++){if(!await visit(tok,W[i][0],`法被の男を見た人を探せ（${i}/3）`,W[i][1],W[i][2],[W[i][3]]))return;}
+  stDone('博多の町で、祭りの寄付金を集める偽の世話役に注意','@博多の町内会');},
+ async tok=>{const q=stLoc();const kt=npc('happi',q.x+1.4,q.z+.6,0,'健太');kt.m=true;
+  await talk([['健太','親方から聞いた。あんたが寄付金を探しとる人？ ……よそ者に、祭りのことはわからんやろ。'],['鉄二','わからんから、手伝わせてくれ。'],['健太','……なら、法被の箱ば運んでみ。']]);if(tok!==runToken)return;removeActor(kt);
+  const A=near(q,6,6),B=stp('kushida');for(let i=0;i<3;i++){await reach(A,3,`倉庫から箱を受け取れ（${i}/3）`);if(tok!==runToken)return;await reach(B,4,`神社の前の飾り場へ運べ（${i}/3）`);if(tok!==runToken)return;toast('運んだ！',1);}
+  await timing('飾りつけ：提灯をまっすぐ吊るせ',3,.9);if(tok!==runToken)return;
+  const k2=npc('happi',P.x+1.4,P.z+1,Math.PI,'健太');k2.m=true;await talk([['健太','……汗かいて手伝うよそ者は、もうよそ者やなか。あんたは、うちの「流」の仲間たい。'],['鉄二','なら、仲間の金を取り戻す。']]);removeActor(k2);if(tok!==runToken)return;
+  addMsg('kenta','鉄二さん、法被の男の仲間、今夜も祇園に来るらしいっす。一緒に行きます。');stDone('祭りの準備を手伝う、中洲の男がいるらしい','@博多の町内会');},
+ async tok=>{const q=stLoc();ally('happi',q.x+2,q.z+1,'健太');await talk([['健太','あいつです！ 法被の男の仲間！']]);if(tok!==runToken)return;
+  if(!await runner(tok,near(q,8,6),'thug','法被の男の仲間','法被の男の仲間を追え'))return;
+  if(!await brawl(tok,P,4,foe(5,{name:'寄付金泥棒の仲間',look:'thug'}),'仲間を倒せ',[['寄付金泥棒の仲間','兄貴に手ぇ出すな！']]))return;allyGone();
+  await talk([['仲間','……金は、川端の古い倉庫に隠しとる。祭りの前の晩に、まとめて運び出すって……'],['健太','鉄二さん。締め込みの誓いばい。祭りまでに、絶対取り返す。']]);if(tok!==runToken)return;stDone('祇園で、祭りの寄付金を狙った男の仲間が取り押さえられたらしい','@博多の町内会');},
+ async tok=>{const q=stLoc();await reach(near(q,6,10),3,'川端の古い倉庫へ');if(tok!==runToken)return;const r=await stEnter('den',P,'空き倉庫');
+  if(!await brawl(tok,rp(r,0,2),5,foe(5,{name:'寄付金泥棒',look:'thug'}),'寄付金泥棒を倒せ',[['寄付金泥棒','嗅ぎつけやがった！']]))return;
+  if(!await bossFight(tok,rp(r,0,4),boss(5,{name:'法被の男',look:'happi',hp:330}),[['法被の男','祭りの金なんて、町のもんの見栄やろ。誰が使うても同じたい。'],['鉄二','町のもんが一年かけて積んだ金だ。その法被を着る資格は、お前にはない。']]))return;
+  await talk([['','寄付金の袋を取り戻した。'],['鉄二','祭りの朝に、間に合ったな。']]);if(tok!==runToken)return;await exitRoom();stDone('川端の古い倉庫で、祭りの寄付金が見つかったらしい','@博多の町内会');},
+ async tok=>{const q=stLoc();const o=npc('oldman',q.x+1.4,q.z+.6,0,'岩永の親方');o.m=true;
+  await talk([['岩永の親方','黒田さん。寄付金は全部、町内に戻った。……あんた、今朝は山を担いでいかんね。'],['鉄二','俺でいいのか。'],['岩永の親方','流の仲間たい。掛け声に、息を合わせりゃよか。']]);removeActor(o);if(tok!==runToken)return;
+  await timing('山を走らせろ！ 掛け声に合わせて担ぎ上げろ',5,1.2);if(tok!==runToken)return;
+  ally('happi',P.x+2,P.z+1,'健太');ally('oldman',P.x-2,P.z+1,'岩永の親方');
+  if(!await brawl(tok,near(P,0,8),5,foe(5,{name:'法被の男の残党',look:'thug'}),'祭りを邪魔する残党を止めろ',[['残党','兄貴の仇や！ 祭りなんか、めちゃくちゃにしちゃる！'],['健太','祭りの朝に、手は出させん！']]))return;allyGone();
+  await talk([['','夜明けの町を、山が駆け抜けていく。沿道から大きな拍手。'],['健太','鉄二さん、来年も担いでくださいよ！'],['鉄二','……ああ。']]);if(tok!==runToken)return;
+  stDone('博多の夏祭り、取り戻した寄付金で無事に開催。朝の町に大きな拍手','@博多っ子速報');}];
+// 第六部 薬院ハイウェイ・ブルース（高級車ばかり狙う盗難グループ〈ナイトシフト〉／リーダー「黒瀬」）
+ST[6]=[
+ async tok=>{const q=stLoc();const t=npc('suit',q.x+1.4,q.z+.6,0,'店長 藤堂');t.m=true;
+  await talk([['店長 藤堂','黒田様。……ショールームのロワイヤルが、一晩で消えました。展示車です。'],['鉄二','警察には。'],['店長 藤堂','届けました。ただ、最近の薬院は同じような被害ばかりで……。防犯カメラの映像を、見ていただけますか。']]);if(tok!==runToken)return;
+  await choose('防犯カメラの映像。追いかける手がかりは？',['展示車の色','左の後ろのランプが割れた黒いワゴン','映っている人の帽子'],1,['展示車の色は、店の誰でも知っている。',null,'帽子は、どこにでもある黒いキャップだ。']);if(tok!==runToken)return;
+  await talk([['鉄二','このワゴンが、何度も店の前を通っとる。下見だな。'],['店長 藤堂','ナイトシフト……高級車ばかり狙うグループだと、警察の方が。'],['','車を盗む手口は描かない。'],['鉄二','ランプの割れた黒いワゴンを探す。']]);removeActor(t);if(tok!==runToken)return;stDone('薬院の高級車ショールームで展示車の盗難','@薬院ナウ');},
+ async tok=>{const q=stLoc();giveCar({x:q.x+3,z:q.z+3});const W=[[stp('josui'),'oldman','浄水通りの住人',['浄水通りの住人','ランプの割れた黒いワゴン？ 坂の上で、夜中に何度も止まっとったよ。']],
+    [near(stp('hirao'),0,-30),'salary','平尾の駐車場の係員',['駐車場の係員','あのワゴン、うちで二晩停めて、昨日は港のほうへ行きました。']],[near(q,-60,40),'student','配達の青年',['配達の青年','今夜も、浄水通りの坂を上っていくのを見たっす！']]];
+  for(let i=0;i<3;i++){if(!await visit(tok,W[i][0],`車で回って、黒いワゴンの目撃を集めろ（${i}/3）`,W[i][1],W[i][2],[W[i][3]],6))return;}
+  stDone('薬院〜浄水通りで、ランプの割れた黒いワゴンの目撃情報が相次ぐ','@薬院ナウ');},
+ async tok=>{const q=stLoc();giveCar({x:q.x+3,z:q.z-4});
+  const c=await carChase(tok,{at:{x:-200,z:300+3.4},a:-Math.PI/2,kind:'van',path:PATHS[6],idx:2,v:13,hp:170,label:'浄水通りの坂で、ランプの割れた黒いワゴンを止めろ'});if(!c)return;if(P.car)exitCar(true);
+  if(!await brawl(tok,{x:c.x,z:c.z},3,foe(6,{name:'ナイトシフトの運び屋',look:'thug'}),'運び屋を倒せ',[['運び屋','くそっ、坂で追いつかれるとは……！']]))return;
+  await talk([['運び屋','ロワイヤルは……港の地下ガレージや。黒瀬さんが、車を作り替えて船で……']]);if(tok!==runToken)return;
+  const m=npc('ol',P.x+1.6,P.z+1,Math.PI,'整備士 美咲');m.m=true;await talk([['整備士 美咲','藤堂店長から聞きました。ロワイヤルの整備はずっと私が。……ガレージの中なら、車のことは任せてください。']]);removeActor(m);if(tok!==runToken)return;
+  addMsg('misaki','港の地下ガレージ、ワゴンのナビの履歴から場所がわかりました。');stDone('浄水通りの坂でカーチェイス。黒いワゴンが止められたらしい','@薬院ナウ');},
+ async tok=>{const q=stLoc();await reach(q,4,'港の地下ガレージへ');if(tok!==runToken)return;const r=await stEnter('wh',q,'ナイトシフト 地下ガレージ');ally('ol',r.cx-2,r.cz-12,'整備士 美咲');
+  if(!await brawl(tok,rp(r,0,0),6,foe(6,{name:'ナイトシフトの整備役',look:'thug'}),'ガレージの連中を倒せ',[['整備役','誰だ！ ここは……'],['整備士 美咲','ロワイヤルはここ！ 番号を削られる前でよかった……！']]))return;allyGone();
+  await talk([['整備士 美咲','車は無事です。でも、黒瀬はいません。今夜、昭和通りを抜けて逃げるつもりだって……'],['鉄二','逃がさん。']]);if(tok!==runToken)return;await exitRoom();stDone('博多ふ頭の地下ガレージで、盗まれた高級車が見つかったらしい','@港の朝');},
+ async tok=>{const q=stLoc();giveCar({x:q.x+3,z:q.z+4},'luxE');toast('藤堂店長が、ヴァルドルフの車を貸してくれた',2.4);
+  const c=await carChase(tok,{at:{x:-200,z:-230+3.4},a:Math.PI/2,kind:'luxM',path:PATHS[5],idx:0,v:15,hp:260,label:'昭和通り（都市高速の高架の下）で、黒瀬の車を止めろ'});if(!c)return;if(P.car)exitCar(true);
+  if(!await bossFight(tok,{x:c.x,z:c.z},boss(6,{name:'リーダー 黒瀬',look:'suit',hp:360}),[['リーダー 黒瀬','俺の運転についてくるとはな。……車は替えがきく。俺は替えがきかん。'],['鉄二','車にも、持ち主の思い出がある。返してもらう。']],foe(6,{n:3,name:'ナイトシフトの運転手',look:'thug'})))return;
+  const t=npc('suit',P.x+1.6,P.z+1,Math.PI,'店長 藤堂');t.m=true;await talk([['店長 藤堂','黒田様……。ロワイヤルも、ほかのお客様の車も戻ってきます。'],['店長 藤堂','いつでも、うちの車に乗りにいらしてください。']]);removeActor(t);if(tok!==runToken)return;
+  addMsg('todo','このたびは本当にありがとうございました。ヴァルドルフ 福岡薬院 一同');stDone('高級車盗難グループ「ナイトシフト」のリーダー逮捕。昭和通りでカーチェイス','@博多っ子速報');}];
+// 第七部 地下街の迷宮（若い歌い手を縛る悪い芸能事務所／社長「蜘手」）
+ST[7]=[
+ async tok=>{const q=stLoc();await reach(q,3,'天神の地下街へ');if(tok!==runToken)return;const r=await stEnter('ug',q,'天神地下街');const m=npc('ol',r.cx,r.cz-8,Math.PI,'歌い手 ミオ');m.m=true;
+  await talk([['','地下街の片すみで、ギターを抱えた女の子が歌っている。'],['歌い手 ミオ','……あ、聴いてくれてたんですか。ありがとうございます。'],['歌い手 ミオ','ここで歌ってた友達が、ひとり、またひとりいなくなって。「デビューさせてやる」って事務所に誘われて……']]);if(tok!==runToken)return;
+  if(!await brawl(tok,rp(r,0,-3),3,foe(7,{name:'事務所のスカウト',look:'host'}),'スカウトを追い払え',[['事務所のスカウト','ミオちゃ〜ん、うちと契約する気になった？'],['歌い手 ミオ','い、いやです……！'],['鉄二','断っとるやろうが。']]))return;
+  await talk([['歌い手 ミオ','クモデ・プロダクション……。社長の「蜘手」って人が、契約した子をお金で縛るって噂です。'],['鉄二','その事務所、のぞいてみるか。']]);removeActor(m);if(tok!==runToken)return;await exitRoom();stDone('天神の地下街で、路上ライブの歌い手にしつこいスカウト','@天神の夜回り');},
+ async tok=>{const q=stLoc();const r=await stEnter('den',q,'クモデ・プロダクション');const s=npc('host',r.cx,r.cz+3,Math.PI,'事務所の担当');s.m=true;
+  await talk([['','鉄二は、ミオのマネージャーとして「オーディション」に付き添った。'],['事務所の担当','合格です！ 今すぐこの契約書にサインを。レッスン代とプロモーション代は、先に振り込んでね。']]);if(tok!==runToken)return;
+  for(const [qq,o,ok] of [['契約書をどうする？',['「その場でサインする」','「持ち帰って、家族や詳しい人と読む」','「担当に任せる」'],1],['お金のことは？',['「デビューのためなら、先に払う」','「借りてでも払う」','「先にお金を払う契約は、いったん断る」'],2]]){
+    await choose(qq,o,ok,'……それは、事務所の思うつぼだ。');if(tok!==runToken)return;}
+  await talk([['鉄二','契約書は持ち帰る。金は払わん。……文句あるか。'],['事務所の担当','……ちっ。おい、こいつ追い出せ。']]);removeActor(s);if(tok!==runToken)return;
+  if(!await brawl(tok,rp(r,0,2),4,foe(7,{name:'事務所の用心棒',look:'suit'}),'用心棒を倒せ'))return;await exitRoom();
+  addMsg('mio','鉄二さん、ありがとう。契約書、ライブハウスの店長にも見てもらいました。やっぱりおかしいって……');stDone('天神の芸能事務所、「先払い契約」に注意の声','@天神の夜回り');},
+ async tok=>{const q=stLoc();const r=await stEnter('ug',q,'地下街 関係者通路');
+  const g=[{x:r.cx-8,z:r.cz-9,x2:r.cx+8,z2:r.cz-9},{x:r.cx+8,z:r.cz+3,x2:r.cx-8,z2:r.cz+3},{x:r.cx-8,z:r.cz+14,x2:r.cx+8,z2:r.cz+14}].map(o=>Object.assign(o,{name:'事務所の見張り'}));
+  if(!await sneak(tok,Object.assign(rp(r,0,21),{r:1.8}),g,'通路の奥の扉へ',true))return;
+  await talk([['','扉の奥の部屋に、いなくなった歌い手たちがいた。「借金を返すまでレッスン」と、閉じ込められていた。'],['鉄二','もう大丈夫だ。……蜘手は、今夜のライブで何か企んどるな。']]);if(tok!==runToken)return;await exitRoom();stDone('天神の地下街の奥で、閉じ込められていた歌い手たちが見つかったらしい','@天神の夜回り');},
+ async tok=>{const q=stLoc();const r=await stEnter('live',q,'LIVE HOUSE 夜鳴');const m=npc('ol',r.cx,r.cz+3.2,Math.PI,'歌い手 ミオ');m.m=true;const k=npc('host',r.cx-8,r.cz-4,Math.PI/2,'ライブハウスの店長');k.m=true;
+  await talk([['ライブハウスの店長','ミオの初ライブだ。……事務所の連中が、客にまぎれとる。'],['歌い手 ミオ','鉄二さん……私、歌います。']]);if(tok!==runToken)return;
+  if(!await brawl(tok,rp(r,0,-2),4,foe(7,{name:'事務所の手下',look:'host'}),'ステージを守れ（1/2）',[['事務所の手下','契約しとらん子が、勝手に歌うな！']]))return;
+  if(!await brawl(tok,rp(r,0,-2),4,foe(7,{name:'事務所の用心棒',look:'suit'}),'ステージを守れ（2/2）'))return;
+  await talk([['','ミオの歌声が、ライブハウスいっぱいに響いた。'],['ライブハウスの店長','……いい歌だ。蜘手の事務所は、ビルの最上階だ。']]);removeActor(m);removeActor(k);if(tok!==runToken)return;await exitRoom();stDone('天神のライブハウスで、無名の歌い手が満員の客を沸かせた','@天神の夜回り');},
+ async tok=>{const q=stLoc();const r=await stEnter('den',q,'クモデ・プロダクション 社長室');
+  if(!await bossFight(tok,rp(r,0,3),boss(7,{name:'社長 蜘手',look:'suit',hp:380}),[['社長 蜘手','夢を見せてやって、何が悪い？ 夢には、お代がいるんだよ。'],['鉄二','夢を食いものにする代金は、高くつくぞ。']],foe(7,{n:4,name:'事務所の用心棒',look:'suit'})))return;
+  const a=npc('salary',P.x+1.6,P.z+1,Math.PI,'芦塚刑事');a.m=true;await talk([['芦塚刑事','契約書と借用書、全部押さえた。縛られていた子たちは、もう自由だ。'],['','その夜、地下街の広場で、ミオと仲間の歌い手たちの歌が響いた。']]);removeActor(a);if(tok!==runToken)return;await exitRoom();
+  stDone('天神の芸能事務所の社長、歌い手への脅しで逮捕。地下街に歌声が戻る','@博多っ子速報');}];
+// 第八部 博多ナイトファイト（試合を八百長で操る賭けの元締め「胴元」）
+ST[8]=[
+ async tok=>{await enterRoom(ROOMS.snack);await talk([['千鶴ママ','テツ、あんた宛てに招待状。「博多ナイトファイト」……素手の格闘大会やって。'],['千鶴ママ','チャリティて書いとるけど、裏で賭けが動いとるって噂よ。……出ると？'],['鉄二','裏があるなら、表から確かめる。']]);if(tok!==runToken)return;await exitRoom();
+  const q=stp('nakasuS');await reach(q,4,'中洲のボクシングジムへ');if(tok!==runToken)return;const k=npc('oldman',q.x+1.4,q.z+.6,0,'ジムの会長');k.m=true;
+  await talk([['ジムの会長','あんたが黒田か。大会に出るなら、腕を見せてもらう。うちの若いのと一本だ。']]);removeActor(k);if(tok!==runToken)return;
+  if(!await bossFight(tok,near(q,0,4),{name:'ジムの練習生',look:'student',hp:150,dmg:9,guard:.3,money:0},[['ジムの練習生','お願いします！']]))return;
+  await talk([['ジムの会長','……合格だ。予選は河川敷。一対一、素手で三試合。']]);if(tok!==runToken)return;stDone('中洲のボクシングジムに、とんでもなく強い飛び入り','@中洲の夜回り');},
+ async tok=>{const q=stLoc();const R=[['予選 第1試合 喧嘩屋 豪田','thug',200],['予選 第2試合 元ボクサー 早川','student',230],['予選 第3試合 柔道くずれ 岩城','suit',260]];
+  for(let i=0;i<3;i++){if(!await bossFight(tok,near(q,0,4),{name:R[i][0].split(' ').slice(-2).join(' '),look:R[i][1],hp:R[i][2],dmg:12,guard:.4,money:0},[['実況',R[i][0]+'！ はじめ！']]))return;if(i<2){HEAL40();toast('セコンド「水ば飲んどき」――体力が回復した',1.8);await waitT(.6);}}
+  await talk([['実況','黒田鉄二、三連勝で予選突破〜！'],['','観客のスマホが一斉に光った。']]);if(tok!==runToken)return;gainFollowers(150,'博多ナイトファイト 予選突破');stDone('博多ナイトファイトの予選、河川敷に飛び入りの怪物','@博多ナイトファイト');},
+ async tok=>{const q=stLoc();const m=npc('student',q.x+2,q.z+2,0,'選手 森田');m.m=true;
+  if(!await brawl(tok,near(q,0,4),4,foe(8,{name:'胴元の手下',look:'suit'}),'森田を脅す連中を追い払え',[['胴元の手下','次の試合、三回で寝ろ。わかっとるな？ 家族がどうなっても知らんぞ。'],['選手 森田','そ、そんな……'],['鉄二','拳の勝負に、脅しを持ち込むな。']]))return;
+  await talk([['選手 森田','ありがとうございます……。胴元は、勝ち負けを決めて賭けで儲けてるんです。断った選手は、みんな……'],['鉄二','なら、俺が勝ち上がって、胴元の予定を全部狂わせてやる。']]);removeActor(m);if(tok!==runToken)return;stDone('博多ナイトファイトに八百長の疑い。選手が脅されていたという話','@博多ナイトファイト');},
+ async tok=>{const q=stLoc();toast('雨が降り出した……',2);
+  if(!await bossFight(tok,near(q,0,4),{name:'準決勝 赤城',look:'thug',hp:300,dmg:13,guard:.45,money:0},[['実況','雨の準決勝！ 黒田 対 赤城！']]))return;
+  if(!await brawl(tok,P,5,foe(8,{name:'胴元の手下',look:'suit'}),'乱入した胴元の手下を倒せ',[['胴元の手下','お前が勝つと、こっちは大損なんや！']]))return;
+  await talk([['実況','乱入者を全員ノックアウト！ 黒田、決勝進出〜！'],['','決勝の相手は、無敗の王者・鬼塚 剛。']]);if(tok!==runToken)return;stDone('雨の博多ナイトファイト準決勝に乱入者。全員まとめて倒される','@博多ナイトファイト');},
+ async tok=>{const q=stLoc();await reach(q,4,'決勝の特設リングへ');if(tok!==runToken)return;const r=await stEnter('ring',q,'博多ナイトファイト 決勝');
+  const fans=[];for(let i=0;i<8;i++){const a=i/8*TAU;fans.push(npc(pick(['salary','student','ol','hostess']),r.cx+Math.sin(a)*10,r.cz+Math.cos(a)*10,a+Math.PI,'観客'));}fans.forEach(e=>e.m=true);
+  if(!await bossFight(tok,rp(r,0,2.5),{name:'王者 鬼塚 剛',look:'thug',hp:620,dmg:16,guard:.5,money:0,scale:1.12},[['王者 鬼塚 剛','胴元が何を企んどろうが、知ったこっちゃない。俺は、強い奴と戦いたいだけだ。'],['鉄二','なら、正々堂々だ。']]))return;
+  await talk([['王者 鬼塚 剛','……負けた。いい拳だった。また、やろうや。'],['','リングの外で、逃げようとした胴元を、芦塚刑事たちが取り押さえた。'],['芦塚刑事','八百長の帳簿、確かに。……黒田、優勝おめでとう。']]);fans.forEach(removeActor);if(tok!==runToken)return;await exitRoom();
+  addMsg('onizuka','次は負けん。たまにはジムに顔を出せ。');stDone('博多ナイトファイト決勝、無敗の王者が敗れる。八百長の胴元は逮捕','@博多っ子速報');}];
+// 第九部 刀の記憶（美術品を盗む窃盗団〈白狐〉／首領「狐面」）。刀は抜かない
+ST[9]=[
+ async tok=>{const q=stLoc();const w=npc('oldman',q.x+1.4,q.z+.6,0,'鷲尾');w.m=true;
+  await talk([['鷲尾','黒田さん……。代々伝わる一振りが、店から消えました。鞘ごと、跡形もなく。'],['鷲尾','あれは、人を斬るための刀ではないのです。守るために、鞘に収めて受け継いできた……'],['鉄二','取り戻す。抜かずにな。']]);removeActor(w);if(tok!==runToken)return;
+  if(!await visit(tok,stp('tconv'),'手がかりを集めろ：防犯カメラのある店（1/2）','salary','店員',[['店員','夜中の二時、白い狐のお面をつけた人が、細長い箱を抱えて走っていきました。']]))return;
+  if(!await visit(tok,stp('chika'),'手がかりを集めろ：地下街の警備員（2/2）','cop','地下街の警備員',[['地下街の警備員','白狐……美術品ばかり狙う窃盗団だ。盗んだ品は、骨董市に紛れ込ませて売るらしい。']]))return;
+  stDone('天神の刀剣店から家宝の刀が盗まれる。白い狐の面の目撃','@天神の夜回り');},
+ async tok=>{const q=stLoc();await talk([['','警固公園の骨董市。古い皿、掛け軸、刀の鍔……']]);if(tok!==runToken)return;
+  await choose('鑑定：出どころが怪しいのは？',['持ち主の名前と、買った店の領収書がついた皿','昨日の日付の「蔵出し」の札がついた、鷲尾の店の印のある桐箱','露店の主人が「祖父の形見」と言う、使い込まれた鍔'],1,['きちんと来歴が書いてある。',null,'使い込まれた跡が、話と合っている。']);if(tok!==runToken)return;
+  await choose('鑑定：桐箱の中の鍔。本物の印は？',['ぴかぴかの新しい金具','ひもの結び方が、鷲尾の店の結び方','箱の中の新しい綿'],1,['新しく作り直した跡だ。',null,'中身を入れ替えたときの綿だ。']);if(tok!==runToken)return;
+  await talk([['鉄二','鷲尾の店のものだ。……おい、この箱を持ってきたのは誰だ。'],['','露店の陰から、男が走り出した。']]);if(tok!==runToken)return;
+  if(!await runner(tok,near(q,6,6),'dealer','白狐の運び役','白狐の運び役を追え'))return;
+  await talk([['白狐の運び役','刀は……太宰府の古い蔵に運んだ。そこで、偽物とすり替えて……']]);if(tok!==runToken)return;stDone('警固公園の骨董市で、盗品の疑いのある品が見つかる','@天神の夜回り');},
+ async tok=>{const q=stLoc();card('太宰府へ（遠出）','—— 電車にゆられて ——');await waitT(.8);if(tok!==runToken)return;const r=await stEnter('kura',q,'太宰府 古い蔵の家');
+  const k=npc('ol',r.cx-2,r.cz+2,Math.PI,'学芸員 古賀'),o=npc('oldman',r.cx+2,r.cz+2,Math.PI,'蔵の家の主人');k.m=o.m=true;
+  await talk([['学芸員 古賀','鷲尾さんの刀の件ですね。この蔵に最近、「古い刀を預かってくれ」という人が来たそうです。'],['蔵の家の主人','狐の面の人らが、夜中に来て……断れんで。'],['学芸員 古賀','でも、預けられた刀は二本。一本は本物、一本はそっくりな偽物です。'],['鉄二','すり替えて、本物を売る気か。']]);if(tok!==runToken)return;
+  k.m=o.m=true;removeActor(k);removeActor(o);await exitRoom();addMsg('washio','太宰府の蔵に……。どうか、刀を傷つけずにお願いします。');stDone('太宰府の古い蔵に、盗まれた刀が持ち込まれた疑い','@太宰府だより');},
+ async tok=>{const q=stLoc();const r=await stEnter('kura',q,'太宰府 古い蔵');const k=npc('ol',r.cx-2,r.cz-4,0,'学芸員 古賀');k.m=true;
+  await choose('二本の刀。本物は？（鞘から抜かずに見分ける）',['鞘が新しく、つやつやしている方','鞘の内側の古い傷と、鷲尾の店の銘が箱書きと合う方','重い方'],1,['新しい鞘に入れ替えたのは、偽物の方だ。',null,'重さでは見分けられない。']);if(tok!==runToken)return;
+  await talk([['学芸員 古賀','……こっちが本物です。鞘を抜かずに見分けるなんて。'],['','蔵の戸が開き、白い狐の面の男たちが入ってきた。']]);if(tok!==runToken)return;
+  if(!await brawl(tok,rp(r,0,0),4,foe(9,{name:'白狐の盗人',look:'dealer'}),'白狐の盗人を倒せ（刀には触れさせるな）',[['白狐の盗人','その刀を置いていけ。']]))return;
+  removeActor(k);await exitRoom();stDone('太宰府の蔵で、盗まれた刀が見つかる。白狐の一味を取り押さえ','@太宰府だより');},
+ async tok=>{const q=stLoc();await reach(q,4,'大濠公園へ。首領「狐面」が刀を取り返しに来る');if(tok!==runToken)return;
+  if(!await bossFight(tok,near(q,0,5),boss(9,{name:'首領 狐面',look:'dealer',hp:420}),[['首領 狐面','美しい刀だ。抜いて見せてやろうか？'],['鉄二','刀は抜かん。……拳で十分だ。']],foe(9,{n:4,name:'白狐の盗人',look:'dealer'})))return;
+  const w=npc('oldman',P.x+1.6,P.z+1,Math.PI,'鷲尾');w.m=true;await talk([['鷲尾','……ああ、間違いない。鞘の傷も、そのままだ。'],['鷲尾','黒田さん。この刀は、あなたのような人のためにある。……いつでも、店に寄ってください。'],['','首領の狐面は、駆けつけた警察に引き渡された。']]);removeActor(w);if(tok!==runToken)return;
+  stDone('美術品窃盗団「白狐」の首領、大濠公園で逮捕。家宝の刀は無事に戻る','@博多っ子速報');}];
+// 第十部 国際犯罪グループを止めろ（国境をまたいで動く架空の犯罪グループ〈ブラックタイド〉／ボス「ジャッカル」。国籍は特定しない）
+ST[10]=[
+ async tok=>{const q=stLoc();await talk([['','深夜のコンビニ。ATMの前に、帽子を深くかぶった男たちが入れかわり立ちかわり。']]);if(tok!==runToken)return;
+  await choose('張り込み：あやしいのは？',['財布を出して、一回だけお金を下ろした会社員','帽子を深くかぶり、何枚ものカードを入れかえて何度も引き出している男','ATMの前で、スマホで家族と話しているおばあさん'],1,['ふつうの買い物客だ。',null,'……念のため、詐欺の電話でないか声をかけておこう。']);if(tok!==runToken)return;
+  const n=npc('salary',q.x+1.4,q.z+.6,0,'店長 中原');n.m=true;await talk([['鉄二','店長、あのATMの男たちだ。警察を呼んでくれ。'],['店長 中原','は、はい！ ……出し子、ってやつですか。']]);removeActor(n);if(tok!==runToken)return;
+  if(!await brawl(tok,near(q,0,5),3,foe(10,{name:'帽子の男',look:'dealer'}),'逃げようとする男たちを取り押さえろ',[['帽子の男','やばい、気づかれた！']]))return;
+  const a=npc('salary',P.x+1.6,P.z+1,Math.PI,'芦塚刑事');a.m=true;await talk([['芦塚刑事','黒田、助かった。だまし取られた金を引き出す役だ。……押さえたカードの持ち主を当たる。']]);removeActor(a);if(tok!==runToken)return;stDone('天神のコンビニATMで、多額の現金を何度も引き出す男たちが取り押さえられる','@天神の夜回り');},
+ async tok=>{const q=stLoc();const r0=npc('ol',q.x+1.4,q.z+.6,0,'留学生 リン');r0.m=true;
+  await talk([['留学生 リン','カードの持ち主は、私です……。「アルバイトの給料を振り込むから、カードと暗証番号を送って」と言われて……'],['鉄二','あんたは、だまされた側だ。悪いのは、それを使った連中だ。'],['','カードや口座、暗証番号は、どんな理由でも人に渡さない。売ったり貸したりすると、犯罪に使われる。'],['留学生 リン','……あの人たち、また来る。「黙っていろ」って。']]);if(tok!==runToken)return;
+  if(!await brawl(tok,near(q,0,5),4,foe(10,{name:'ブラックタイドの手下',look:'suit'}),'リンを守れ',[['ブラックタイドの手下','おしゃべりは、そこまでだ。']]))return;
+  await talk([['留学生 リン','ありがとう……。この街で勉強を続けたい。警察に、全部話します。']]);removeActor(r0);if(tok!==runToken)return;addMsg('rin','警察の人、とても親切でした。鉄二さんも、ありがとう。');stDone('天神で、だまされて口座を使われた留学生を狙う男たちが取り押さえられる','@天神の夜回り');},
+ async tok=>{const q=stLoc();giveCar({x:q.x+3,z:q.z+3});
+  const c=await carChase(tok,{at:{x:220-3.4,z:-60},a:0,kind:'van',path:PATHS[7],idx:3,v:10,tail:32,label:'現金を運ぶ車に、離れずについて行け'});if(!c)return;
+  toast('車が港の方へ向かっていく……',2);await reach(stp('port'),6,'博多ふ頭へ');if(tok!==runToken)return;stDone('博多駅前から港へ、深夜に同じ車が何度も行き来','@港の朝');},
+ async tok=>{const q=stLoc();await reach(q,4,'倉庫街のアジトへ');if(tok!==runToken)return;const r=await stEnter('wh',q,'ブラックタイド');
+  const g=[{x:r.cx-9,z:r.cz-7,x2:r.cx+9,z2:r.cz-7},{x:r.cx+9,z:r.cz+6,x2:r.cx-9,z2:r.cz+6},{x:r.cx-6,z:r.cz-1,x2:r.cx+6,z2:r.cz-1}].map(o=>Object.assign(o,{name:'アジトの見張り'}));
+  if(!await sneak(tok,Object.assign(rp(r,-6,12.5),{r:1.8}),g,'アジトの奥へ',true))return;
+  if(!await brawl(tok,rp(r,0,6),6,foe(10,{name:'ブラックタイドの手下',look:'suit'}),'アジトの手下を倒せ',[['ブラックタイドの手下','侵入者だ！']]))return;
+  await talk([['','奥の部屋に、ボス「ジャッカル」の事務所があるらしい。芦塚刑事たちと、一斉に踏み込む段取りをつけた。']]);if(tok!==runToken)return;await exitRoom();stDone('博多ふ頭の倉庫に、犯罪グループのアジト。警察が周辺を警戒','@港の朝');},
+ async tok=>{const q=stLoc();const r=await stEnter('den',q,'ブラックタイド 事務所');ally('salary',r.cx-2,r.cz-6,'芦塚刑事');ally('cop',r.cx+2,r.cz-6,'機動隊員');
+  if(!await bossFight(tok,rp(r,0,3),boss(10,{name:'ボス ジャッカル',look:'suit',hp:450}),[['ボス ジャッカル','国境なんて、俺たちには線一本だ。この街も、通り道にすぎん。'],['鉄二','通り道にも、そこで暮らす人がおる。'],['芦塚刑事','全員、動くな！ 警察だ！']],foe(10,{n:5,name:'ブラックタイドの手下',look:'suit'})))return;
+  allyGone();const a=npc('salary',P.x+1.6,P.z+1,Math.PI,'芦塚刑事');a.m=true;await talk([['芦塚刑事','ジャッカル以下、全員確保。だまし取られた金の流れも、これで追える。'],['芦塚刑事','……黒田。お前の名前は、報告書には書かんでおく。']]);removeActor(a);if(tok!==runToken)return;await exitRoom();
+  stDone('国境をまたぐ犯罪グループ「ブラックタイド」、博多ふ頭のアジトで一斉摘発','@博多っ子速報');}];
+// 第十一部 カラーギャング壊滅作戦（全身青のカラーギャング〈怒羅炎門〉／総長「濱崎 大悟」）。暴走は迷惑な行為として描く
+ST[11]=[
+ async tok=>{const q=stLoc();const K=[];for(let i=0;i<6;i++){const a=i/6*TAU;K.push(npc('blue',q.x+Math.sin(a)*3,q.z+12+Math.cos(a)*3,a+Math.PI,'怒羅炎門'));}K.forEach(e=>e.m=true);
+  await talk([['','夜の警固公園。全身青の服の若者たちが集まっている。'],['鉄二','（あれが怒羅炎門か。……近づいて、話を聞く）']]);if(tok!==runToken)return;
+  const g=[{x:q.x-8,z:q.z+5,x2:q.x+8,z2:q.z+5,look:'blue',name:'怒羅炎門の見張り'},{x:q.x+8,z:q.z+18,x2:q.x-8,z2:q.z+18,look:'blue',name:'怒羅炎門の見張り'}];
+  if(!await sneak(tok,Object.assign(near(q,-6,10),{r:2}),g,'見つからずに集会に近づけ'))return;
+  await talk([['怒羅炎門','今夜も明治通りから昭和通り、大博通りまで流すぞ！ 総長も来る！'],['怒羅炎門','屋台の客がうるさいとか、知ったことか！'],['鉄二','（夜道を歩く人も、屋台の客も、おびえとるってのに……）']]);K.forEach(removeActor);if(tok!==runToken)return;
+  const mu=npc('cop',P.x+1.6,P.z+1,Math.PI,'白バイ隊員 村上');mu.m=true;await talk([['白バイ隊員 村上','黒田さんですね。芦塚さんから聞いています。……あの暴走、危なくて手が出せずにいたんです。'],['鉄二','バイクで並んで、一台ずつ止める。手を貸してくれ。']]);removeActor(mu);if(tok!==runToken)return;
+  stDone('夜の警固公園に、全身青の集団。地元の人が不安の声','@天神の夜回り');},
+ async tok=>{const q=stLoc();const o=npc('oldman',q.x+1.4,q.z+.6,0,'バイク屋の親父');o.m=true;await talk([['バイク屋の親父','あんたが乗るなら、これを使え。……暴走族を止めるためなら、うちのバイクも本望や。']]);removeActor(o);if(tok!==runToken)return;
+  giveCar({x:q.x+3,z:q.z+3},'moto');const B=[];const pts=[[-60,-100+3.4,Math.PI/2,1],[60,-100+3.4,Math.PI/2,1],[140-3.4,-20,0,2],[60,90-3.4,-Math.PI/2,3],[-110+3.4,0,Math.PI,0]];
+  for(const [x,z,a,idx] of pts){const c=spawnCar(x,z,a,'moto',{path:PATHS[0],idx,lane:3.4,v:14});STCARS.push(c);c.keep=true;c.noEnter=true;c.target=true;c.fast=true;c.hp=45;c.track=true;blueRider(c);B.push(c);}
+  toast('ヒント：バイクに乗って、暴走するバイクに横から当てて止めろ',3.2);
+  await waitUntil(()=>{const live=B.filter(c=>c.hp>0);for(const c of B)if(c.hp<=0&&c.driver){c.driver=null;c.target=false;c.v=0;if(c.npcRider){c.g.remove(c.npcRider);c.npcRider=null;}toast('1台止めた！',1.2);}
+    if(!live.length)return true;let n=live[0],bd=1e9;for(const c of live){const d=dist(P,c);if(d<bd){bd=d;n=c;}}if(S.goal!==n){setGoal(n,`暴走するバイクを止めろ（残り ${live.length}台）`);S.goal.track=true;}return false;});
+  if(tok!==runToken)return;setGoal(null,'');if(P.car)exitCar(true);await talk([['白バイ隊員 村上（無線）','五台とも止まりました！ 逃げた連中は、中洲のほうへ……！']]);if(tok!==runToken)return;
+  stDone('天神〜博多の大通りで暴走していたバイク、次々に止められる','@博多っ子速報');},
+ async tok=>{const q=stLoc();ally('cop',q.x+2,q.z+1,'白バイ隊員 村上');
+  if(!await brawl(tok,near(q,0,8),8,foe(11,{name:'怒羅炎門',look:'blue'}),'怒羅炎門を止めろ（1/2）',[['怒羅炎門','青を舐めんなや！ 囲め！']]))return;
+  if(!await brawl(tok,near(P,0,6),8,foe(11,{name:'怒羅炎門',look:'blue'}),'怒羅炎門を止めろ（2/2）',[['怒羅炎門','まだまだおるぞ！']]))return;allyGone();
+  await talk([['白バイ隊員 村上','十六人、全員確保！ ……黒田さん、とんでもない人ですね。'],['','止められたメンバーは、白バイ隊に引き渡された。']]);if(tok!==runToken)return;stDone('中洲で、青い服のグループ十六人がまとめて取り押さえられる','@中洲の夜回り');},
+ async tok=>{const q=stLoc();const m=npc('blue',q.x+1.4,q.z+.6,0,'捕まったメンバー');m.m=true;await talk([['捕まったメンバー','……総長の居場所なんか、言えるか。']]);if(tok!==runToken)return;
+  await choose('どう話す？',['「言わんなら、もう一発いくぞ」','「お前の仲間は、もう全員捕まった。言っても言わんでも同じだ」','「仲間を売れとは言わん。総長に会って、話をつけたいだけだ」'],2,['……脅しても、口はかたくなるだけだ。','……かえって意地を張らせてしまった。']);if(tok!==runToken)return;
+  await talk([['捕まったメンバー','……総長は、博多ふ頭の倉庫におる。でも、ほんとは、もうやめたいやつも多いんよ……'],['鉄二','なら、俺が終わらせてくる。']]);removeActor(m);if(tok!==runToken)return;
+  await reach(stp('port'),6,'博多ふ頭へ');if(tok!==runToken)return;stDone('カラーギャングの総長、博多ふ頭に潜伏か','@港の朝');},
+ async tok=>{const q=stLoc();const r=await stEnter('wh',q,'怒羅炎門 たまり場');
+  if(!await brawl(tok,rp(r,0,2),8,foe(11,{name:'怒羅炎門 親衛隊',look:'blue'}),'親衛隊を倒せ',[['親衛隊','総長のところへは行かせん！']]))return;
+  if(!await bossFight(tok,rp(r,0,6),boss(11,{name:'総長 濱崎 大悟',look:'blue',hp:480,scale:1.12}),[['総長 濱崎 大悟','青い服で走りゃ、誰も俺らを止められん。……それが怒羅炎門たい。'],['鉄二','爆音で走って、屋台の客や夜道の人をおびえさせて、何が強さだ。'],['総長 濱崎 大悟','言うやないか……来いや！']]))return;
+  await talk([['総長 濱崎 大悟','……負けたわ。俺らは、ただ、目立ちたかっただけかもしれん。'],['総長 濱崎 大悟','怒羅炎門は、今日で解散する。……警察には、自分で行く。'],['白バイ隊員 村上','その言葉、確かに聞きました。']]);if(tok!==runToken)return;await exitRoom();
+  addMsg('murakami','怒羅炎門、解散届が出たそうです。夜の大通りが、静かになりました。');stDone('カラーギャング「怒羅炎門」が解散。総長が自ら出頭','@博多っ子速報');}];
+// 第十二部 大麻工場を叩け（麻薬密売組織〈グリーンハウス〉／トクリュウの指示役「榊」）。育て方・売り方は描かない
+ST[12]=[
+ async tok=>{const q=stLoc();await talk([['','中洲の路地。帽子の男が、若い客に小さな袋を見せている。'],['鉄二','（売人か……）']]);if(tok!==runToken)return;
+  if(!await runner(tok,near(q,8,6),'dealer','売人','売人を追え'))return;
+  await talk([['売人','し、品物は、外国のじゃない……。福岡のすぐ近くの、山あいの工場で作っとる……'],['売人','平尾のほうから、運び屋の車が毎晩……'],['鉄二','その車、止める。']]);if(tok!==runToken)return;
+  const k=npc('suit',P.x+1.6,P.z+1,Math.PI,'捜査官 黒木');k.m=true;await talk([['捜査官 黒木','麻薬の捜査をしている黒木です。芦塚さんから聞いている。……一般の方に頼むのは本意ではないが、運び屋の車を見失いたくない。']]);removeActor(k);if(tok!==runToken)return;
+  addMsg('kuroki','運び屋の車は平尾から南へ。くれぐれも無理はしないでください。');stDone('中洲の路地で売人が取り押さえられる','@中洲の夜回り');},
+ async tok=>{const q=stLoc();giveCar({x:q.x+3,z:q.z+3});
+  const c=await carChase(tok,{at:{x:-110+3.4,z:430},a:0,kind:'van',path:PATHS[13],idx:1,v:13,hp:180,label:'平尾から南へ走る運び屋の車を止めろ'});if(!c)return;if(P.car)exitCar(true);
+  if(!await brawl(tok,{x:c.x,z:c.z},3,foe(12,{name:'運び屋',look:'thug'}),'運び屋を倒せ'))return;
+  await talk([['運び屋','工場の場所は……カーナビに……']]);if(tok!==runToken)return;stDone('平尾の南で、運び屋の車が止められる','@平尾ナウ');},
+ async tok=>{const q=stLoc();card('山あいへ（遠出）','—— 古い工場 ——');await waitT(.8);if(tok!==runToken)return;const r=await stEnter('fac',q,'山あいの古い工場');
+  const g=[{x:r.cx-12,z:r.cz-11,x2:r.cx+12,z2:r.cz-11},{x:r.cx+12,z:r.cz-1,x2:r.cx-12,z2:r.cz-1},{x:r.cx-12,z:r.cz+9,x2:r.cx+12,z2:r.cz+9}].map(o=>Object.assign(o,{name:'工場の見張り',look:'thug'}));
+  if(!await sneak(tok,Object.assign(rp(r,-13,8),{r:2}),g,'見つからずに奥の事務所へ。証拠を押さえろ',true))return;
+  await talk([['','事務所の机に、出荷の記録と、指示を受けた電話の記録。'],['鉄二','（指示役は「榊」……。第一部の工藤 蓮より、さらに上か）'],['捜査官 黒木（電話）','証拠、確かに受け取った。工場はこちらで押さえる。']]);if(tok!==runToken)return;await exitRoom();stDone('山あいの古い工場で、違法な栽培拠点が見つかる','@博多っ子速報');},
+ async tok=>{const q=stLoc();const r=await stEnter('den',q,'グリーンハウス');ally('suit',r.cx-2,r.cz-6,'捜査官 黒木');
+  if(!await brawl(tok,rp(r,0,2),6,foe(12,{name:'グリーンハウスの手下',look:'thug'}),'手下を倒せ（1/2）',[['グリーンハウスの手下','工場がやられた！ ここも嗅ぎつけられたぞ！']]))return;
+  if(!await brawl(tok,rp(r,0,2),6,foe(12,{name:'グリーンハウスの手下',look:'suit'}),'手下を倒せ（2/2）'))return;allyGone();
+  await talk([['捜査官 黒木','榊は、ここにはいない。……港の倉庫に、最後の荷を集めているはずだ。']]);if(tok!==runToken)return;await exitRoom();stDone('博多の密売組織のアジトに、捜査官が踏み込む','@博多っ子速報');},
+ async tok=>{const q=stLoc();const r=await stEnter('wh',q,'グリーンハウス 最後の倉庫');ally('suit',r.cx-2,r.cz-12,'捜査官 黒木');
+  if(!await bossFight(tok,rp(r,0,4),boss(12,{name:'指示役 榊',look:'suit',hp:520,scale:1.08}),[['指示役 榊','工藤 蓮か。あれは使い捨ての駒だった。……私も、誰かの駒かもしれんがね。'],['鉄二','誰の駒だろうが、ここで止まってもらう。']],foe(12,{n:4,name:'グリーンハウスの手下',look:'thug'})))return;
+  allyGone();const k=npc('suit',P.x+1.6,P.z+1,Math.PI,'捜査官 黒木');k.m=true;
+  await talk([['捜査官 黒木','榊、確保。……黒田さん、ありがとうございました。'],['指示役 榊','……凪（なぎ）。私に指示を出していたのは、そう名乗る人物だ。顔は見たことがない。'],['','薬物は、一度でもだめ。誘われたら断る。困ったら、家族や警察に相談を。']]);removeActor(k);if(tok!==runToken)return;await exitRoom();
+  stDone('トクリュウの指示役「榊」逮捕。違法薬物の栽培拠点も摘発','@博多っ子速報');}];
+// 第十三部 顔のない指示役（これまでの悪をすべて操っていた〈凪〉）
+ST[13]=[
+ async tok=>{await talk([['芦塚刑事（電話）','黒田。……落ち着いて聞け。お前の名前で「これまでの事件は全部、黒田がやらせていた」という通報が入った。'],['芦塚刑事（電話）','写真まで出回っとる。上は、お前を手配すると言っとる。俺は信じとらん。だが、今は逃げろ。']]);if(tok!==runToken)return;
+  stNews('中洲の黒田鉄二、一連の事件の黒幕か？（未確認）','@炎上ウォッチ');
+  if(!await escape(tok,3,'手配された！ 警察を振り切れ（芦塚刑事は味方。今は逃げるしかない）'))return;
+  await reach(stp('snack'),3,'千鶴ママのスナックへ身を隠せ');if(tok!==runToken)return;await enterRoom(ROOMS.snack);
+  await talk([['千鶴ママ','テツ……！ 早う入り。……あんたが、そげなことするわけなか。'],['鉄二','誰かが、俺に全部かぶせようとしとる。……凪、って名前の誰かが。'],['千鶴ママ','あんたが助けた人たちが、街じゅうにおるやろ。……ひとりで抱えんと。']]);if(tok!==runToken)return;await exitRoom();
+  stDone('黒田鉄二の手配に、中洲の人たちから「ありえない」の声','@中洲の夜回り');},
+ async tok=>{const q=stLoc();card('タクシーで百道浜へ','—— 海辺のタワー ——');await waitT(.8);if(tok!==runToken)return;const r=await stEnter('tower',q,'海辺のタワー 展望フロア');
+  const g=[{x:r.cx-8,z:r.cz-6,x2:r.cx+8,z2:r.cz-6},{x:r.cx+8,z:r.cz+5,x2:r.cx-8,z2:r.cz+5},{x:r.cx-4,z:r.cz+8,x2:r.cx+4,z2:r.cz+8}].map(o=>Object.assign(o,{name:'凪の手の者'}));
+  if(!await sneak(tok,Object.assign(rp(r,0,-2),{r:1.8}),g,'展望フロアの端末へ',true))return;
+  await talk([['','端末に、これまでの事件の資金の流れ。すべての行き先に、同じ印――波の形の「凪」。'],['鉄二','ハーメルン、海鴉、ナイトシフト、蜘手、白狐、ブラックタイド、怒羅炎門、グリーンハウス……全部、こいつか。']]);if(tok!==runToken)return;await exitRoom();
+  stDone('百道浜のタワーに不審な侵入者。警備員が追うも見失う','@百道浜ナウ');},
+ async tok=>{const V=[[stp('kego'),'ol','陽菜',['陽菜','あの夜、鉄二さんは若い子たちを家に帰しただけです。私が証言します！']],[stp('kushida'),'happi','健太',['健太','流の仲間を疑うやつは、町内が許さんっすよ。祭りの朝の写真、全部出します！']],
+    [stp('dealer'),'ol','整備士 美咲',['整備士 美咲','ナイトシフトの車のナビの記録、まだ持ってます。指示はずっと別の誰かから来てました。']],[stp('tenjin'),'ol','留学生 リン',['留学生 リン','鉄二さんは、私を助けてくれた。警察の人にも、そう話しました。']]];
+  for(let i=0;i<4;i++){if(!await visit(tok,V[i][0],`助けた仲間に会い、証言を集めろ（${i}/4）`,V[i][1],V[i][2],[V[i][3]]))return;}
+  await talk([['芦塚刑事（電話）','黒田。証言が次々に届いとる。……お前を信じとる人間が、こんなにおるとはな。']]);if(tok!==runToken)return;stDone('「黒田さんに助けられた」の証言、ヨルスナで次々と','@中洲の夜回り');},
+ async tok=>{const q=stLoc();await talk([['','ヨルスナでは、うその噂が燃え広がっている。本当の証拠で、ひとつずつ打ち消していく。']]);if(tok!==runToken)return;
+  for(const [qq,o,ok] of [['「黒田が若者を集めていた」といううわさ',['怒りの言葉を書きこむ','陽菜の証言と、名簿が警察に渡った日付を出す','何も言わない'],1],['「黒田が車を盗ませていた」という写真',['写真は加工されていると叫ぶ','その夜、黒田は浄水通りで盗難車を止めていた――目撃と車の記録を出す','写真を消せと迫る'],1],['「黒田が売人を雇っていた」という投稿',['投稿した人を探し出す','捜査官 黒木が「黒田さんは協力者」と出した発表を示す','言い返す'],1]]){
+    await choose(qq+'。どう打ち消す？',o,ok,'……それでは、火に油を注ぐだけだ。');if(tok!==runToken)return;toast('うそが、ひとつ消えた',1.4);}
+  if(!await brawl(tok,near(P,0,6),5,foe(13,{name:'凪の手の者',look:'suit'}),'凪の手の者を倒せ',[['凪の手の者','余計なことを……。黙らせろ。']]))return;
+  stNews('「黒田鉄二が黒幕」は誤り。警察が発表、手配を取り消し','@博多っ子速報');stDone('黒田鉄二の手配、取り消し。うその投稿の出どころを警察が捜査','@博多っ子速報');},
+ async tok=>{const q=stLoc();await reach(q,3,'福博であい橋へ');if(tok!==runToken)return;
+  await talk([['凪（電話）','……ひさしぶりだな、テツ。'],['鉄二','……その声。'],['凪（電話）','五年前のことを、覚えているか。……あの橋の上で、お前が言ったことを。'],['凪（電話）','お前が守ると言った街は、俺が全部いただく。'],['','電話が切れた。橋の両側から、凪の手の者たちが現れた。']]);if(tok!==runToken)return;
+  if(!await brawl(tok,near(q,0,6),6,foe(13,{name:'凪の手の者',look:'suit'}),'凪の手の者を倒せ'))return;
+  await talk([['鉄二','……凪人。お前なのか。']]);if(tok!==runToken)return;stDone('福博であい橋で乱闘騒ぎ。駆けつけた警察が男たちを確保','@中洲の夜回り');}];
+// 第十四部 五年前（回想。画面はセピア色）
+ST[14]=[
+ async tok=>{await talk([['','―― 五年前。'],['','中洲のネオンは、今より少しだけ暗かった。']]);if(tok!==runToken)return;
+  const P3=[[stp('yatai'),'gen','若い頃の源さん',['若い頃の源さん','テツ！ 凪人と一緒か？ ラーメン、大盛りにしとくぞ！']],[stp('snack'),'mama','若い頃の千鶴ママ',['若い頃の千鶴ママ','あんたたち、また夜遊び？ ……ちゃんと、朝には帰りなさいよ。']],[stp('bridge'),'student','早瀬 凪人',['早瀬 凪人','遅いぞ、テツ。……ここから見る中洲が、いちばん好きなんだ。']]];
+  for(let i=0;i<3;i++){if(!await visit(tok,P3[i][0],`五年前の中洲を歩け（${i}/3）`,P3[i][1],P3[i][2],[P3[i][3]]))return;}
+  stDone('','@中洲の夜回り');},
+ async tok=>{const q=stLoc();const n=npc('student',q.x+1.4,q.z+.6,0,'早瀬 凪人');n.m=true;
+  await talk([['早瀬 凪人','テツ。俺たち、いつかこの街を守る男になろうな。'],['鉄二','ああ。……誰に頼まれんでもな。'],['早瀬 凪人','約束だ。この橋に誓って。'],['','そこへ、酔った不良たちが絡んできた。']]);removeActor(n);if(tok!==runToken)return;
+  ally('student',P.x+2,P.z+1,'早瀬 凪人');if(!await brawl(tok,near(q,0,6),4,foe(14,{name:'不良',look:'thug'}),'凪人と二人で不良を追い払え'))return;allyGone();
+  await talk([['早瀬 凪人','ははっ、俺たち、最強だな。'],['鉄二','……ああ。']]);if(tok!==runToken)return;stDone('','@中洲の夜回り');},
+ async tok=>{const q=stLoc();await talk([['','―― あの夜。凪人は、店の金を盗んだと疑われた。仕組んだのは、当時の福博連合の幹部「真柴」。'],['早瀬 凪人','俺じゃない……！ テツ、信じてくれ！'],['鉄二','わかっとる。……真柴の手下が来る。下がっとけ。']]);if(tok!==runToken)return;
+  if(!await brawl(tok,near(q,0,6),5,foe(14,{name:'真柴の手下',look:'suit'}),'真柴の手下を倒せ'))return;
+  await talk([['','サイレンが近づく。真柴の手下は逃げ、残ったのは、倒れた男たちと鉄二と凪人だけだった。'],['警察官','誰がやった！'],['早瀬 凪人','テツ……'],['鉄二','……俺がやった。こいつは、関係ない。'],['','凪人をかばって、鉄二は罪をかぶった。']]);if(tok!==runToken)return;stDone('','@中洲の夜回り');},
+ async tok=>{await enterRoom(ROOMS.snack);await talk([['若い頃の千鶴ママ','テツ……街を出るって、本当？'],['鉄二','俺がおると、凪人まで疑われる。……あいつには、言わんでくれ。'],['若い頃の千鶴ママ','黙って行くの？ あの子、きっと……'],['鉄二','いつか、帰ってくる。この街を守れる男になって。'],['','鉄二は、千鶴ママにだけ別れを告げて、中洲を去った。'],['','残された凪人は、守られたことを知らないまま、「置いていかれた」と思った――。']]);if(tok!==runToken)return;await exitRoom();stDone('','@中洲の夜回り');},
+ async tok=>{await talk([['','―― 現在。'],['鉄二','（凪……早瀬 凪人。お前は、あの夜からずっと、俺を恨んどったんか）'],['芦塚刑事（電話）','黒田。凪の正体がわかった。早瀬 凪人……お前の幼なじみだな。'],['芦塚刑事（電話）','年越しのカウントダウンの夜、街じゅうで何かを起こすつもりらしい。……止めるなら、手を貸す。'],['鉄二','ああ。……あいつは、俺が止める。']]);if(tok!==runToken)return;
+  stDone('年越しの夜、中洲・天神・博多で大規模な騒ぎの予告。警察が警戒','@博多っ子速報');}];
+// 第十五部 仁義（凪＝早瀬 凪人）
+ST[15]=[
+ async tok=>{await enterRoom(ROOMS.snack);await talk([['千鶴ママ','テツ……今夜はカウントダウン。街じゅうで騒ぎが起きとるって。'],['千鶴ママ','……凪人くんのこと、あたしは知っとった。五年間、ずっと言えんかった。ごめんね。'],['鉄二','ママのせいやない。……行ってくる。']]);if(tok!==runToken)return;await exitRoom();
+  const L=[[stp('tenjin'),'天神'],[stp('nakasuN'),'中洲'],[stp('hakata'),'博多駅前']];
+  for(let i=0;i<3;i++){await reach(L[i][0],5,`${L[i][1]}の騒ぎを止めろ（${i}/3）`);if(tok!==runToken)return;if(!await brawl(tok,near(L[i][0],0,6),4,foe(15,{name:'凪の手の者',look:'suit'}),`${L[i][1]}の騒ぎを止めろ`))return;}
+  stDone('カウントダウンの夜、街のあちこちで騒ぎ。謎の男が次々と止めていく','@博多っ子速報');},
+ async tok=>{const q=stLoc();await talk([['鉄二','（騒ぎが多すぎる。……ひとりじゃ、無理か）'],['','スマホが鳴った。これまでに助けた仲間たちからの、メッセージ。'],['','「鉄二さん、どこに行けばいい？」']]);if(tok!==runToken)return;
+  ally('thug',q.x+2,q.z+1,'鬼塚 剛');ally('work',q.x-2,q.z+1,'大浦のおやっさん');ally('cop',q.x+2,q.z-1,'白バイ隊員 村上');ally('happi',q.x-2,q.z-1,'健太');
+  await talk([['鬼塚 剛','借りを返しに来たぞ。'],['大浦のおやっさん','港の男も、黙っとらん。'],['白バイ隊員 村上','警察も一緒です！'],['健太','流の仲間ですけん！']]);if(tok!==runToken)return;
+  if(!await brawl(tok,near(q,0,8),6,foe(15,{name:'凪の手の者',look:'suit'}),'仲間と一緒に戦え（1/2）'))return;
+  if(!await brawl(tok,near(P,0,8),6,foe(15,{name:'凪の手の者',look:'suit'}),'仲間と一緒に戦え（2/2）'))return;allyGone();
+  await talk([['','陽菜、美咲、ミオ、鷲尾、リン、黒木、藤堂……。仲間たちが、それぞれの街で騒ぎを止めていく。'],['鉄二','……ありがとう。あとは、俺が行く。']]);if(tok!==runToken)return;stDone('年越しの夜、街の人たちが力を合わせて騒ぎを止めた','@中洲の夜回り');},
+ async tok=>{let si=-1,h=0;STAIRS.forEach((s,i)=>{if(STAIRB[i]&&s[3]>h){const A=stairBld(i);if(A){h=s[3];si=i;}}});const A=stairBld(si),base=STAIRB[si];
+  await reach(base,4,'凪の拠点の高層ビルへ');if(tok!==runToken)return;await reachUp(roofPt(A),'非常階段で屋上まで上れ');if(tok!==runToken)return;
+  await talk([['','屋上。年越しの風が冷たい。'],['鉄二','……来たぞ、凪人。']]);if(tok!==runToken)return;STL.daihaku=Object.assign({x:base.x,z:base.z},{ok:1});stDone('','@中洲の夜回り');},
+ async tok=>{const q=stLoc();const r=await stEnter('roof',q,'凪の拠点 屋上');
+  if(!await bossFight(tok,rp(r,0,4),{name:'凪 早瀬 凪人',look:'suit',hp:760,dmg:17,guard:.5,money:0,scale:1.06},[['凪 早瀬 凪人','テツ。……五年前、お前は何も言わずに消えた。俺は、置いていかれたんだ。'],['鉄二','……言えんかった。言えば、お前まで巻きこんだ。'],['凪 早瀬 凪人','言い訳はいらん。拳で語れ。あの橋の上で、誓ったみたいにな。']]))return;
+  await talk([['凪 早瀬 凪人','……ははっ。やっぱり、強いな、テツは。'],['鉄二','凪人。あの夜……お前をかばったこと、後悔はしとらん。ただ、ひと言、言えばよかった。'],['鉄二','……すまんかった。'],['凪 早瀬 凪人','…………。'],['凪 早瀬 凪人','……もう、いい。俺が自分で、芦塚さんのところへ行く。'],['','東の空が、少しだけ明るくなった。']]);if(tok!==runToken)return;await exitRoom();
+  stDone('','@中洲の夜回り');},
+ async tok=>{ensureGen();const q=stLoc();const N=[['salary','芦塚刑事'],['suit','早瀬 凪人'],['mama','千鶴ママ'],['ol','陽菜'],['work','大浦のおやっさん'],['happi','健太'],['suit','藤堂'],['ol','美咲'],['ol','ミオ'],['thug','鬼塚 剛'],['oldman','鷲尾'],['ol','リン'],['cop','村上'],['suit','黒木']];
+  const G=N.map(([lk,nm],i)=>{const a=i/N.length*TAU;const e=npc(lk,q.x+Math.sin(a)*4.5,q.z+3+Math.cos(a)*3,a+Math.PI,nm);e.m=true;return e;});
+  await talk([['芦塚刑事','早瀬 凪人は、自分から来た。……これまでの事件のこと、全部話すそうだ。'],['早瀬 凪人','テツ。……いつか、またこの屋台で。'],['鉄二','ああ。大盛りでな。'],['源さん','おう、そん時はおごっちゃる！'],['千鶴ママ','……おかえり、テツ。今度こそ、本当に。'],['','屋台の灯の下で、仲間たちと迎える、中洲の朝焼け。']]);G.forEach(removeActor);if(tok!==runToken)return;
+  stDone('年越しの騒ぎを起こした指示役「凪」が自首。中洲に朝が来た','@博多っ子速報');
+  $('ending').querySelector('h2').textContent='第十五部 完　―― 仁義 ――';$('endtx').innerHTML='拳で語り合ったふたりは、五年ぶりに同じ朝を見た。<br>凪人は罪をつぐなうために、鉄二は街を守るために、それぞれの道を歩き出す。<br>中洲のネオンは今夜も那珂川に揺れ、屋台には湯気が立ちのぼる。<br>――仁義の物語は、ここで幕を下ろす。<br><br><small style="opacity:.85">ご愛読ありがとうございました。クリア後も、街は自由に歩けます。</small>';mode='ending';$('ending').style.display='flex';}];
 function nearSDoor(){for(const d of DOORS2){if(S2TRY[d.i])continue;if(Math.abs(P.y-d.y)<.5&&Math.abs(d.x-P.x)<1.2&&Math.abs(d.z-P.z)<1.2&&Math.hypot(d.x-P.x,d.z-P.z)<1.2)return d;}return null;}
 function tryDoor(d){if(S2TRY[d.i]||mission||S.room)return;if(hostiles().some(h=>dist(h,P)<7)){toast('まわりの敵を片付けてからだ',1.6);return;}S2TRY[d.i]=1;
   if(Math.random()<S2.p){toast('……開いた！ 奥から、酒とタバコのにおいがする',1.8);runMission(raidDef(d));}
@@ -3369,6 +3841,7 @@ function tryDoor(d){if(S2TRY[d.i]||mission||S.room)return;if(hostiles().some(h=>
 let nsT=0,nsC=null;
 function nearStairs(){if(S.t<nsT&&nsC)return nsC;nsT=S.t+1;let best=null,bd=1e9;const open=new Set();for(const d of DOORS2)if(!S2TRY[d.i])open.add(d.si);for(const si of open){const b=STAIRB[si];if(!b)continue;const dd=Math.hypot(b.x-P.x,b.z-P.z);if(dd<bd){bd=dd;best=b;}}nsC=best;return best;}
 function useMarker(m){if(m.kin){kinkoUse(m);return;}if(m.id==='dealer'){openDealer();return;}if(m.door){enterShopDoor(m.door);return;}if(m.room){if(m.k==='exit'){S.shopIn=null;exitRoom();return;}if(m.booth){openBooth(m.booth);return;}const d=S.shopIn;openGenMenu(m.room==='gSake'?'sake':d?d.cat:'shop',d?d.nm:ROOMS[m.room].n);return;}
+  if(m.id==='st'){runMission(stDef());return;}
   if(m.id==='s2'){runMission(!S.s2?S2.a:S.s2===1?S2.b:S2['c'+S.s2]);return;}if(m.venue){if(m.k==='exit')leaveVenue();else openVenueMenu(m.venue);return;}if(VENUES[m.id]){enterVenue(m.id);return;}if(m.k==='shop'){openShop(m.id);return;}if(S.wanted>0&&m.k!=='shop'){toast('警察に追われている！ まず振り切れ',2);return;}
   if(m.id==='main')runMission(MAINS[S.ch]);else runMission(SUBS[m.id]);}
 
@@ -3545,11 +4018,11 @@ function updEncounter(){
 
 // ================= DEATH / SAVE =================
 function die(){mode='dead';$('deadtx').textContent='病院送り。治療費で所持金の1割を失い、進行中のミッションは中断される。';$('dead').style.display='flex';Ads.onDead();if(mission!==reviveFor){reviveFor=mission;reviveN=0;}const b=$('bRevivePay');b.style.display=Kinko.on?'block':'none';b.disabled=false;reviveLbl();}
-function cleanupMission(){runToken++;mission=null;waiters.length=0;for(const a of actors.slice())if(a.m||(a.npc&&a!==roomNPC.mama)||a.hostile)removeActor(a);gen=null;miki=null;showBoss(null);setGoal(null,'');S.target=null;}
+function cleanupMission(){runToken++;stCleanup();mission=null;waiters.length=0;for(const a of actors.slice())if(a.m||(a.npc&&a!==roomNPC.mama)||a.hostile)removeActor(a);gen=null;miki=null;showBoss(null);setGoal(null,'');S.target=null;}
 $('bRevive').onclick=()=>{$('dead').style.display='none';cleanupMission();S.venue=null;if(P.car)exitCar(true);S.room=null;scene.fog.near=40;scene.fog.far=200;S.wanted=0;
   for(const c of cars.slice())if(c.police)removeCar(c);if(Ads.freeHosp)Ads.freeHosp=false;else S.money=Math.floor(S.money*.9);$('bAdHosp').style.display='none';P.hp=S.maxhp;P.down=false;P.downT=0;P.x=POS.hosp.x;P.z=POS.hosp.z;P.a=Math.PI/2;camYaw=P.a;mode='play';refreshMarkers();save();
   post('博多中央病院から、ガラの悪い人が退院していった','@天神OL日記');Ads.soon('hospital');};
-function save(){const d={v:2,tools:S.tools,bag:S.bag,swords:S.swords,luxc:S.luxc,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',s2:S.s2||0,s2n:S.s2n||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
+function save(){const d={v:2,tools:S.tools,bag:S.bag,swords:S.swords,luxc:S.luxc,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',s2:S.s2||0,s2n:S.s2n||0,st:S.st||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
 function load(){try{return JSON.parse(localStorage.getItem('nakasu_night_v1')||'null');}catch(e){return null;}}
 
 // ================= MENUS =================
@@ -3559,9 +4032,9 @@ $('bPause').onclick=()=>{if(mode==='play')openPause();};$('bResume').onclick=clo
 $('bQ').onclick=()=>{Q=(Q+2)%3;applyQ();toast('画質：'+QN[Q]+(Q===0?'（影・光のにじみ・雨なし）':''),1.6);};
 const openSpon=()=>{$('spon').style.display='flex';};$('bSpon').onclick=openSpon;$('bSpon2').onclick=openSpon;$('bSponClose').onclick=()=>{$('spon').style.display='none';};
 $('bTitle').onclick=()=>{save();location.reload();};
-$('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast(S.s2>=6?'自由行動：非常階段の扉の奥には、まだ隠れた店があるかも':'第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
+$('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast((S.st||0)>=65?'自由行動：仁義の物語は完結。街は自由に歩ける':S.s2>=6?((S.st||0)?'次のストーリーは黄色い「！」へ':'第三部 開幕：天神の黄色い「！」へ'):'第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
 function begin(data){setTimeout(()=>{applyKinko();kinkoTick();},0);initAudio();Ads.start=Ads.now();document.body.classList.remove('ttl');$('title').style.display='none';mode='play';
-  if(data){S.money=data.money||0;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.cineDay=data.cineDay||'';S.tools=data.tools||{};S.bag=data.bag||{};S.swords=data.swords||{};S.luxc=data.luxc||{};S.dailyDay=data.dailyDay||'';S.dailyPend=data.dailyPend||null;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
+  if(data){S.money=data.money||0;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.st=data.st||0;S.cineDay=data.cineDay||'';S.tools=data.tools||{};S.bag=data.bag||{};S.swords=data.swords||{};S.luxc=data.luxc||{};S.dailyDay=data.dailyDay||'';S.dailyPend=data.dailyPend||null;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
   P.x=POS.start.x;P.z=POS.start.z;P.a=Math.PI/2;
   if(data){try{const r=JSON.parse(sessionStorage.getItem('nakasu_ret')||'null');sessionStorage.removeItem('nakasu_ret');if(r&&walkable(r.x,r.z)){P.x=r.x;P.z=r.z;}}catch(e){}}
   camYaw=P.a;refreshMarkers();S.nextEnc=S.t+25;setTimeout(()=>Net.pullGrants(),1500);
@@ -3719,7 +4192,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>
