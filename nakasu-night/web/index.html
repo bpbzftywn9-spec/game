@@ -1237,7 +1237,7 @@ function buildWorld(){
   const sk=Object.keys(SIGNGEO);for(const k of sk){const e=SIGNGEO[k];e.mesh=new THREE.Mesh(mergeGeos(e.g),e.s.m);scene.add(e.mesh);}
   flickerMats=sk.filter(k=>SIGNGEO[k].s.st==='neon').slice(0,6).map(k=>SIGNGEO[k].s.m);
   // rooms
-  buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','hbar','gSake'])buildRoom(ROOMS[k]);buildStRooms();
+  buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','hbar','gSake','conv'])buildRoom(ROOMS[k]);buildStRooms();
   lin(scene);makeRain();
 }
 function addLeaf(g){const ng=g.index?g:g;if(!ng.index){const n=ng.attributes.position.count;const idx=[];for(let i=0;i<n;i++)idx.push(i);ng.setIndex(idx);}if(!ng.attributes.uv){ng.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(ng.attributes.position.count*2),2));}addGeo('leaf',ng);}
@@ -1258,10 +1258,11 @@ function makeYatai(x,z,name,col,flip){const g=new THREE.Group();g.position.set(x
   for(const zz of [-.8,0,.8])box(.35,.55,.35,0x8a2a1a,1.6,.28,zz,g);
   BLD.push({...XR(-.85,1.1),z0:z-1.45,z1:z+1.45,h:2.4});return {x,z,g};}
 // interiors (far outside the city)
-const ROOMS={izakaya:{n:'居酒屋 ほたる',cx:1300,cz:200,w:16,d:12,col:0x3a2616,light:0xffb060,out:{x:2.4,z:-34,a:-Math.PI/2}},club:{n:'CLUB LUMINAS',cx:1300,cz:270,w:20,d:14,col:0x0c0a1a,light:0x7a4aff,out:{x:-99.8,z:-52,a:-Math.PI/2}},snack:{n:'スナック 月光',cx:1300,cz:0,w:14,d:10,col:0x4a1a34,light:0xff6aa8,out:{x:37,z:-22,a:-Math.PI/2}},bar:{n:'BAR 玄',cx:1300,cz:60,w:16,d:11,col:0x1a1418,light:0xff4a2a,out:{x:23,z:58,a:Math.PI/2}},yahman:{n:'BAR YAHMAN',cx:1300,cz:130,w:18,d:13,col:0x140a12,light:0xff4a1a,out:{x:51,z:3.4,a:Math.PI}}};
+const ROOMS={izakaya:{n:'居酒屋 ほたる',cx:1300,cz:200,w:16,d:12,col:0x3a2616,light:0xffb060,noBar:1,out:{x:2.4,z:-34,a:-Math.PI/2}},club:{n:'CLUB LUMINAS',cx:1300,cz:270,w:20,d:14,col:0x0c0a1a,light:0x7a4aff,out:{x:-99.8,z:-52,a:-Math.PI/2}},snack:{n:'スナック 月光',cx:1300,cz:0,w:14,d:10,col:0x4a1a34,light:0xff6aa8,out:{x:37,z:-22,a:-Math.PI/2}},bar:{n:'BAR 玄',cx:1300,cz:60,w:16,d:11,col:0x1a1418,light:0xff4a2a,out:{x:23,z:58,a:Math.PI/2}},yahman:{n:'BAR YAHMAN',cx:1300,cz:130,w:18,d:13,col:0x140a12,light:0xff4a1a,out:{x:51,z:3.4,a:Math.PI}}};
 /* 街の店・商業施設・隠れぼったくりバーの店内（2026年11月30日）。入った入口へ出る（out は入るときに決める） */
 const OUT0={x:0,z:0,a:0};
-Object.assign(ROOMS,{gIzakaya:{n:'居酒屋',cx:1300,cz:340,w:16,d:12,col:0x3a2616,light:0xffb060,style:'izakaya',out:OUT0},gBar:{n:'BAR',cx:1300,cz:400,w:14,d:10,col:0x1a1418,light:0xffa04a,style:'bar',out:OUT0},
+Object.assign(ROOMS,{gIzakaya:{n:'居酒屋',cx:1300,cz:340,w:16,d:12,col:0x3a2616,light:0xffb060,style:'izakaya',noBar:1,out:OUT0},
+  conv:{n:'ヨカマート',cx:1600,cz:830,w:16,d:14,col:0xcfd2d4,floor:0xb8b8b4,light:0xf4f8ff,style:'conv',noBar:1,out:OUT0},gBar:{n:'BAR',cx:1300,cz:400,w:14,d:10,col:0x1a1418,light:0xffa04a,style:'bar',out:OUT0},
   gSnack:{n:'スナック',cx:1300,cz:460,w:14,d:10,col:0x3a1a2a,light:0xff7ab0,style:'snack',out:OUT0},gRamen:{n:'らーめん',cx:1300,cz:520,w:12,d:10,col:0xe0d4b8,floor:0x5a4a3a,light:0xfff0d0,style:'ramen',out:OUT0},
   gCafe:{n:'喫茶',cx:1300,cz:580,w:12,d:10,col:0x4a3424,light:0xffd8a0,style:'cafe',out:OUT0},gShop:{n:'店',cx:1300,cz:640,w:14,d:12,col:0xeeeeee,floor:0xc8c8c8,light:0xffffff,style:'shop',noBar:1,out:OUT0},
   mall:{n:'ショッピングモール',cx:1300,cz:730,w:30,d:24,col:0xcdc3b4,floor:0x9a8a74,light:0xfff4e0,style:'mall',noBar:1,out:OUT0},hbar:{n:'会員制',cx:1300,cz:820,w:16,d:12,col:0x120818,light:0xb04aff,style:'hbar',out:OUT0},
@@ -1272,7 +1273,7 @@ const MALLB=[['apparel',-1,-5,'服を見る','APPAREL',0x2a3a5a],['acc',-1,5,'�
 /* 部屋の明かりは共通の1つ（＋ディスコの4つ）を、入った部屋へ動かす（明かりの数を増やさない） */
 const RL=new THREE.PointLight(0xffffff,0,26,1.4);RL.position.set(0,-50,0);scene.add(RL);
 const DISCO=[0,1,2,3].map(()=>{const l=new THREE.PointLight(0xffffff,0,15,1.6);l.position.set(0,-50,0);scene.add(l);return l;});
-function roomLights(r){RL.color.set(r.light);RL.intensity=r.style==='mall'?2:1.5;RL.distance=r.w>20?46:26;RL.position.set(r.cx,3.8,r.cz);
+function roomLights(r){RL.color.set(r.light);RL.intensity=r.style==='mall'?2:r.style==='conv'?1.25:1.5;RL.distance=r.w>20?46:26;RL.position.set(r.cx,3.8,r.cz);
   DISCO.forEach((l,i)=>{const c=r.discoC&&r.discoC[i];l.intensity=c?1.4:0;if(c)l.color.set(c);l.position.set(r.cx,3.5,r.cz);});r.disco=r.discoC?DISCO.slice(0,r.discoC.length):null;}
 function setRoomSign(r,t){if(r.signP)r.signP.material=signTex(t,r.signCol||'#ff3d8b',false).m;}
 // ===== 地酒の店 いろは（2026年11月30日、オーナーの指示で本物の酒屋らしく）=====
@@ -1285,6 +1286,125 @@ const strawTex=()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#d8c79a';g.fillRect(
   for(const y of [10,h-10]){g.fillStyle='#5a3a1a';g.fillRect(0,y-3,w,6);}g.fillStyle='#b8202a';g.beginPath();g.arc(w*.25,h/2,34,0,TAU);g.fill();g.fillStyle='#fff';g.font='700 34px '+JFONT;g.textAlign='center';g.textBaseline='middle';g.fillText('地酒',w*.25,h/2+2);
   g.fillStyle='#1a1410';g.font='700 26px '+JFONT;g.fillText('博多いろは',w*.68,h/2+2);});
 const sugiTex=()=>canvasTex(128,128,(g,w,h)=>{g.fillStyle='#5a6a2a';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=pick(['#3e4c1c','#6e7a34','#7a6a34','#4a5a22','#8a7a44']);g.fillRect(rand(0,w),rand(0,h),rand(1,4),rand(1,4));}});
+// ---- 居酒屋の内装（2026年12月1日、オーナーの指示「全ての居酒屋の内装を整えて」）----
+// 居酒屋 ほたる（物語の店）と、街の居酒屋6店（まんぷく・千鳥・いさり・よかよか・えびす丸・ふくろう。中は共通）。
+// 奥に厨房（焼き台とフード・酒の棚・冷蔵庫）と白木のカウンター、左にテーブル席、右に小上がり（畳）。壁に短冊の品書き、入口に赤ちょうちん、天井に梁と吊り照明。客は席に座る（r.seats）
+function chochinTex(t){return canvasTex(256,256,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#8a1410');gr.addColorStop(.5,'#e8321e');gr.addColorStop(1,'#8a1410');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(60,0,0,.35)';g.lineWidth=3;for(let y=10;y<H;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}g.fillStyle='#1a0a06';g.font='700 '+(t.length>1?84:120)+'px '+JFONT;g.textAlign='center';g.textBaseline='middle';
+  [...t].forEach((c,i)=>g.fillText(c,W/2,H/2+(i-(t.length-1)/2)*92));});}
+// 客を席に座らせる：腰の高さを席に合わせ、椅子なら太ももを前・ひざを曲げ、畳なら正座
+function seatGuest(e,q){const rig=e.g.userData.rig;if(!rig||!rig.b.Hips)return;e.g.position.set(e.x,0,e.z);e.g.updateMatrixWorld(true);const hp=new THREE.Vector3(),gp=new THREE.Vector3();rig.b.Hips.getWorldPosition(hp);e.g.getWorldPosition(gp);
+  e.y=(q.hip||.84)-(hp.y-gp.y);e.seat=q.seiza?{lean:.04,thigh:-1.5,knee:2.75}:{lean:.06,thigh:-1.42,knee:1.45};}
+function buildIzakaya(r,hotaru){const {cx,cz,w,d}=r,G={};const put=(k,geo)=>(G[k]||(G[k]=[])).push(geo);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
+  const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||10);g.translate(cx+x,y,cz+z);put(k,g);};const blk=(x0,x1,z0,z1,h)=>BLD.push({x0:cx+x0,x1:cx+x1,z0:cz+z0,z1:cz+z1,h});
+  // 床（土間の石と、カウンターの前の板）・腰板・柱・梁
+  for(let i=0;i<Math.ceil(w/.8);i++)for(let j=0;j<Math.ceil(d/.8);j++)bx('stone'+((i*3+j*5)%3),.78,.02,.78,-w/2+.4+i*.8,.012,-d/2+.4+j*.8);
+  for(const [x,z,W,D] of [[0,-d/2+.17,w-.4,.04],[-w/2+.17,0,.04,d-.4],[w/2-.17,0,.04,d-.4]]){bx('wd',W,1.1,D,x,.55,z);bx('wdd',W||.05,.06,D||.05,x,1.13,z);}
+  for(const x of [-w/2+.2,-w/4,0,w/4,w/2-.2])for(const z of [-d/2+.2,d/2-.2])bx('wdd',.26,4.5,.26,x,2.25,z);
+  bx('ceil',w,.12,d,0,4.5,0);for(const z of [-4,-1.5,1,3.5])bx('wdd',w,.3,.24,0,4.3,z);for(const x of [-4,0,4])bx('wdd',.22,.26,d,x,4.28,0);
+  // 厨房（奥）：白木のカウンター・焼き台とフード・酒の棚・冷蔵庫・流し
+  const cz0=d/2-2.8;// カウンターの前の面
+  bx('wdd',9.4,1.0,.7,-.6,.5,cz0+.35);bx('hinoki',9.8,.08,.9,-.6,1.04,cz0+.38);bx('hinoki',9.6,.05,.35,-.6,1.28,cz0+.72);for(let i=0;i<8;i++)bx('wd',.06,.98,.04,-5.1+i*1.28,.5,cz0-.01);
+  blk(-5.3,4.1,cz0,cz0+.85,1.2);blk(-w/2,-5.3,cz0,d/2,1.2);blk(4.1,w/2,cz0,d/2,1.2);
+  for(let i=0;i<7;i++){const x=-4.5+i*1.3;cyl('stool',.24,.24,.07,x,.68,cz0-.55,16);cyl('steel',.03,.03,.64,x,.33,cz0-.55,8);cyl('steel',.2,.2,.03,x,.02,cz0-.55,14);}
+  // 焼き台（炭が赤く光る）とステンレスのフード
+  {const x=-3,z=d/2-1.2;bx('steel',2.2,.85,.8,x,.43,z);bx('coal',2.0,.05,.6,x,.88,z);for(let i=0;i<6;i++)bx('yaki',.06,.04,.5,x-.8+i*.32,.94,z);
+    bx('steel',2.6,.5,1.1,x,3.0,z-.05);bx('steel',.5,1.3,.5,x,3.9,z+.1);}
+  // 流しと調理台・冷蔵庫・ビールサーバー
+  bx('steel',2.6,.9,.75,.8,.45,d/2-1.15);bx('steel',2.7,.04,.8,.8,.92,d/2-1.15);bx('wdd',.8,.05,.45,.2,.96,d/2-1.2);
+  bx('steel',1.3,2.1,.8,3.3,1.05,d/2-.75);for(const y of [.6,1.5])bx('handle',.05,.4,.05,2.75,y,d/2-1.17);
+  {const x=3.2,z=cz0+.5;bx('steel',.5,.5,.35,x,1.33,z);for(const dx of [-.12,.12])cyl('steel',.025,.025,.3,x+dx,1.72,z-.1,8);bx('blk',.3,.06,.2,x,1.95,z);}
+  // 酒の棚（奥の壁）：一升瓶・焼酎・ウイスキー
+  const GL=['gG','gB','gK','gC','gB','gG'];
+  for(let k=0;k<3;k++){const y=1.55+k*.6;bx('wd',7.6,.05,.32,-.8,y,d/2-.28);for(let i=0;i<34;i++){const x=-4.4+i*.215,gk=GL[(i*5+k*3)%GL.length],big=(i+k)%3===0,hb=big?.32:.24,rb=big?.05:.04;
+    cyl(gk,rb,rb,hb,x,y+.03+hb/2,d/2-.3);cyl(gk,rb*.32,rb*.32,hb*.45,x,y+.03+hb+hb*.22,d/2-.3,8);bx(pick(['lbW','lbW','lbK','lbR']),rb*1.5,hb*.5,.004,x,y+.03+hb*.5,d/2-.36);}}
+  // のれん（厨房の入口）
+  for(let i=0;i<2;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.55,.9),new THREE.MeshLambertMaterial({map:tateTex(['仕','込'][i],'#1c2a4a','#f2ead6',64,108),side:THREE.DoubleSide}));m.position.set(cx+5.6+i*.58,3.55,cz+d/2-.6);m.rotation.y=Math.PI;scene.add(m);}
+  // テーブル席（左）：4人がけ×2
+  const seats=[];for(let i=0;i<7;i++)seats.push({x:-4.5+i*1.3,z:cz0-.7,a:0,hip:.84});
+  for(const z of [-2.6,.4]){const x=-5.6;bx('wd',1.5,.06,.9,x,.74,z);bx('wdd',.1,.72,.1,x,.36,z);bx('wdd',.8,.04,.5,x,.04,z);blk(x-.75,x+.75,z-.45,z+.45,.9);
+    for(const [dx,dz,a] of [[-.45,-.75,0],[.45,-.75,0],[-.45,.75,Math.PI],[.45,.75,Math.PI]]){bx('stool',.42,.05,.42,x+dx,.46,z+dz);for(const ex of [-.17,.17])for(const ez of [-.17,.17])bx('wdd',.04,.44,.04,x+dx+ex,.22,z+dz+ez);
+      bx('wd',.42,.45,.04,x+dx,.7,z+dz+(a?.2:-.2));seats.push({x:x+dx,z:z+dz+(a?.15:-.15),a,hip:.6});}
+    // 卓上：ビールジョッキ・焼鳥の皿・しょうゆ差し
+    for(const [dx,dz] of [[-.4,-.15],[.35,.2]]){cyl('glass',.06,.055,.15,x+dx,.85,z+dz,10);cyl('beer',.052,.05,.11,x+dx,.83,z+dz,10);}bx('plate',.36,.02,.18,x,.78,z);for(let k=0;k<3;k++)bx('yaki',.02,.02,.26,x-.08+k*.08,.8,z);cyl('blk',.03,.03,.08,x+.55,.81,z-.3,8);}
+  // 小上がり（右）：畳・座卓・座布団
+  {const x0=w/2-3.8,x1=w/2-.3,z0=-3.6,z1=cz0-1.2,hh=.42;bx('wdd',x1-x0,hh,z1-z0,(x0+x1)/2,hh/2,(z0+z1)/2);bx('wd',x1-x0+.06,.06,.12,(x0+x1)/2,hh-.03,z0-.02);
+    for(let i=0;i<3;i++)for(let j=0;j<Math.floor((z1-z0)/1.8);j++)bx(((i+j)%2)?'tatami':'tatami2',1.12,.02,1.78,x0+.6+i*1.15,hh+.01,z0+.92+j*1.8);blk(x0,x1,z0,z1,hh);
+    for(const z of [z0+1.3,z1-1.3]){const x=(x0+x1)/2;bx('wdd',1.4,.06,.85,x,hh+.34,z);for(const ex of [-.6,.6])for(const ez of [-.35,.35])bx('wdd',.06,.32,.06,x+ex,hh+.16,z+ez);
+      for(const [dx,dz,a] of [[-.42,-.72,0],[.42,-.72,0],[-.42,.72,Math.PI],[.42,.72,Math.PI]]){bx('zabu',.5,.07,.5,x+dx,hh+.05,z+dz);seats.push({x:x+dx,z:z+dz,a,hip:hh+.42,seiza:1});}
+      cyl('glass',.06,.055,.15,x-.3,hh+.45,z,10);cyl('beer',.052,.05,.11,x-.3,hh+.43,z,10);bx('nabe',.36,.12,.36,x+.25,hh+.43,z);}}
+  r.seats=seats;
+  // 短冊の品書き（左の壁と奥の壁の上）
+  const MENU=hotaru?['生ビール','ハイボール','芋焼酎','日本酒 一合','焼鳥 盛合せ','豚バラ','つくね','皮','もつ鍋','酢もつ','ごまさば','明太卵焼き','がめ煮','おきゅうと','〆の雑炊']:['生ビール','レモンサワー','焼酎 水割り','熱燗','焼鳥 盛合せ','砂ずり','ねぎま','とり皮','もつ鍋','酢もつ','ごまさば','明太子','唐揚げ','枝豆','おにぎり'];
+  MENU.forEach((t,i)=>{const onL=i<8,red=i%5===4;const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,1.05),new THREE.MeshLambertMaterial({map:tateTex(t,red?'#fff2e0':'#f2ead6',red?'#b8202a':'#1a1410')}));
+    if(onL){m.position.set(cx-w/2+.21,3.35,cz-4.2+i*.75);m.rotation.y=Math.PI/2;}else{m.position.set(cx-6.4+(i-8)*.42,3.55,cz+d/2-.21);m.rotation.y=Math.PI;}scene.add(m);});
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.4),new THREE.MeshBasicMaterial({map:canvasTex(256,64,(g,W,H)=>{g.fillStyle='#f2ead6';g.fillRect(0,0,W,H);g.fillStyle='#b8202a';g.font='700 34px '+JFONT;g.textAlign='center';g.textBaseline='middle';g.fillText('本日のおすすめ',W/2,H/2);})}));m.position.set(cx-w/2+.22,4.0,cz-1.6);m.rotation.y=Math.PI/2;scene.add(m);}
+  // 赤ちょうちん（入口の内側）と吊り照明
+  const ct=[hotaru?'ほたる':'酒','焼鳥','酒','もつ'];for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),new THREE.MeshBasicMaterial({map:chochinTex(ct[i])}));m.scale.y=1.35;m.position.set(cx-5+i*3.3,3.2,cz-d/2+.6);m.rotation.y=Math.PI;scene.add(m);cyl('blk',.2,.2,.05,-5+i*3.3,3.62,-d/2+.6,12);cyl('blk',.2,.2,.05,-5+i*3.3,2.78,-d/2+.6,12);}
+  for(const [x,z] of [[-5.6,-2.6],[-5.6,.4],[w/2-2,-2.3],[w/2-2,.9],[-2.5,cz0-.3],[1.5,cz0-.3]]){cyl('cord',.008,.008,1.1,x,3.9,z,4);const l=new THREE.Mesh(new THREE.CylinderGeometry(.12,.22,.24,14,1,true),new THREE.MeshLambertMaterial({color:0x2a1a10,side:THREE.DoubleSide}));l.position.set(cx+x,3.28,cz+z);scene.add(l);const b=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),bas(0xffd89a));b.position.set(cx+x,3.2,cz+z);scene.add(b);}
+  // 入口の格子戸・ビールケース・招き猫
+  {const x=-w/2+1.6,z=-d/2+.12;bx('wdd',1.8,2.2,.06,x,1.1,z);for(let i=0;i<9;i++)bx('wd',.04,2.1,.08,x-.8+i*.2,1.1,z+.02);for(let j=0;j<5;j++)bx('wd',1.75,.04,.08,x,.3+j*.45,z+.02);}
+  for(const [x,y,z] of [[w/2-.6,.17,-d/2+.6],[w/2-.6,.51,-d/2+.6],[w/2-1.15,.17,-d/2+.6]]){bx('crate1',.5,.32,.38,x,y,z);for(let i=0;i<3;i++)for(let j=0;j<2;j++)cyl('gB',.028,.028,.12,x-.15+i*.15,y+.2,z-.1+j*.2,6);}
+  blk(w/2-1.45,w/2-.3,-d/2+.38,-d/2+.82,.9);
+  {const x=-1.8,y=1.84,z=d/2-.3;bx('cat',.16,.2,.12,x,y+.1,z);bx('cat',.14,.12,.11,x,y+.26,z);bx('lbR',.15,.03,.12,x,y+.19,z);bx('cat',.03,.06,.03,x+.05,y+.36,z);}
+  const M={stone0:std(0x4a4440,.9,0),stone1:std(0x3e3834,.9,0),stone2:std(0x524a44,.9,0),wd:std(0x7a5232,.62,0),wdd:std(0x3a2414,.6,0),ceil:std(0x2a1a10,.85,0),hinoki:std(0xe8d0a6,.55,0),stool:std(0x8a2a22,.6,0),steel:std(0xb8bcc2,.35,.7),
+    coal:bas(0xff5a1a),yaki:std(0x8a5a2a,.6,0),handle:std(0x8a8a90,.3,.8),blk:std(0x1a1a1c,.5,.3),gG:std(0x1f4a2c,.12,.25,1.5),gB:std(0x5a3212,.12,.25,1.5),gK:std(0x141414,.15,.3,1.4),gC:std(0xd8c8a0,.1,.3,1.6),
+    lbW:lam(0xf2ead6),lbK:lam(0x1a1a1a),lbR:lam(0xb8202a),glass:std(0xe8f4ff,.05,.2,1.6),beer:std(0xf0b030,.3,0),plate:lam(0xf4f0e8),tatami:std(0xb8b070,.85,0),tatami2:std(0xa8a060,.85,0),zabu:std(0x6a1a2a,.8,0),nabe:std(0x2a2a2a,.5,.3),
+    cord:lam(0x111111),crate1:std(0xd8a020,.7,0),cat:std(0xf4f0ea,.4,0)};
+  for(const k in G){const m=new THREE.Mesh(mergeGeos(G[k]),M[k]||lam(0xff00ff));m.castShadow=false;scene.add(m);}}
+// ---- コンビニ「ヨカマート」の内装（2026年12月1日、オーナーの指示「全てのコンビニの内装を整えて」）----
+// 中洲と天神のヨカマートは、前は外の印で買う画面が出るだけだった。いまは店に入れる。中は共通：入口の右にレジ（ホットスナック・コーヒー・店員）、
+// 真ん中に棚3列、奥の壁に飲み物の冷蔵ケース、左の壁におにぎり・弁当の棚、手前にアイスの冷凍ケース・雑誌・ATM。レジで「買う」
+function popTex(t,bg,fg){return canvasTex(256,96,(g,W,H)=>{g.fillStyle=bg||'#ffe14d';g.fillRect(0,0,W,H);g.fillStyle=fg||'#d81a1a';g.font='700 44px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(t,W/2,H/2+2);});}
+function buildConv(r){const {cx,cz,w,d}=r,G={};const put=(k,geo)=>(G[k]||(G[k]=[])).push(geo);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
+  const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||8);g.translate(cx+x,y,cz+z);put(k,g);};const blk=(x0,x1,z0,z1,h)=>BLD.push({x0:cx+x0,x1:cx+x1,z0:cz+z0,z1:cz+z1,h});
+  const PC=['pR','pY','pB','pG','pW','pO','pP','pK'];const pc=i=>PC[((i*2654435761)>>>0)%PC.length];
+  // 床のタイル・天井のライト・壁の緑の帯
+  for(let i=0;i<Math.ceil(w/.6);i++)for(let j=0;j<Math.ceil(d/.6);j++)bx((i+j)%2?'tileA':'tileB',.59,.02,.59,-w/2+.3+i*.6,.012,-d/2+.3+j*.6);
+  bx('ceil',w,.1,d,0,3.95,0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)bx('lite',2.2,.04,.45,-w/2+2.2+i*3.9,3.88,-d/2+2+j*3.3);
+  for(const [x,z,W,D] of [[0,d/2-.16,w-.3,.03],[-w/2+.16,0,.03,d-.3],[w/2-.16,0,.03,d-.3],[0,-d/2+.16,w-.3,.03]]){bx('green',W,.22,D,x,3.5,z);bx('white',W,.08,D,x,3.35,z);}
+  // 入口（手前の左）：ガラスの自動ドアと、窓ぎわの雑誌の棚
+  {const z=-d/2+.12;for(const x of [-w/2+1.2,-w/2+2.7])bx('frame',.06,2.5,.08,x,1.25,z);bx('frame',1.6,.08,.08,-w/2+1.95,2.5,z);bx('mat',1.6,.02,1.2,-w/2+1.95,.03,-d/2+.8);
+    const gl=new THREE.Mesh(new THREE.PlaneGeometry(w-4,2.4),new THREE.MeshStandardMaterial({color:0x9ad0ff,transparent:true,opacity:.22,roughness:.05,metalness:.2}));gl.position.set(cx+2,1.35,cz-d/2+.18);scene.add(gl);
+    bx('shelf',5.2,1.0,.45,-1.2,.5,-d/2+.6);bx('shelf',5.2,.04,.6,-1.2,1.0,-d/2+.65);blk(-3.8,1.4,-d/2+.35,-d/2+.9,1.1);for(let i=0;i<26;i++){const x=-3.6+i*.2;bx(pc(i+3),.18,.26,.03,x,.86+(i%2)*.02,-d/2+.5);bx(pc(i+11),.18,.26,.03,x,.5,-d/2+.5);}}
+  // ATM と コピー機（入口の右手前）
+  {const x=-w/2+.55,z=-d/2+3.3;bx('atm',.8,1.6,.7,x,.8,z);bx('scr',.02,.32,.42,x+.41,1.25,z);bx('frame',.02,.1,.3,x+.41,.95,z);blk(-w/2+.15,-w/2+.95,z-.35,z+.35,1.7);
+    const t=new THREE.Mesh(new THREE.PlaneGeometry(.7,.25),new THREE.MeshBasicMaterial({map:popTex('ATM','#1a4aa8','#ffffff')}));t.position.set(cx+x+.41,1.72,cz+z);t.rotation.y=Math.PI/2;scene.add(t);
+    bx('white',.8,1.0,.7,x,.5,z+1.1);bx('frame',.8,.06,.7,x,1.02,z+1.1);blk(-w/2+.15,-w/2+.95,z+.75,z+1.45,1.1);}
+  // レジ（入口の右）：カウンター・レジ2台・ホットスナックのケース・コーヒーマシン・店の後ろの棚
+  const rx=w/2-3.2;{bx('counter',.9,1.0,5.2,rx,.5,-1.4);bx('ctop',1.0,.05,5.3,rx,1.02,-1.4);blk(rx-.45,rx+.45,-4.05,1.25,1.1);
+    for(const z of [-3.2,-.6]){bx('regi',.42,.22,.36,rx+.1,1.16,z);bx('scr',.02,.2,.28,rx-.12,1.34,z);bx('regi',.18,.05,.3,rx-.25,1.07,z);}
+    {const z=-1.9;bx('frame',.62,.5,.9,rx-.05,1.3,z);bx('hot',.56,.38,.82,rx-.05,1.3,z);for(let i=0;i<6;i++)bx('karaage',.12,.08,.1,rx-.15+(i%2)*.2,1.18+Math.floor(i/2)*.12,z-.3+(i%3)*.3);}
+    {const z=.7;bx('coffee',.5,.75,.45,rx,1.42,z);bx('scr',.02,.12,.18,rx-.26,1.6,z);cyl('cup',.05,.04,.11,rx-.15,1.1,z-.12,10);}
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.4),new THREE.MeshBasicMaterial({map:popTex('からあげ','#ffe14d','#d81a1a')}));p.position.set(cx+rx-.5,1.9,cz-1.9);p.rotation.y=-Math.PI/2;scene.add(p);
+    const p2=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.4),new THREE.MeshBasicMaterial({map:popTex('いれたてコーヒー','#3a2a1a','#ffffff')}));p2.position.set(cx+rx-.4,2.05,cz+.7);p2.rotation.y=-Math.PI/2;scene.add(p2);
+    bx('shelf',.4,2.0,5,w/2-.4,1.0,-1.4);for(let k=0;k<4;k++)for(let i=0;i<22;i++)bx(pc(i*3+k),.18,.22,.16,w/2-.42,.5+k*.42,-3.6+i*.2);blk(w/2-.7,w/2,-4,1.2,2.1);}
+  // 真ん中の棚（3列・両面）：お菓子・カップめん・日用品。棚の端に値札の黄色い札
+  const AX=[-4.4,-1.4,1.6];AX.forEach((x,a)=>{const z0=-2.2,L=5.6;bx('shelf',.16,1.55,L,x,.78,z0+L/2);bx('shelf',.92,.14,L,x,.07,z0+L/2);bx('shelf',.95,.04,L+.05,x,1.56,z0+L/2);for(const zz of [z0,z0+L])bx('shelf',.92,1.55,.05,x,.78,zz);blk(x-.46,x+.46,z0,z0+L,1.6);
+    for(let k=0;k<4;k++){const y=.15+k*.36;for(const sd of [-1,1]){bx('shelf2',.38,.03,L,x+sd*.27,y,z0+L/2);bx('price',.02,.05,L,x+sd*.46,y+.01,z0+L/2);
+      for(let i=0;i<Math.floor(L/.17);i++){const kind=(i+k*3+a*7)%5,z=z0+.1+i*.17,hx=x+sd*.3;
+        if(kind===0)cyl(pc(i+k+a),.06,.07,.13,hx,y+.08,z,10);else if(kind===1)bx(pc(i*7+k),.14,.24,.13,hx,y+.135,z);else if(kind===2)bx(pc(i*5+a),.08,.2,.14,hx,y+.115,z);else if(kind===3)cyl(pc(i+3*k),.035,.035,.2,hx,y+.115,z,8);else bx(pc(i+a*3+k),.16,.15,.15,hx,y+.09,z);}}}
+    const t=new THREE.Mesh(new THREE.PlaneGeometry(.9,.32),new THREE.MeshBasicMaterial({map:popTex(['お菓子','カップめん','日用品'][a],'#ffffff','#1a7a3a')}));t.position.set(cx+x,1.85,cz+z0-.02);t.rotation.y=Math.PI;scene.add(t);});
+  // 奥の壁：飲み物の冷蔵ケース（ガラスの扉・中が白く光る）
+  {const x0=-w/2+.6,x1=w/2-3.8,z=d/2-.55,n=Math.floor((x1-x0)/1.05);bx('frame',x1-x0,.22,.95,(x0+x1)/2,2.2,z+.03);bx('frame',x1-x0,.16,.95,(x0+x1)/2,.08,z+.03);for(const xx of [x0,x1])bx('frame',.08,2.3,.95,xx,1.15,z+.03);bx('cool',x1-x0-.1,2.1,.05,(x0+x1)/2,1.15,z+.48);blk(x0,x1,z-.45,d/2,2.4);
+    for(let i=0;i<n;i++){const xc=x0+.52+i*1.05;bx('frame',.05,2.2,.06,xc+.5,1.15,z-.42);bx('handle',.03,.5,.04,xc+.42,1.2,z-.47);
+      for(let k=0;k<5;k++){const y=.18+k*.42;bx('shelf2',.98,.02,.7,xc,y,z);for(let j=0;j<6;j++){const kind=(i+k+j)%3,xx=xc-.4+j*.16;if(kind===0)cyl(pc(i*11+k*3+j),.033,.033,.22,xx,y+.12,z-.2,8);else if(kind===1)cyl(pc(i+k*5+j),.03,.03,.13,xx,y+.075,z-.2,8);else bx(pc(i*3+j+k),.07,.2,.06,xx,y+.11,z-.2);}}}
+    const gl=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0-.1,2.1),new THREE.MeshStandardMaterial({color:0xdff0ff,transparent:true,opacity:.16,roughness:.03,metalness:.3}));gl.position.set(cx+(x0+x1)/2,1.15,cz+z-.45);gl.rotation.y=Math.PI;scene.add(gl);
+    const t=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.4),new THREE.MeshBasicMaterial({map:popTex('つめた〜い飲み物','#1a5ac8','#ffffff')}));t.position.set(cx+(x0+x1)/2,2.55,cz+z-.5);t.rotation.y=Math.PI;scene.add(t);}
+  // 左の壁：おにぎり・弁当・サンドイッチの棚（ひらいた冷蔵ケース）
+  {const x=-w/2+.55,z0=-1.4,L=6.4;bx('frame',.9,.45,L,x,.22,z0+L/2);bx('frame',.12,1.6,L,x-.42,.8,z0+L/2);bx('frame',.9,.1,L,x,1.6,z0+L/2);for(const zz of [z0,z0+L])bx('frame',.9,1.6,.05,x,.8,zz);bx('cool',.03,1.1,L-.1,x-.35,.95,z0+L/2);blk(-w/2+.1,-w/2+1,z0,z0+L,1.5);
+    for(let k=0;k<3;k++){const y=.55+k*.35;bx('shelf2',.7,.02,L-.1,x+.05,y,z0+L/2);for(let i=0;i<Math.floor(L/.22);i++){const zz=z0+.15+i*.22;
+      if(k===2){bx('onigiri',.14,.14,.05,x+.15,y+.08,zz);bx('nori',.1,.06,.052,x+.15,y+.04,zz);}else if(k===1){bx('bento',.18,.06,.2,x+.15,y+.04,zz);bx(pc(i+k),.17,.01,.19,x+.15,y+.075,zz);}else{bx('sand',.05,.14,.14,x+.18,y+.07,zz);bx(pc(i*3),.052,.05,.15,x+.18,y+.04,zz);}}}
+    const t=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.4),new THREE.MeshBasicMaterial({map:popTex('おにぎり・お弁当','#ffffff','#d81a1a')}));t.position.set(cx-w/2+.2,2.0,cz+z0+L/2);t.rotation.y=Math.PI/2;scene.add(t);}
+  // アイスの冷凍ケース（手前の真ん中）
+  {const x=-1.0,z=-3.6;bx('white',2.4,.8,.9,x,.4,z);bx('frame',2.45,.06,.95,x,.82,z);for(let i=0;i<16;i++)bx(pc(i*5+1),.22,.06,.14,x-1.05+(i%8)*.3,.76,z-.2+Math.floor(i/8)*.4);
+    const gl=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.85),new THREE.MeshStandardMaterial({color:0xdff0ff,transparent:true,opacity:.2,roughness:.03,metalness:.3}));gl.position.set(cx+x,.86,cz+z);gl.rotation.x=-Math.PI/2;scene.add(gl);blk(x-1.2,x+1.2,z-.45,z+.45,.9);
+    const t=new THREE.Mesh(new THREE.PlaneGeometry(.9,.3),new THREE.MeshBasicMaterial({map:popTex('アイス','#7ad0ff','#ffffff')}));t.position.set(cx+x,1.3,cz+z-.46);t.rotation.y=Math.PI;scene.add(t);}
+  const M={tileA:std(0xb8b8b2,.45,0),tileB:std(0xa8a8a2,.45,0),ceil:lam(0xa8aaac),lite:bas(0xe8eef4),green:bas(0x22a85a),white:std(0xd0d2d4,.5,0),frame:std(0x2a2a2e,.4,.4),mat:std(0x3a3a3e,.9,0),shelf:std(0xc8c6c2,.5,.1),shelf2:std(0xb0b0b4,.4,.2),
+    price:bas(0xffe14d),atm:std(0x4a5a6a,.4,.3),scr:bas(0x5ab0ff),counter:std(0xc8c6c0,.5,0),ctop:std(0x8a6a4a,.5,0),regi:std(0x2a2a2e,.4,.3),hot:bas(0xe8a050),karaage:std(0xb8742a,.7,0),coffee:std(0x2a2a2e,.4,.4),cup:std(0xf4f0e8,.3,0),
+    cool:bas(0xbcd8e8),handle:std(0xc8c8cc,.3,.8),onigiri:lam(0xe8e8e2),nori:lam(0x1a1a1a),bento:lam(0xd8d8d4),sand:lam(0xf0e0b0),
+    pR:std(0xd8202a,.5,0),pY:std(0xf0c020,.5,0),pB:std(0x2a5ac8,.5,0),pG:std(0x2a9a4a,.5,0),pW:std(0xf4f4f0,.5,0),pO:std(0xf07a20,.5,0),pP:std(0xd84aa8,.5,0),pK:std(0x2a2a2a,.5,0)};
+  for(const k in G){const m=new THREE.Mesh(mergeGeos(G[k]),M[k]||lam(0xff00ff));m.castShadow=false;scene.add(m);}}
 function buildSake(r){const {cx,cz,w,d}=r,G={};const put=(k,geo)=>(G[k]||(G[k]=[])).push(geo);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
   const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||10);g.translate(cx+x,y,cz+z);put(k,g);};
   // 床の板（3つの色）・腰板・柱・梁・天井
@@ -1339,7 +1459,7 @@ function buildRoom(r){const {cx,cz,w,d}=r;box(w,.2,d,r.floor||(r.col===0x4a1a34?
   for(let i=0;i<5;i++)box(.4,.6,.4,r.style==='ramen'?0x2a2a2a:0xaa2233,cx-w*.25+i*w*.125,.3,cz+d/2-3.3);
   box(w*.7,.1,.4,0x3a2a1a,cx,2.6,cz+d/2-.4);box(w*.7,.1,.4,0x3a2a1a,cx,1.9,cz+d/2-.4);
   for(let i=0;i<22;i++)box(.16,.5,.16,bas(pick(r.style==='ramen'||r.style==='cafe'?[0xf0e0c0,0xd8b080,0xffffff,0xc04a2a]:[0x5aff8a,0xffc04a,0xff6a4a,0x8ad8ff,0xc8a0ff])),cx-w*.33+i*w*.66/21,(i%2?2.9:2.2),cz+d/2-.4);}
-  r.signCol=r===ROOMS.bar?'#ff2a2a':r===ROOMS.yahman?'#ff5a1a':r.style==='mall'?'#3de0ff':r.style==='shop'?'#3aff8a':r.style==='hbar'?'#c04aff':'#ff3d8b';
+  r.signCol=r.style==='conv'?'#2ac46a':r===ROOMS.bar?'#ff2a2a':r===ROOMS.yahman?'#ff5a1a':r.style==='mall'?'#3de0ff':r.style==='shop'?'#3aff8a':r.style==='hbar'?'#c04aff':'#ff3d8b';
   const s=r.style==='sake'?{m:new THREE.MeshBasicMaterial({map:kanbanTex(r.n)})}:signTex(r.n,r.signCol,false);const p=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),s.m);p.position.set(cx,r.style==='mall'?4:3.6,cz+d/2-.2);p.rotation.y=Math.PI;scene.add(p);r.signP=p;
   if(r===ROOMS.yahman){// DJ booth, champagne tower, sofas, disco lights
     box(3.2,1.2,1.4,0x1a1a1e,cx-w/2+2.2,.6,cz-1,null);box(3,.1,1.2,bas(0xff3a1a),cx-w/2+2.2,1.22,cz-1);BLD.push({x0:cx-w/2+.6,x1:cx-w/2+3.8,z0:cz-1.7,z1:cz-.3,h:2});
@@ -1348,10 +1468,8 @@ function buildRoom(r){const {cx,cz,w,d}=r;box(w,.2,d,r.floor||(r.col===0x4a1a34?
     box(1.7,.9,1.7,0x2a1a10,cx+3.2,.45,cz-1);BLD.push({x0:cx+2.3,x1:cx+4.1,z0:cz-1.9,z1:cz-.1,h:2});
     for(const sx of [-1,1]){box(1.1,.6,4,0x3a0a12,cx+sx*(w/2-.9),.3,cz-3.4);box(.3,1.1,4,0x3a0a12,cx+sx*(w/2-.3),.65,cz-3.4);}
     r.discoC=[0xff2a2a,0x2a8aff,0xffc02a];}
-  else if(r===ROOMS.izakaya||r.style==='izakaya'){// 座敷のテーブル・赤ちょうちん
-    for(const [dx,dz] of [[-4.5,-1.5],[0,-1.5],[4.5,-1.5],[-4.5,-4],[4.5,-4]]){box(2.2,.5,1.3,0x6a4422,cx+dx,.25,cz+dz);BLD.push({x0:cx+dx-1.1,x1:cx+dx+1.1,z0:cz+dz-.65,z1:cz+dz+.65,h:1});for(const s of [-1,1])box(.6,.12,.6,0x8a2a22,cx+dx+s*.6,.06,cz+dz+s*.95);}
-    for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),bas(0xff4a22));m.scale.y=1.3;m.position.set(cx-6+i*2.4,3.3,cz-d/2+.8);scene.add(m);}
-    box(w*.5,.9,.06,bas(0x1a2a5a),cx,3.6,cz-d/2+.2);}
+  else if(r===ROOMS.izakaya||r.style==='izakaya')buildIzakaya(r,r===ROOMS.izakaya);
+  else if(r.style==='conv'){buildConv(r);if(r.signP){r.signP.scale.setScalar(.6);r.signP.position.y=3.15;}}
   else if(r===ROOMS.club){// ダンスフロア・DJブース・ミラーボールの光
     r.tileM=[0x3a1a6a,0xff3d8b,0x3de0ff,0x1a1030,0xffd84a,0x7a4aff].map(c=>bas(c));r.tiles=[];for(let i=0;i<6;i++)for(let j=0;j<4;j++){const m=box(1.5,.06,1.5,bas(0x3a1a6a),cx-4.5+i*1.6,.03,cz-3+j*1.6);r.tiles.push(m);}
     box(4,1.2,1.4,0x16161e,cx,.6,cz-d/2+1.6);box(3.6,.1,1.1,bas(0x3de0ff),cx,1.23,cz-d/2+1.6);BLD.push({x0:cx-2,x1:cx+2,z0:cz-d/2+.9,z1:cz-d/2+2.3,h:2});
@@ -1377,6 +1495,11 @@ function buildRoom(r){const {cx,cz,w,d}=r;box(w,.2,d,r.floor||(r.col===0x4a1a34?
         const sg=new THREE.Mesh(new THREE.PlaneGeometry(4,1),signTex(en,id==='cinema'?'#ffd84a':'#ffffff',false).m);sg.position.set(bx,3.75,bz-1.26);sg.rotation.y=Math.PI;scene.add(sg);
         if(id==='cinema'){for(let k=0;k<3;k++)box(1,1.5,.04,bas(pick([0x3a6aff,0xff3d8b,0xffb238,0x3de0ff])),bx-1.2+k*1.2,1.4,bz-1.27);for(let k=0;k<12;k++)box(.12,.12,.06,bas(0xffe9a0),bx-2.1+k*.38,hh-.05,bz-1.27);}
         else if(id==='ice')for(let k=0;k<5;k++)box(.4,.5,.4,bas(pick([0xfff0f4,0xffc8dc,0xc8f0ff,0xfff0b0,0xd8b090])),bx-1.6+k*.8,1.25,bz-1.5);
+        else if(id==='izakaya'){// のれん・赤ちょうちん・短冊・格子・小さなカウンター（2026年12月1日）
+          ['居','酒','屋'].forEach((c,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshLambertMaterial({map:tateTex(c,'#1c2a4a','#f2ead6',64,96),side:THREE.DoubleSide}));m.position.set(bx-.95+i*.95,2.6,bz-1.32);scene.add(m);});
+          for(const k of [-1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(.26,14,10),new THREE.MeshBasicMaterial({map:chochinTex(k<0?'酒':'焼鳥')}));m.scale.y=1.35;m.position.set(bx+k*1.95,2.5,bz-1.5);m.rotation.y=Math.PI;scene.add(m);}
+          for(let i=0;i<7;i++)box(.04,1.9,.06,0x3a2414,bx-1.8+i*.6,1.15,bz-1.26);['生ビール','焼鳥','もつ鍋','酢もつ'].forEach((t,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.26,.9),new THREE.MeshLambertMaterial({map:tateTex(t)}));m.position.set(bx-1.5+i*1,1.3,bz-1.3);m.rotation.y=Math.PI;scene.add(m);});
+          box(3.4,.95,.5,0x7a5232,bx,.48,bz-1.5);box(3.6,.06,.6,0xe8d0a6,bx,.98,bz-1.5);BLD.push({x0:bx-1.8,x1:bx+1.8,z0:bz-1.8,z1:bz-1.2,h:1.1});}
         else for(let k=0;k<4;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),bas(0xff4a22));m.scale.y=1.3;m.position.set(bx-1.5+k,2.7,bz-1.45);scene.add(m);}
         continue;}
       const bl=MALLB.find(q=>q[0]===id)[6]||5,bx=cx+side*(w/2-1.4),bz=cz+dz;box(2.4,3.2,bl,col,bx,1.6,bz);BLD.push({x0:bx-1.2,x1:bx+1.2,z0:bz-bl/2,z1:bz+bl/2,h:3.4});
@@ -1776,6 +1899,8 @@ function animRig(e,dt,rig){const g=e.g;let y=e.y,rx=0;if(e.react){e.react.t+=dt;
   if(!rig.sv)rig.sv=BONES.map(n=>[rig.b[n],new THREE.Quaternion()]).filter(x=>x[0]);for(const x of rig.sv)x[1].copy(x[0].quaternion);
   if(dc>35)return;
   const B=rig.b;if(e.down){if(rig.fon)fist(rig,false);if(e.fallT<.6){g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);const r=1-e.fallT/.6;rotC(rig,B.Head,AX,-.45*r);rotC(rig,B.RightArm,AX,-.6*r);rotC(rig,B.LeftArm,AX,-.6*r);rotC(rig,B.RightUpLeg,AX,-.35*r);rotC(rig,B.RightLeg,AX,.6*r);}return;}
+  if(e.seat){g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);const T=e.seat;rotC(rig,B.Spine,AX,T.lean);for(const [up,lo,sd] of [[B.RightUpLeg,B.RightLeg,-1],[B.LeftUpLeg,B.LeftLeg,1]]){rotC(rig,up,AX,T.thigh);rotC(rig,up,AY,sd*.08);rotC(rig,lo,AX,T.knee);}
+    for(const [ar,fo] of [[B.RightArm,B.RightForeArm],[B.LeftArm,B.LeftForeArm]]){rotC(rig,ar,AX,-.3);rotC(rig,fo,AX,-1.0);}return;}// 席に座った客（居酒屋）
   const air=e===P&&e.y>(e.gy||0)+.05,crouch=e===P&&!!e.crouch&&!air;let any=e.act||e.wind>0||e.atkT>0||e.hitT>0||e.react||e.dodge>0||air||crouch||(e===P&&!!P.rope);const guard=!e.npc&&!e.down&&mv<2.5&&((e.hostile&&e!==P)||(e===P&&P.fightT>0));
   const fight=!!(e.act||e.wind>0||e.atkT>0||guard||(e.react&&!e.npc&&(e.hostile||e===P)));if(!any&&!guard){if(rig.fon)fist(rig,false);return;}g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);
   if(e===P&&P.rope){cfr(e,rig);ropePose(e,rig);fist(rig,true);return;}
@@ -2600,8 +2725,8 @@ function aiDealer(e,dt){e.mv=0;const d=dist(e,P);
 // ================= MARKERS / SHOPS =================
 const MAINLOC=[POS.snack,POS.snack,POS.snack,POS.snack,POS.yahman,POS.yatai,POS.bridge];
 function refreshMarkers(){if(!markers.length){makeMarker('main',POS.snack,'main');makeMarker('sub',POS.sSnatch,'snatch','話す');makeMarker('sub',POS.sDrunk,'drunk','話す');makeMarker('sub',POS.sFight,'fight','話す');
-    makeMarker('shop',DEALER.door,'dealer','車を見る');makeMarker('shop',{x:-3.4,z:12+2*9.2+1.6},'yatai','屋台');makeMarker('shop',{x:-3.4,z:12+4*9.2+1.6},'yatai','屋台');makeMarker('shop',POS.shopN,'conv','買う');makeMarker('shop',{x:POS.yahman.x+2.2,z:POS.yahman.z},'yahman','入る');makeMarker('shop',{x:2.4,z:-34},'izakaya','入る');makeMarker('shop',{x:-99.8,z:-52},'club','入る');
-    for(const v in VENUES){const r=ROOMS[VENUES[v].room];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'cnt_'+v,'注文');c.venue=v;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'exit_'+v,'出る');x.venue=v;}makeMarker('shop',POS.shopT,'conv','買う');makeMarker('shop',{x:POS.snack.x,z:POS.snack.z+3},'snack','入る');
+    makeMarker('shop',DEALER.door,'dealer','車を見る');makeMarker('shop',{x:-3.4,z:12+2*9.2+1.6},'yatai','屋台');makeMarker('shop',{x:-3.4,z:12+4*9.2+1.6},'yatai','屋台');makeMarker('shop',POS.shopN,'conv','入る');makeMarker('shop',{x:POS.yahman.x+2.2,z:POS.yahman.z},'yahman','入る');makeMarker('shop',{x:2.4,z:-34},'izakaya','入る');makeMarker('shop',{x:-99.8,z:-52},'club','入る');
+    for(const v in VENUES){const r=ROOMS[VENUES[v].room];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'cnt_'+v,'注文');c.venue=v;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'exit_'+v,'出る');x.venue=v;}makeMarker('shop',POS.shopT,'conv','入る');{const R=ROOMS.conv;const c=makeMarker('shop',{x:R.cx+3.6,z:R.cz-1.9},'cv_buy','買う');c.room='conv';const x=makeMarker('exit',{x:R.cx-R.w/2+1.95,z:R.cz-R.d/2+1.3},'cv_exit','出る');x.room='conv';}for(const k in SUBP)makeMarker('sub',subp(k),k,'話す');makeMarker('shop',{x:POS.snack.x,z:POS.snack.z+3},'snack','入る');
     for(const [k,lab] of [['gRamen','注文'],['gCafe','注文'],['gShop','買う'],['gSake','買う']]){const r=ROOMS[k];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'gc_'+k,lab);c.room=k;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'gx_'+k,'出る');x.room=k;}
     {const M=ROOMS.mall;for(const [id,side,dz,lab] of MALLB){const c=makeMarker('shop',side?{x:M.cx+side*(M.w/2-4.2),z:M.cz+dz}:{x:M.cx+dz,z:M.cz+M.d/2-3.6},'mb_'+id,lab);c.room='mall';c.booth=id;}const x=makeMarker('exit',{x:M.cx-M.w/2+1.3,z:M.cz-M.d/2+1.2},'gx_mall','出る');x.room='mall';}
     for(const d of MALLDOORS){const m=makeMarker('shop',{x:d.x,z:d.z},'md_'+d.nm,'入る');m.door=d;}
@@ -2688,6 +2813,9 @@ function openBooth(id){if(id==='katana'){if(katanaOpen())openKatana();else toast
 // 商業施設の入口（名前はすべて一般的な呼び方。実在の施設名は使わない）
 const MALLDOORS=[{x:150.4,z:48,ry:-Math.PI/2,cat:'mall',nm:'運河沿いのショッピングモール'},{x:228.6,z:5.5,ry:-Math.PI/2,cat:'mall',nm:'博多駅の駅ビル'},{x:-122.6,z:-133,ry:Math.PI/2,cat:'mall',nm:'天神の百貨店'}];
 function nearShopDoor(){let best=null,bd=1.4;const fx=Math.sin(P.a),fz=Math.cos(P.a);for(const d of SHOPDOORS){const dx=d.x-P.x,dz=d.z-P.z;if(Math.abs(dx)>bd||Math.abs(dz)>bd)continue;const dd=Math.hypot(dx,dz);if(dd<bd&&-(fx*Math.sin(d.ry)+fz*Math.cos(d.ry))>.25){bd=dd;best=d;}}return best;}
+async function enterConv(m){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const r=ROOMS.conv,tj=m.p.x<0;
+  r.out={x:m.p.x,z:m.p.z,a:tj?Math.PI/2:-Math.PI/2};r.n=tj?'ヨカマート 天神店':'ヨカマート 中洲店';await enterRoom(r);if(!r.clerk||!actors.includes(r.clerk)){r.clerk=npc('student',r.cx+r.w/2-1.6,r.cz-1.9,-Math.PI/2,'店員');}
+  card(r.n,'24時間営業。レジで「買う」');refreshMarkers();}
 async function enterShopDoor(d){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const out={x:d.x,z:d.z,a:d.ry};
   if(d.cat==='izakaya'||d.cat==='bar'||d.cat==='snack'){const v='g_'+d.cat,V=VENUES[v],r=ROOMS[V.room];V.n=d.nm;r.out=out;setRoomSign(r,d.nm);await enterVenue(v);return;}
   if(d.cat==='mall'&&ROOMS.mall.katanaSign)ROOMS.mall.katanaSign.material=signTex(katanaOpen()?'刀剣 鷲尾':'COMING SOON','#ffffff',false).m;
@@ -3146,7 +3274,8 @@ const REACT={salary:['え、いいんですか！？ ごちそうさまです！
   student:['マジっすか！ フォローします！','うわ、ありがとうございます！ 友達に自慢しよ'],oldman:['兄ちゃん、粋やねぇ。乾杯！','若いのに気前がいいのう']};
 async function enterVenue(v){const V=VENUES[v];if(!V||mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);
   await enterRoom(ROOMS[V.room]);S.venue=v;const r=ROOMS[V.room];const n=ri(V.cust[0],V.cust[1]);
-  ring({x:r.cx,z:r.cz+.5},n,1.6,Math.min(r.w,r.d)/2-1.4).forEach(q=>{const lk=pick(V.looks);const e=npc(lk,q.x,q.z,rand(0,TAU),GUESTN[lk]||'客');e.guest=true;e.look=lk;});
+  if(r.seats){const sl=r.seats.slice().sort(()=>Math.random()-.5).slice(0,n);sl.forEach(q=>{const lk=pick(V.looks);const e=npc(lk,r.cx+q.x,r.cz+q.z,q.a,GUESTN[lk]||'客');e.guest=true;e.look=lk;e.faceP=false;seatGuest(e,q);});}// 居酒屋：席に座る
+  else ring({x:r.cx,z:r.cz+.5},n,1.6,Math.min(r.w,r.d)/2-1.4).forEach(q=>{const lk=pick(V.looks);const e=npc(lk,q.x,q.z,rand(0,TAU),GUESTN[lk]||'客');e.guest=true;e.look=lk;});
   refreshMarkers();card(V.n,'客 '+n+'人');
   if(S.followers>=10000){P.hp=S.maxhp;P.heat=100;setTimeout(()=>toast('ファン「あっ、鉄二さんだ！ 乾杯しましょう！」（体力・ヒート全回復）',3),900);}
   else if(!S.venueTip){S.venueTip=1;setTimeout(()=>toast('客に近づくと「奢る」。カウンターの¥で「みんなに奢る」と注文ができる',4.5),900);}}
@@ -3845,7 +3974,7 @@ function tryDoor(d){if(S2TRY[d.i]||mission||S.room)return;if(hostiles().some(h=>
   else toast(pick(['ガチャ……鍵がかかっている。ここではなさそうだ','ただの倉庫の扉だった。次を探そう','鍵がかかっている。中から物音もしない']),2);}
 let nsT=0,nsC=null;
 function nearStairs(){if(S.t<nsT&&nsC)return nsC;nsT=S.t+1;let best=null,bd=1e9;const open=new Set();for(const d of DOORS2)if(!S2TRY[d.i])open.add(d.si);for(const si of open){const b=STAIRB[si];if(!b)continue;const dd=Math.hypot(b.x-P.x,b.z-P.z);if(dd<bd){bd=dd;best=b;}}nsC=best;return best;}
-function useMarker(m){if(m.kin){kinkoUse(m);return;}if(m.id==='dealer'){openDealer();return;}if(m.door){enterShopDoor(m.door);return;}if(m.room){if(m.k==='exit'){S.shopIn=null;exitRoom();return;}if(m.booth){openBooth(m.booth);return;}const d=S.shopIn;openGenMenu(m.room==='gSake'?'sake':d?d.cat:'shop',d?d.nm:ROOMS[m.room].n);return;}
+function useMarker(m){if(m.kin){kinkoUse(m);return;}if(m.id==='conv'){enterConv(m);return;}if(m.room==='conv'){if(m.k==='exit'){S.shopIn=null;exitRoom();}else openShop('conv');return;}if(m.id==='dealer'){openDealer();return;}if(m.door){enterShopDoor(m.door);return;}if(m.room){if(m.k==='exit'){S.shopIn=null;exitRoom();return;}if(m.booth){openBooth(m.booth);return;}const d=S.shopIn;openGenMenu(m.room==='gSake'?'sake':d?d.cat:'shop',d?d.nm:ROOMS[m.room].n);return;}
   if(m.id==='st'){runMission(stDef());return;}
   if(m.id==='s2'){runMission(!S.s2?S2.a:S.s2===1?S2.b:S2['c'+S.s2]);return;}if(m.venue){if(m.k==='exit')leaveVenue();else openVenueMenu(m.venue);return;}if(VENUES[m.id]){enterVenue(m.id);return;}if(m.k==='shop'){openShop(m.id);return;}if(S.wanted>0&&m.k!=='shop'){toast('警察に追われている！ まず振り切れ',2);return;}
   if(m.id==='main')runMission(MAINS[S.ch]);else runMission(SUBS[m.id]);}
@@ -3977,6 +4106,63 @@ const SUBS={
     if(n<3){P.hp=Math.min(S.maxhp,P.hp+Math.round(S.maxhp*.4));updHUD();toast('仕切り屋「水ば飲んどき」――体力が回復した',2);}}// 戦の合間に最大体力の4割を回復
   await talk([['仕切り屋','三連勝！ 15人抜きやん……あんた、ほんなこつ強かね。また来んしゃい。']]);removeActor(mc);reward(25000+S.ch*5000,'中洲の駐車場でストリートファイトやっとった…','@nakasu_watcher');}}};
 
+// ---- サブストーリーを追加（2026年12月1日、オーナーの指示「サブストーリーを増やして」）----
+// 第一章のあとから、街のあちこちに水色の「？」。どれも一度きり。けんかは素手・悪い人は警察へ・犯罪の手口は描かない（詐欺は「防ぎ方」を伝える）
+const SUBP={maigo:{x:-560,z:-70},yatai2:{x:-3.4,z:6},busker:{x:-150,z:45},wallet:{x:236,z:-30},bike:{x:-280,z:-6},aori:{x:-150,z:-242},sagi:{x:-150,z:690},minato:{x:180,z:-505}};
+Object.assign(SUBN,{maigo:'サブストーリー　迷子の男の子',yatai2:'サブストーリー　屋台の仕込み',busker:'サブストーリー　路上ライブを守れ',wallet:'サブストーリー　落とし物の持ち主',bike:'サブストーリー　自転車泥棒を追え',
+  aori:'サブストーリー　あおり運転を止めろ',sagi:'サブストーリー　電話の詐欺から守れ',minato:'サブストーリー　港のけんか'});
+const subp=k=>{const q=SUBP[k];if(!q.ok)Object.assign(q,okPt({x:q.x,z:q.z}),{ok:1});return q;};
+Object.assign(SUBS,{
+ maigo:{run:async tok=>{const q=subp('maigo');const k=npc('student',q.x+1,q.z+.6,Math.PI,'迷子の男の子');k.m=true;k.g.scale.setScalar(.7);
+  await talk([['迷子の男の子','……ぐすっ。お母さんが、いなくなった……'],['鉄二','大濠公園ではぐれたんか。どこで最後に見た？'],['迷子の男の子','池の、ボートのところ……']]);if(tok!==runToken)return;
+  if(!await visit(tok,near(q,-40,30),'池のほとりで、男の子のお母さんを探せ（1/2）','ol','散歩中の人',[['散歩中の人','男の子を探しとるお母さん？ さっき、売店のほうへ走っていったよ。']]))return;
+  const B=near(q,-80,-10);await reach(B,3.5,'売店のほうへ（2/2）');if(tok!==runToken)return;const mo=npc('ol',B.x+1.2,B.z+.6,0,'男の子のお母さん');mo.m=true;
+  await talk([['男の子のお母さん','あの子を……見ませんでしたか!? 青いシャツの、五歳の……'],['鉄二','向こうで待っとる。一緒に行こう。']]);if(tok!==runToken)return;removeActor(mo);
+  await reach(q,3,'男の子のところへ戻れ');if(tok!==runToken)return;const m2=npc('ol',P.x+1.4,P.z+1,Math.PI,'男の子のお母さん');m2.m=true;
+  await talk([['迷子の男の子','お母さん！'],['男の子のお母さん','よかった……！ 本当にありがとうございます！'],['迷子の男の子','おじちゃん、ありがとう！'],['鉄二','……おじちゃん、か。']]);removeActor(k);removeActor(m2);if(tok!==runToken)return;
+  S.subs.maigo=1;gainFollowers(30,'迷子を助けた');reward(10000,'大濠公園で迷子の男の子をお母さんのところへ連れていった人がいたらしい','@大濠ランナー');}},
+ yatai2:{run:async tok=>{ensureGen();const q=subp('yatai2');const g=npc('gen',q.x+1.2,q.z+.6,Math.PI,'源さん');g.m=true;
+  await talk([['源さん','テツ、ちょうどよか！ 仕入れの軽トラが遅れて、仕込みが間に合わんとよ。'],['源さん','問屋の兄ちゃんのところから箱を運んで、屋台の柱を立てるのを手伝ってくれんね。']]);if(tok!==runToken)return;
+  const A=near(q,22,-12);for(let i=0;i<3;i++){await reach(A,3,`問屋の軽トラから箱を受け取れ（${i}/3）`);if(tok!==runToken)return;await reach(q,3,`源さんの屋台へ運べ（${i}/3）`);if(tok!==runToken)return;toast('運んだ！',1);}
+  await timing('屋台を組み立てろ：柱をまっすぐ立てる',3,1);if(tok!==runToken)return;
+  await talk([['源さん','助かったばい！ ほれ、一杯食べていき。仕込みたてのラーメンたい。'],['','体力が全回復した。']]);P.hp=S.maxhp;updHUD();removeActor(g);if(tok!==runToken)return;
+  S.subs.yatai2=1;reward(12000,'中洲の屋台、今夜は仕込みが早かったらしい','@中洲の夜回り');}},
+ busker:{run:async tok=>{const q=subp('busker');const b=npc('student',q.x+1.2,q.z+.6,0,'歌い手 タク');b.m=true;
+  await talk([['','天神の歩道で、ギターを抱えた青年が歌っている。酔った男たちがからんでいる。'],['歌い手 タク','あの……やめてください。ここは許可をもらって……']]);if(tok!==runToken)return;
+  if(!await brawl(tok,near(q,0,5),3,{name:'酔った男',look:'thug',hp:55,dmg:8},'歌い手にからむ男たちを追い払え',[['酔った男','下手くそな歌やな！ 金払うけん、黙っとけや！'],['鉄二','金で人の歌を止めるな。']]))return;
+  await talk([['歌い手 タク','ありがとうございます……。お礼に、一曲だけ聴いてください。'],['','やさしい歌声に、通りの人たちが足を止めた。']]);removeActor(b);if(tok!==runToken)return;
+  S.subs.busker=1;gainFollowers(80,'路上ライブ');reward(10000,'天神の路上ライブ、からまれてたのを誰かが助けて、そのまま人だかりに','@天神の夜回り');}},
+ wallet:{run:async tok=>{const q=subp('wallet');const t=npc('salary',q.x+1.2,q.z+.6,0,'タクシーの運転手');t.m=true;
+  await talk([['タクシーの運転手','お客さんの忘れ物の財布なんだけど、身分証が入ってなくて……。入っとるのは、クリーニング屋の預かり札と、本屋のポイントカードだけ。'],['鉄二','持ち主を探してみる。']]);removeActor(t);if(tok!==runToken)return;
+  if(!await visit(tok,near(q,30,-40),'クリーニング屋で聞いてみろ（1/2）','oldman','クリーニング屋の主人',[['クリーニング屋の主人','この番号は……中村さんたい。博多駅の駅ビルの本屋で働いとるよ。']]))return;
+  if(!await visit(tok,near(q,40,10),'駅ビルの本屋へ（2/2）','ol','本屋の中村さん',[['本屋の中村さん','私の財布……！ ずっと探してたんです。母の写真が入ってて……'],['本屋の中村さん','本当にありがとうございます。せめてお礼を……']]))return;
+  S.subs.wallet=1;reward(20000,'博多駅前で、落とし物の財布が持ち主に戻ったらしい','@博多駅前');}},
+ bike:{run:async tok=>{const q=subp('bike');const s=npc('student',q.x+1.2,q.z+.6,0,'大学生');s.m=true;
+  await talk([['大学生','あっ、あいつ！ 僕の自転車のカギを壊して、押して逃げようとしてる！']]);if(tok!==runToken)return;removeActor(s);
+  if(!await runner(tok,near(q,8,6),'thug','自転車泥棒','自転車泥棒を追え'))return;
+  const s2=npc('student',P.x+1.4,P.z+1,Math.PI,'大学生');s2.m=true;await talk([['大学生','ありがとうございます！ バイトに行けんところでした……'],['','駆けつけたおまわりさんが、男を連れていった。']]);removeActor(s2);if(tok!==runToken)return;
+  S.subs.bike=1;reward(12000,'大名で自転車泥棒が取り押さえられたらしい','@大名ナウ');}},
+ aori:{run:async tok=>{const q=subp('aori');giveCar({x:q.x+3,z:q.z+4});
+  await talk([['','昭和通りで、赤いスポーツカーが前の車にぴったりつけて、クラクションを鳴らし続けている。'],['鉄二','あおり運転か……。事故になる前に止める。']]);if(tok!==runToken)return;
+  const c=await carChase(tok,{at:{x:-200,z:-230+3.4},a:Math.PI/2,kind:'sports',path:PATHS[5],idx:0,v:15,hp:150,label:'あおり運転の赤い車を止めろ',done:'赤い車が止まった！'});if(!c)return;if(P.car)exitCar(true);
+  const p=npc('cop',P.x+1.6,P.z+1,Math.PI,'警察官');p.m=true;await talk([['警察官','ドライブレコーダーにも全部映っとる。……ご協力、感謝します。'],['','あおり運転は、まわりのみんなを危ない目にあわせる。']]);removeActor(p);if(tok!==runToken)return;
+  S.subs.aori=1;reward(25000,'昭和通りであおり運転の車が止められ、運転手は警察へ','@博多っ子速報');}},
+ sagi:{run:async tok=>{const q=subp('sagi');const o=npc('oldman',q.x+1.2,q.z+.6,0,'高宮のおじいさん');o.m=true;
+  await talk([['高宮のおじいさん','あんた、ちょっと聞いてくれんね。さっき息子から電話があって、会社のお金をなくしたけん、今日中に用意してくれって……'],['高宮のおじいさん','声がいつもと違うけど、風邪をひいたって。キャッシュカードを取りに、会社の人が来るって言うとよ。']]);if(tok!==runToken)return;
+  for(const [qq,op,ok] of [['まず、どうする？',['「急いでお金を用意しよう」','「いったん電話を切って、息子さんの元の番号にかけ直そう」','「知らない番号でも、出たほうがいい」'],1],
+    ['「カードを取りに来る」と言われたら？',['「警察も銀行も、カードを預かりには来ない。渡さない」','「暗証番号だけなら教えてもいい」','「玄関の前で渡せば大丈夫」'],0],['知らない人が来たら？',['「家に入れて話を聞く」','「玄関を開けずに、110番する」','「近所に相談せず、ひとりで対応する」'],1]]){
+    await choose(qq,op,ok,'……それでは、だまされてしまう。');if(tok!==runToken)return;}
+  await talk([['高宮のおじいさん','……息子に電話したら、「そんな電話しとらん」て。危なかった……！'],['','そこへ、スーツの男がやってきた。「カードを受け取りに来ました」']]);removeActor(o);if(tok!==runToken)return;
+  if(!await runner(tok,near(q,6,6),'suit','受け取りに来た男','受け取りに来た男を捕まえろ'))return;
+  const p=npc('cop',P.x+1.6,P.z+1,Math.PI,'警察官');p.m=true;await talk([['警察官','ご通報ありがとうございました。……電話でお金の話が出たら、まず家族に確かめる。それがいちばんです。']]);removeActor(p);if(tok!==runToken)return;
+  S.subs.sagi=1;gainFollowers(40,'詐欺を防いだ');reward(20000,'高宮で、お年寄りをねらった詐欺が未然に防がれたらしい','@平尾高宮だより');}},
+ minato:{run:async tok=>{const q=subp('minato');const a=npc('work',q.x+1,q.z+.6,Math.PI/2,'港の男 赤井'),b=npc('work',q.x+3.2,q.z+.6,-Math.PI/2,'港の男 青柳');a.m=b.m=true;
+  await talk([['港の男 赤井','お前が荷を落としたせいで、今日の仕事がパーたい！'],['港の男 青柳','先に押したんはそっちやろうが！'],['鉄二','（このままじゃ、殴り合いになるな……）']]);if(tok!==runToken)return;
+  const k=await choose('どう止める？',['「好きなだけやれ」','「荷が落ちたのは、ふたりとも急かされたからやろ。まず荷を拾おう。手伝う」','「どっちが悪いか、俺が決めてやる」'],null,null,1);if(tok!==runToken)return;
+  if(k!==1){removeActor(a);removeActor(b);if(!await brawl(tok,near(q,2,0),2,{name:'港の男',look:'work',hp:60,dmg:9},'港の男たちを落ち着かせろ',[['港の男','よそ者が口出しすんな！']]))return;
+    await talk([['港の男 赤井','……いてて。悪かった。頭に血がのぼっとった。']]);}
+  else{await talk([['港の男 青柳','……そうやな。親方に急かされて、ふたりともイライラしとった。'],['港の男 赤井','すまん。……荷、拾うか。']]);removeActor(a);removeActor(b);}
+  if(tok!==runToken)return;S.subs.minato=1;reward(10000,'博多ふ頭で、港の男たちのけんかを誰かが止めたらしい','@港の朝');}}});
 // random street encounters
 // ================= 街で絡まれる =================
 // 通行人やチンピラが「！」を出して近づき、一言言ってから殴りかかってくる。絡まれている女性を助ける場面もある。
@@ -4197,7 +4383,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>

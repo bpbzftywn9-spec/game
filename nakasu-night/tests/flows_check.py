@@ -66,10 +66,11 @@ async def main():
     await E("(()=>{const G=__G;G.S.money=30000000;G.S.ch=7;G.S.s2=6;G.refreshMarkers();return 1})()")
     async def use_marker(mid):
       return await E(f"(()=>{{const G=__G,P=G.P;G.refreshMarkers();const m=G.markers.find(m=>m.id==='{mid}'&&m.on);if(!m)return null;P.x=m.p.x;P.z=m.p.z;P.y=0;G.useMarker(m);return G.mode}})()")
-    m0=await E("__G.S.money");r=await use_marker('conv');await step(3)
+    m0=await E("__G.S.money");r0=await use_marker('conv');await pg.wait_for_timeout(1300);await step(5);r=await use_marker('cv_buy');await step(3)
     items=await E("[...document.querySelectorAll('#shopitems button')].map(b=>b.textContent.slice(0,30))")
     await E("(()=>{const b=[...document.querySelectorAll('#shopitems button')][0];b&&b.click();return 1})()");await step(3)
     m1=await E("__G.S.money");await E("(()=>{const b=document.getElementById('bShopClose');if(b.offsetParent)b.click();return 1})()");await step(2)
+    await use_marker('cv_exit');await pg.wait_for_timeout(1300);await step(5)
     check('コンビニで買うと所持金が減る',r=='shop' and m1<m0 and await E("__G.mode")=='play',(r,items[:3],m0-m1))
     await E("(()=>{__G.P.hp=50;return 1})()");r=await use_marker('yatai');await step(3)
     await E("(()=>{const b=[...document.querySelectorAll('#shopitems button')].find(b=>b.textContent.includes('ラーメン'));b&&b.click();return 1})()");await step(3)
