@@ -2914,7 +2914,7 @@ const MONEY_X2=new Set(['mission','enemy','bounty','bar']);
 function addMoney(m,src){m=Math.round(m*(MONEY_X2.has(src)&&Kinko.on&&Kinko.has('shinogi_x2')?2:1));S.money+=m;return m;}
 let shopRet=null,kinkoT=0,reviveFor=null,reviveN=0;
 const fmtDate=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
-function ticketTx(){const e=Kinko.ent;Kinko.count('taxi');return '残り '+(e.taxi_tickets|0)+'枚'+(e.taxi_tickets>0&&e.taxi_exp?'（いちばん早い期限 '+fmtDate(e.taxi_exp)+'）':'');}
+function ticketTx(){const e=Kinko.ent;Kinko.count('taxi');return '残り '+(e.taxi_tickets|0)+'枚'+(e.taxi_tickets>0&&e.taxi_exp?'・早いものは '+fmtDate(e.taxi_exp)+' まで':'');}
 function kinkoRow(box,id,after){const it=KINKO_ITEMS[id],e=Kinko.ent;let price=yenTx(it.yen),d=it.d,dis=false;
   if(it.kind==='buy'&&Kinko.has(id)){price='✓ 購入済み';dis=true;}
   if(id==='own_bar'){d+=' （今 '+e.bars.length+'店）';if(Kinko.maxed(id)){price='満店（5店）';dis=true;}else if((S.ch||0)<2){price='🔒';d='ぼったくりバーを壊滅させると開店できます（第一部 第二章）。'+it.d;dis=true;}}
