@@ -36,6 +36,10 @@ async def main():
       await pg.evaluate('__step(33)')
       if await pg.evaluate("__G.mode==='daily'"):await pg.evaluate("document.getElementById('bDailyOk').click()")
     check('古いセーブの「ロープ（何度でも）」は1本として読み込む',await pg.evaluate("__G.ropeN()")==1,await pg.evaluate("__G.S.tools"))
+    # 敵の強さ（2026年12月8日：体力と攻撃をそれぞれ1割増し）。警官は変えない
+    st=await pg.evaluate("""(()=>{const G=__G,P=G.P;const a=G.spawn('thug',P.x+30,P.z+30,{look:'thug',hostile:true,hp:100,dmg:10});const b=G.spawn('thug',P.x+32,P.z+30,{look:'thug',hostile:true,hp:100,dmg:10,boss:true});
+      const c=G.spawn('cop',P.x+34,P.z+30,{look:'cop',hostile:true,hp:70,dmg:8});const out=[a.maxhp,a.dmg,b.maxhp,c.maxhp,c.dmg];for(const e of [a,b,c])G.rm(e);return out})()""")
+    check('敵は体力×1.87・攻撃×1.43（前の1.7・1.3の1割増し）、ボスの体力×1.65、警官はそのまま',st==[187,14,165,70,8],st)
     # 車の種類ごとの大きさ
     dims=await pg.evaluate("""(()=>{const G=__G,out={};const kinds=['car','taxi','police','bus','van','sports','vip','kei','suv','classic','ev','limo','dekotora','scooter','moto'];
       for(const k of kinds){try{const c=G.spawnCar(G.P.x+400,G.P.z+400,0,k,{parked:true});const h=G.carHalf(c);out[k]=[+(h.x*2).toFixed(2),+(h.z*2).toFixed(2),+h.y.toFixed(2)];G.removeCar(c);}catch(e){out[k]=String(e);}}return out})()""")
@@ -85,9 +89,11 @@ async def main():
     check('止まっている車のそばで「乗る」が出て、乗り降りできる',r[0] in ('乗る','奪う') and r[2] and r[3] and r[4]<=.02,r)
     # ロープ：使い捨て
     r=await pg.evaluate("""(()=>{const G=__G;G.exitRoom&&G.S.room&&G.exitRoom();G.openShop('conv');const btn=[...document.querySelectorAll('#shopitems button')].find(b=>b.textContent.includes('ロープ'));const m0=G.S.money;
-      btn.click();btn.click();const n2=G.ropeN();const txt=btn.textContent;for(let i=0;i<12;i++)btn.click();const n10=G.ropeN();const spent=m0-G.S.money;document.getElementById('bShopClose').click();
-      G.openBag();const bag=document.getElementById('bagitems').textContent;G.closeBag();return [n2,n10,spent,txt,bag.includes('ロープ　×10')]})()""")
-    check('ロープは使い捨て：買うたびに1本増え、10本まで（11本目からは買えない）',r[0]==3 and r[1]==10 and r[2]==9*3000 and '使い捨て' in r[3] and r[4],r)
+      btn.click();btn.click();const n2=G.ropeN();const txt=btn.textContent;for(let i=0;i<60;i++)btn.click();const n50=G.ropeN();const spent=m0-G.S.money;
+      const bb=[...document.querySelectorAll('#shopitems button')].find(b=>b.textContent.includes('包帯'));for(let i=0;i<55;i++)bb.click();const band=G.S.bag['包帯'];document.getElementById('bShopClose').click();
+      G.openBag();const bag=document.getElementById('bagitems').textContent;G.closeBag();return [n2,n50,spent,txt,bag.includes('ロープ　×50'),band,bag.includes('包帯　×50')]})()""")
+    check('ロープは使い捨て：買うたびに1本増え、50本まで（51本目からは買えない）',r[0]==3 and r[1]==50 and r[2]==49*3000 and '使い捨て' in r[3] and '50本まで' in r[3] and r[4],r)
+    check('バッグの回復の道具は1種類50個まで（包帯を55回買っても50個）',r[5]==50 and r[6],r[5:])
     await pg.evaluate("(()=>{const G=__G;G.S.tools.rope=2;return 1})()")
     DOWN="""(()=>{const G=__G,P=G.P;for(let i=0;i<G.STAIRB.length;i++){if(!G.STAIRB[i])continue;const A=G.stairBld(i);if(!A)continue;
       for(const [x,z,a] of [[A.x0+.5,(A.z0+A.z1)/2,-Math.PI/2],[A.x1-.5,(A.z0+A.z1)/2,Math.PI/2],[(A.x0+A.x1)/2,A.z0+.5,Math.PI],[(A.x0+A.x1)/2,A.z1-.5,0]]){P.x=x;P.z=z;P.y=A.h;P.vy=0;P._lx=x;P._lz=z;P.a=a;G.setYaw(a);for(let k=0;k<4;k++)__step(33);

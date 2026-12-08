@@ -1922,7 +1922,7 @@ const actors=[];let P=null;
 // 2026年12月1日、オーナーの指示「もう少し強く」：体力×1.5→1.7（ボス×1.35→1.5）、ガード 2割→2割5分。
 // （同じ日に、11月29日から敵の攻撃が当たっていなかった不具合を直した。hurtPlayer の途中のコメントでダメージの処理が消えていた）
 const SFIGHT=[[1,55,9],[2,60,9],[3,65,10]];// ストリートファイト：第何戦・体力・攻撃（毎回5人）
-const FOE={hp:1.7,bossHp:1.5,dmg:1.3,cd:.7,guard:.25,slots:3};
+const FOE={hp:1.87,bossHp:1.65,dmg:1.43,cd:.7,guard:.25,slots:3};// 2026年12月8日（オーナーの指示「あと1割か2割強く」）：体力と攻撃をそれぞれ1割増し（hp 1.7→1.87・bossHp 1.5→1.65・dmg 1.3→1.43）
 function toughen(e){if(!e||e.tough2||e.type==='cop'||e.npc)return;e.tough2=true;const k=e.boss?FOE.bossHp:FOE.hp;e.hp=Math.round(e.hp*k);e.maxhp=Math.round(e.maxhp*k);e.dmg=Math.round(e.dmg*FOE.dmg);e.guard=Math.min(.7,(e.guard||0)+(e.boss?.1:FOE.guard));}
 function spawnActor(type,x,z,o={}){const lk=o.look||type;const g=RIG.ok?makeRigged(LOOK[lk]?lk:'salary',undefined,o.face,o.outfit):lin(makeHuman((LOOK[lk]||LOOK.salary)()));scene.add(g);
   const e={type,look:lk,x,z,a:o.a??rand(0,TAU),g,hp:o.hp||40,maxhp:o.hp||40,r:.42,kx:0,kz:0,speed:o.speed||3.8,dmg:o.dmg||9,reach:o.reach||1.7,windT:o.windT||.45,
@@ -2153,8 +2153,8 @@ const goalPil=new THREE.Mesh(pillarG,linMat(new THREE.MeshBasicMaterial({color:0
 
 // ================= STATE =================
 let mode='loading',tScale=1,hitstop=0,shake=0,camYaw=0,camLookT=0,mission=null,runToken=0;
-// ロープ（道具。2026年11月30日、オーナーの指示）。2026年12月8日から使い捨て（オーナーの指示）：1回降りると1本なくなる。10本まで持てる。S.tools.rope は本数：屋上の端で「ロープで降りる」と、落下のダメージなしで下まで降りる
-const ROPE_ITEM=['ロープ（道具）',3000,'屋上の端で「ロープで降りる」。使い捨て（1回で1本なくなる。10本まで）',()=>{const n=ropeN();if(n>=BAGMAX)return 'ロープは'+BAGMAX+'本まで';S.tools.rope=n+1;setTimeout(()=>toast('ロープ 残り'+ropeN()+'本（屋上の端に立つと「ロープで降りる」が出る。1回で1本使う）',3.2),1500);}];
+// ロープ（道具。2026年11月30日、オーナーの指示）。2026年12月8日から使い捨て（オーナーの指示）：1回降りると1本なくなる。50本まで持てる（BAGMAX）。S.tools.rope は本数：屋上の端で「ロープで降りる」と、落下のダメージなしで下まで降りる
+const ROPE_ITEM=['ロープ（道具）',3000,'屋上の端で「ロープで降りる」。使い捨て（1回で1本なくなる。50本まで）',()=>{const n=ropeN();if(n>=BAGMAX)return 'ロープは'+BAGMAX+'本まで';S.tools.rope=n+1;setTimeout(()=>toast('ロープ 残り'+ropeN()+'本（屋上の端に立つと「ロープで降りる」が出る。1回で1本使う）',3.2),1500);}];
 const ropeN=()=>Math.max(0,S.tools.rope|0);
 const S={tools:{},bag:{},swords:{},luxc:{},followers:0,posts:[],msgs:{},ms:[],venue:null,clock:20*60,gotGrants:[],own:{},eq:{outfit:null,weapon:null,car:null,bike:null,acc:[]},t:0,money:0,ch:0,subs:{},maxhp:100,atk:1,wanted:0,lostT:0,seen:false,crimeCd:0,room:null,goal:null,goalLabel:'',boss:null,cine:null,nextEnc:60,target:null,targetT:0,news:'天神ビジョン　今夜の博多は晴れ。中洲の屋台は通常営業中。夜のディズニーランド・BAR YAHMANは中洲2丁目で深夜営業中！',flicker:0};
 function makePlayer(){P=spawnActor('player',POS.start.x,POS.start.z,{look:'player',hp:100});P.a=Math.PI/2;P.heat=0;P.act=null;P.queue=null;P.combo=0;P.comboT=0;P.dodge=0;P.inv=0;P.downT=0;P.car=null;P.dcd=0;P.regenT=0;}
@@ -2783,8 +2783,8 @@ function openShop(k){const s=SHOPS[k];mode='shop';$('shoph').textContent=s.h;$('
   shopItems(box,s.items);$('shop').style.display='flex';}
 function shopItems(box,items){for(const [n,p0,d,fn,bag] of items){const p=S.followers>=3000?Math.round(p0*.8/10)*10:p0;const b=document.createElement('button');b.className='item';const l=document.createElement('div');l.textContent=n;const sm=document.createElement('small');sm.textContent=d;l.append(sm);const pr=document.createElement('span');pr.textContent=fmt(p);b.append(l,pr);
     b.onclick=()=>{if(S.money<p){toast('金が足りない',1.4);return;}const r=bag?bagAdd(n):fn();if(typeof r==='string'){toast(r,1.6);return;}if(r===false){toast('今は必要ない',1.4);return;}S.money-=p;SFX.coin();toast(n+(bag?' をバッグに入れた（🎒）':' を買った'),1.6);updHUD();save();};box.append(b);}}
-// ================= バッグ（2026年11月30日、オーナーの指示）：回復の道具（店で買うと入る。1種類10個まで）・武器（課金の武器と刀）・道具（ロープ）。🎒ボタンかBキー =================
-const BAGMAX=10;let BAGFX=null;
+// ================= バッグ（2026年11月30日、オーナーの指示）：回復の道具（店で買うと入る。1種類50個まで。2026年12月8日に10個から増やした）・武器（課金の武器と刀）・道具（ロープ）。🎒ボタンかBキー =================
+const BAGMAX=50;let BAGFX=null;
 function bagReg(){if(BAGFX)return BAGFX;BAGFX={};for(const l of [SHOPS.conv.items,...Object.values(GENMENU).map(m=>m.items)])for(const it of l)if(it[4]==='bag')BAGFX[it[0]]={d:it[2],fn:it[3]};return BAGFX;}
 function bagAdd(n){const c=S.bag[n]||0;if(c>=BAGMAX)return 'バッグがいっぱい（'+n+' は'+BAGMAX+'個まで）';S.bag[n]=c+1;}
 function bagRow(box,name,desc,lab,fn,on){const b=document.createElement('button');b.className='item'+(on?' eq':'');const l=document.createElement('div');l.textContent=name;const sm=document.createElement('small');sm.textContent=desc;l.append(sm);const r=document.createElement('span');r.textContent=lab;b.append(l,r);if(fn)b.onclick=fn;else b.disabled=true;box.append(b);return b;}
