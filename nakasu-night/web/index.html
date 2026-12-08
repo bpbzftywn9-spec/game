@@ -2153,8 +2153,9 @@ const goalPil=new THREE.Mesh(pillarG,linMat(new THREE.MeshBasicMaterial({color:0
 
 // ================= STATE =================
 let mode='loading',tScale=1,hitstop=0,shake=0,camYaw=0,camLookT=0,mission=null,runToken=0;
-// ロープ（道具・買い切り。2026年11月30日、オーナーの指示）：屋上の端で「ロープで降りる」と、落下のダメージなしで下まで降りる
-const ROPE_ITEM=['ロープ（道具）',3000,'屋上の端で「ロープで降りる」。何度でも使える',()=>{if(S.tools.rope)return 'ロープはもう持っている';S.tools.rope=1;setTimeout(()=>toast('屋上の端に立つと「ロープで降りる」が出る',3.2),1500);}];
+// ロープ（道具。2026年11月30日、オーナーの指示）。2026年12月8日から使い捨て（オーナーの指示）：1回降りると1本なくなる。10本まで持てる。S.tools.rope は本数：屋上の端で「ロープで降りる」と、落下のダメージなしで下まで降りる
+const ROPE_ITEM=['ロープ（道具）',3000,'屋上の端で「ロープで降りる」。使い捨て（1回で1本なくなる。10本まで）',()=>{const n=ropeN();if(n>=BAGMAX)return 'ロープは'+BAGMAX+'本まで';S.tools.rope=n+1;setTimeout(()=>toast('ロープ 残り'+ropeN()+'本（屋上の端に立つと「ロープで降りる」が出る。1回で1本使う）',3.2),1500);}];
+const ropeN=()=>Math.max(0,S.tools.rope|0);
 const S={tools:{},bag:{},swords:{},luxc:{},followers:0,posts:[],msgs:{},ms:[],venue:null,clock:20*60,gotGrants:[],own:{},eq:{outfit:null,weapon:null,car:null,bike:null,acc:[]},t:0,money:0,ch:0,subs:{},maxhp:100,atk:1,wanted:0,lostT:0,seen:false,crimeCd:0,room:null,goal:null,goalLabel:'',boss:null,cine:null,nextEnc:60,target:null,targetT:0,news:'天神ビジョン　今夜の博多は晴れ。中洲の屋台は通常営業中。夜のディズニーランド・BAR YAHMANは中洲2丁目で深夜営業中！',flicker:0};
 function makePlayer(){P=spawnActor('player',POS.start.x,POS.start.z,{look:'player',hp:100});P.a=Math.PI/2;P.heat=0;P.act=null;P.queue=null;P.combo=0;P.comboT=0;P.dodge=0;P.inv=0;P.downT=0;P.car=null;P.dcd=0;P.regenT=0;}
 
@@ -2300,9 +2301,41 @@ function collide(e,r){let hit=false;const list=e===P&&(P.y||0)>2&&!S.room?BLD.co
   if(d<1e-4){const l=e.x-b.x0,rr=b.x1-e.x,t=e.z-b.z0,bt=b.z1-e.z;const m=Math.min(l,rr,t,bt);if(m===l)e.x=b.x0-r;else if(m===rr)e.x=b.x1+r;else if(m===t)e.z=b.z0-r;else e.z=b.z1+r;hit=true;}
   else if(d<r){e.x=cx+dx/d*r;e.z=cz+dz/d*r;hit=true;}}return hit;}
 const blockedAt=(x,z)=>!S.room&&(isWater(x,z)||outB(x,z));
-function moveEnt(e,dx,dz,r){const ox=e.x,oz=e.z;let nx=ox+dx,nz=oz+dz;let hit=false;
+function moveEnt(e,dx,dz,r){if(e!==P){e._mdx=dx;e._mdz=dz;if(e._cdet){const v=carDetour(e,dx,dz,r);if(v){dx=v[0];dz=v[1];}}}const ox=e.x,oz=e.z;let nx=ox+dx,nz=oz+dz;let hit=false;
   if(blockedAt(nx+Math.sign(dx)*r,oz)){nx=ox;hit=true;}if(blockedAt(nx,nz+Math.sign(dz)*r)){nz=oz;hit=true;}
-  e.x=nx;e.z=nz;return collide(e,r)||hit;}
+  e.x=nx;e.z=nz;const cb=carBlock(e,r);return collide(e,r)||hit||cb;}
+// 車の当たり（2026年12月8日、オーナーの指摘：中洲のタクシー待ちの車を、主人公と警官がすり抜けていた）。
+// 止まっている車も走っている車も、人（主人公・通行人・敵・警官）を車体の中に入れない。車体の大きさは見た目の箱（ライトの光と影の板、
+// 隠れている運転手は除く）を車ごとに一度だけ測る（carHalf）。向きのある長方形として、いちばん近い外側へ押し戻す。
+// 人（主人公以外）が車にぶつかったら、ぶつかった面に沿って歩き、車の端を越えるまで回り込ませる（carDetour。敵や警官が車の向こうで止まらないように）。
+// 沿って歩く向きは、行きたい向きに近い方（正面からなら近い方の端）。一度決めた向きは回り込みが終わるまで変えない。
+// 車の上より高いところ（屋上・非常階段）にいる時は当たらない。ジャンプ（約1.1m）では車を越えられない。
+const _cbB=new THREE.Box3(),_cbT=new THREE.Box3(),_cbE=new THREE.Euler();
+function carHalf(c){const g=c.g;if(g.userData.half)return g.userData.half;const px=g.position.x,py=g.position.y,pz=g.position.z;_cbE.copy(g.rotation);
+  g.position.set(0,0,0);g.rotation.set(0,0,0);g.updateMatrixWorld(true);_cbB.makeEmpty();
+  g.traverse(o=>{if(!o.isMesh||o.material===beamM||o.material===shadowM)return;for(let q=o;q&&q!==g;q=q.parent)if(!q.visible)return;const G=o.geometry;if(!G.boundingBox)G.computeBoundingBox();_cbT.copy(G.boundingBox).applyMatrix4(o.matrixWorld);_cbB.union(_cbT);});
+  g.position.set(px,py,pz);g.rotation.copy(_cbE);g.updateMatrixWorld(true);
+  const h=_cbB.isEmpty()?{x:.95,z:2.3,y:1.5}:{x:Math.min(1.6,Math.max(-_cbB.min.x,_cbB.max.x)),z:Math.min(6.5,Math.max(-_cbB.min.z,_cbB.max.z)),y:Math.max(.9,_cbB.max.y)};
+  if(c.bike)h.x=Math.min(h.x,.42);return g.userData.half=h;}
+function carPush(e,c,r,slide){const dx=e.x-c.x,dz=e.z-c.z;if(dx>8||dx<-8||dz>8||dz<-8)return false;const H=carHalf(c);if((e.y||0)>H.y-.15)return false;
+  const sa=Math.sin(c.a),ca=Math.cos(c.a);let f=dx*sa+dz*ca,l=dx*ca-dz*sa;if(f>H.z+r||f<-H.z-r||l>H.x+r||l<-H.x-r)return false;
+  const cf=clamp(f,-H.z,H.z),cl=clamp(l,-H.x,H.x),df=f-cf,dl=l-cl,d=Math.hypot(df,dl);let pen=0,side=false;
+  if(d<1e-4){if(H.z-Math.abs(f)<H.x-Math.abs(l))f=(f<0?-1:1)*(H.z+r);else{pen=H.x+r-Math.abs(l);l=(l<0?-1:1)*(H.x+r);side=true;}}
+  else if(d<r){pen=r-d;f=cf+df/d*r;l=cl+dl/d*r;side=df===0;}else return false;
+  if(slide&&side)f+=(f<0?-1:1)*Math.min(.3,pen);
+  const nx=c.x+f*sa+l*ca,nz=c.z+f*ca-l*sa;if(blockedAt(nx,nz))return false;e.x=nx;e.z=nz;
+  if(slide&&!e.down){// 回り込みを始める（または続ける）。ax：沿って歩く向き（f＝車の前後・横腹に沿う、l＝車の左右・前か後ろの面に沿う）
+    const mx=e._mdx||0,mz=e._mdz||0,mm=Math.hypot(mx,mz)||1,mf=(mx*sa+mz*ca)/mm,ml=(mx*ca-mz*sa)/mm,sf=f<0?-1:1,sl=l<0?-1:1;
+    const ax=df===0?'f':dl===0?'l':(Math.abs(ml)>.2&&Math.sign(ml)!==sl?'l':'f');// 角では、車の向こう側へ行きたいなら前か後ろの面に沿って横切る
+    const D=e._cdet;if(D&&D.c===c&&D.ax===ax)D.n=24;
+    else{const M=e._cmem;const s=M&&M.c===c&&M.ax===ax&&S.t-M.t<3?M.s:ax==='f'?(Math.abs(mf)>.2?Math.sign(mf):sf):(Math.abs(ml)>.2?Math.sign(ml):sl);e._cdet={c,ax,s,n:24};}
+    e._cmem={c,ax,s:e._cdet.s,t:S.t};}// 同じ車では3秒間、同じ向きに回り込む（行ったり来たりしない）
+  return true;}
+function carDetour(e,dx,dz,r){const D=e._cdet;if(e.down||D.n--<=0||!cars.includes(D.c)){e._cdet=null;return null;}const L=Math.hypot(dx,dz);if(L<1e-6)return null;
+  const c=D.c,H=carHalf(c),sa=Math.sin(c.a),ca=Math.cos(c.a),ex=e.x-c.x,ez=e.z-c.z,f=ex*sa+ez*ca,l=ex*ca-ez*sa;
+  if(D.ax==='f'?Math.abs(f)>=H.z+r+.2:Math.abs(l)>=H.x+r+.2){e._cdet=null;return null;}// 端を越えた。ここからは行きたい向きへ
+  let tf,tl;if(D.ax==='f'){tf=D.s;tl=(l<0?-1:1)*.35;}else{tl=D.s;tf=(f<0?-1:1)*.35;}const k=L/Math.hypot(tf,tl);return [(tf*sa+tl*ca)*k,(tf*ca-tl*sa)*k];}
+function carBlock(e,r){if(e===P&&(P.car||P.rope))return false;let hit=false;for(const c of cars)if(carPush(e,c,r,e!==P))hit=true;return hit;}// 主人公が乗っている車も、ほかの人には当たる
 
 // ================= ジャンプ・しゃがむ =================
 // ジャンプ：Space か「跳」ボタン。高さ1.3mまでの低い壁や台（BLD の h≦LOWH）は飛び越えられ、上に乗れる（店の中は除く）。
@@ -2319,7 +2352,7 @@ function groundAt(x,z,r,y){if(S.room){P.lane=null;return 0;}let g=0;for(const b 
   const st=stairGround(x,z,y);if(st.h>g){g=st.h;P.lane=st.lane;P.onSt=true;}else{P.lane=null;P.onSt=false;}return g;}
 const ropeLineOld=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xe8d8a8}));l.visible=false;l.frustumCulled=false;scene.add(l);return l;})();
 // 屋上の端：建物の屋上に立っていて、端まで1.4m以内、外側がその場より2.2m以上低いとき
-function ropeEdge(){if(!S.tools.rope||!P._gnd||P._st||P.y<3||S.room||P.car)return null;const b=BLD.find(b=>P.x>=b.x0-.05&&P.x<=b.x1+.05&&P.z>=b.z0-.05&&P.z<=b.z1+.05&&Math.abs(b.h-P.y)<.08);if(!b)return null;
+function ropeEdge(){if(ropeN()<1||!P._gnd||P._st||P.y<3||S.room||P.car)return null;const b=BLD.find(b=>P.x>=b.x0-.05&&P.x<=b.x1+.05&&P.z>=b.z0-.05&&P.z<=b.z1+.05&&Math.abs(b.h-P.y)<.08);if(!b)return null;
   const E=[[P.x-b.x0,-1,0],[b.x1-P.x,1,0],[P.z-b.z0,0,-1],[b.z1-P.z,0,1]].sort((a,c)=>a[0]-c[0])[0];if(E[0]>1.4)return null;const nx=E[1],nz=E[2];
   const ex=nx<0?b.x0:nx>0?b.x1:P.x,ez=nz<0?b.z0:nz>0?b.z1:P.z,tx=ex+nx*.75,tz=ez+nz*.75;if(isWater(tx,tz)||tx<XMIN||tx>XMAX||tz<ZMIN||tz>ZMAX)return null;
   const sl=P.lane,so=P.onSt,g=groundAt(tx,tz,.3,P.y);P.lane=sl;P.onSt=so;if(P.y-g<2.2)return null;return {tx,tz,ex,ez,a:Math.atan2(-nx,-nz)};}
@@ -2332,7 +2365,8 @@ const _r1=new THREE.Vector3(),_r2=new THREE.Vector3(),_rq=new THREE.Vector3(0,1,
 function ropeSeg(m,a,b){const d=_r2.subVectors(b,a),L=d.length();if(L<.01){m.visible=false;return;}m.visible=true;m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(_rq,d.multiplyScalar(1/L));}
 function startRope(e){if(P.rope)return;setCrouch(false);const nx=(e.tx-e.ex)/.75,nz=(e.tz-e.ez)/.75;const sl=P.lane,so=P.onSt,g0=groundAt(e.tx,e.tz,.3,P.y);P.lane=sl;P.onSt=so;
   P.rope={ex:e.ex,ez:e.ez,nx,nz,a:e.a,top:P.y,g0,t:0,ph:'setup',x0:P.x,z0:P.z,a0:P.a,hip:P.y+.95,d:0,feet:1,land:0,bt:0,nb:Math.max(2,Math.ceil((P.y-g0)/4.2))};
-  P.rope.drop=(P.rope.top-.15-(g0+.95))/P.rope.nb;P.vy=0;ROPEM.an.position.set(e.ex-nx*1.1,P.y+.06,e.ez-nz*1.1);ROPEM.an.visible=true;ROPEM.keep=0;toast('ロープで降りる',1.2);}
+  P.rope.drop=(P.rope.top-.15-(g0+.95))/P.rope.nb;P.vy=0;ROPEM.an.position.set(e.ex-nx*1.1,P.y+.06,e.ez-nz*1.1);ROPEM.an.visible=true;ROPEM.keep=0;
+  const n=ropeN()-1;if(n>0)S.tools.rope=n;else delete S.tools.rope;save();toast(n>0?'ロープで降りる（ロープ 残り'+n+'本）':'ロープで降りる（これが最後の1本）',1.8);}
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 function updRope(dt){const R=P.rope;R.t+=dt;
   if(R.ph==='setup'){// 建物の方へ向きを変え、ふちまで下がって、後ろへ体を倒しながら足を壁へ
@@ -2526,12 +2560,16 @@ function updCars(dt){const flash=Math.floor(S.t*6)%2;setC(polR,flash?0xff2020:0x
   for(const c of cars.slice()){if(c.dead){c.v*=.9;carPhys(c,dt);if(Math.random()<dt*6)burst(c.x,1.5,c.z,1,0x555555,1,1.4,-2,1.2,true);continue;}
     if(c.driver==='player')drivePlayer(c,dt);else if(c.driver==='npc'){if(c.police)drivePolice(c,dt);else if(c.path)driveNPC(c,dt);}else c.v*=Math.exp(-3*dt);
     carPhys(c,dt);
-    if(Math.abs(c.v)>3.5){for(const a of actors){if(a===P&&!P.car&&!a.down&&(P.y||0)<1&&dist(a,c)<2.1){if(c.driver==='player')continue;hurtPlayer(Math.min(30,Math.abs(c.v)*1.6),c);P.downT=1;continue;}
-      if(a===P||a.down||a.npc||a.flying)continue;if(Math.abs(a.x-c.x)>3||Math.abs(a.z-c.z)>3)continue;
-      const dx=a.x-c.x,dz=a.z-c.z;const f=dx*Math.sin(c.a)+dz*Math.cos(c.a),l=Math.abs(dx*Math.cos(c.a)-dz*Math.sin(c.a));if(Math.abs(f)<(c.len||2.4)&&l<(c.wid||1.3)){
+    if(Math.abs(c.v)>3.5){const H=carHalf(c);// はねる範囲は車体の箱（人は車体の外へ押し戻されるので、箱より少し広く取る）
+      const inBox=a=>{const dx=a.x-c.x,dz=a.z-c.z;return Math.abs(dx*Math.sin(c.a)+dz*Math.cos(c.a))<H.z+.55&&Math.abs(dx*Math.cos(c.a)-dz*Math.sin(c.a))<H.x+.5;};
+      for(const a of actors){if(a===P&&!P.car&&!a.down&&(P.y||0)<1&&(dist(a,c)<2.1||inBox(a))){if(c.driver==='player')continue;hurtPlayer(Math.min(30,Math.abs(c.v)*1.6),c);P.downT=1;continue;}
+      if(a===P||a.down||a.npc||a.flying)continue;if(Math.abs(a.x-c.x)>H.z+1||Math.abs(a.z-c.z)>H.z+1)continue;
+      const dx=a.x-c.x,dz=a.z-c.z;const f=dx*Math.sin(c.a)+dz*Math.cos(c.a),l=Math.abs(dx*Math.cos(c.a)-dz*Math.sin(c.a));if(Math.abs(f)<Math.max(c.len||2.4,H.z+.55)&&l<Math.max(c.wid||1.3,H.x+.5)){
         const ang=Math.atan2(dx,dz);SFX.crash();burst(a.x,1,a.z,8,0xffffff,5,.5,8,.3);a.kx=Math.sin(ang)*Math.abs(c.v)*.9;a.kz=Math.cos(ang)*Math.abs(c.v)*.9;
         if(c.driver==='player'){c.v*=.8;if(a.hostile){a.hp-=Math.abs(c.v)*3;if(a.hp<=0)knockOut(a,ang);else{a.down=true;a.downT=1.4;}}else{a.down=true;a.getUp=3;panic(a);a.type==='cop'?addWanted(S.wanted<2?2-S.wanted:1):crimeSeen(1);}}
         else if(!a.hostile){a.down=true;a.getUp=2.5;}}}}
+    // 動いている車は、立ち止まっている人も車体の外へ押しのける（はねる判定のあとで）
+    if(Math.abs(c.v)>.2)for(const a of actors){if(a.flying||(a===P&&(P.car||P.rope)))continue;carPush(a,c,a.r||.42,false);}
     if(c.driver==='player'&&c.hp<=0){c.dead=true;SFX.crash();burst(c.x,1.2,c.z,30,0xff8a2a,8,1,4,.6);toast(c.bike?'バイクが壊れた！':'車が大破した！',2);exitCar(true);}
     if(c.driver!=='player'&&!c.keep&&dist(c,P)>190)removeCar(c);}
   const cpt=(c,x,z)=>{if(!c.bus)return c;const h=c.len-c.r,sa=Math.sin(c.a),ca=Math.cos(c.a);const t=clamp((x-c.x)*sa+(z-c.z)*ca,-h,h);return {x:c.x+sa*t,z:c.z+ca*t};};// バスは細長いので線分で当たりを取る
@@ -2756,7 +2794,7 @@ function renderBag(){const box=$('bagitems');box.innerHTML='';const F=bagReg();c
   sec('武器');let w=0;for(const id in PREM){const it=PREM[id];if(it.cat!=='weapon'||!S.own[id])continue;w++;const on=S.eq.weapon===id;bagRow(box,it.n,it.d,on?'✓ 装備中':'装備する',()=>{equip(id);renderBag();},on);}
   for(const id in SWORDS){if(!S.swords[id])continue;w++;const it=SWORDS[id],on=S.eq.sword===id;bagRow(box,it.n,it.d,on?'✓ 背負っている':'背負う',()=>{equipSword(id);renderBag();},on);}
   if(!w)bagRow(box,'（なし）','プレミアムショップの武器、モールの「刀剣 鷲尾」の刀が入る','',null);
-  sec('道具');if(S.tools.rope)bagRow(box,'ロープ','屋上の端に立つと「ロープで降りる」が出る','',null);else bagRow(box,'（なし）','ロープはヨカマート・ドラッグストアで買える','',null);}
+  sec('道具');if(ropeN())bagRow(box,'ロープ　×'+ropeN(),'屋上の端に立つと「ロープで降りる」が出る。使い捨て（1回で1本使う）','',null);else bagRow(box,'（なし）','ロープはヨカマート・ドラッグストアで買える（使い捨て）','',null);}
 function openBag(){if(mode!=='play')return;mode='bag';renderBag();$('bagov').style.display='flex';}
 function closeBag(){$('bagov').style.display='none';if(mode==='bag')mode='play';}
 // ================= 刀（モールの「刀剣 鷲尾」。第二部 第二章のあとに開店）：ゲーム内のお金で買う美術刀剣。けんかは素手のまま、刀は抜かずに背中に差す =================
@@ -4383,7 +4421,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>
