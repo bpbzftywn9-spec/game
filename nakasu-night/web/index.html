@@ -878,13 +878,29 @@ function buildGion(){RESERVE.push({x0:228,x1:310,z0:-92,z1:-52});
 function roadPlates(){for(const r of ROADS){if(!r.n)continue;const horiz=r.x1-r.x0>r.z1-r.z0;const a0=horiz?r.x0:r.z0,a1=horiz?r.x1:r.z1;
   for(let t=a0+40;t<a1-20;t+=130){const x=horiz?t:r.x1+1.6,z=horiz?r.z1+1.6:t;if(isWater(x,z)||inBld(x,z,.6)||ROADS.some(o=>o!==r&&inR(x,z,o,2))||LANES.some(o=>inR(x,z,o,.5)))continue;
     addGeo('upole',boxGeo(.12,3.4,.12,x,1.7,z));addSign(r.n,'#3d8bff',false,x,3.7,z,horiz?Math.PI/2:0,Math.max(2.4,r.n.length*.62),.7,true);}}}
+// ガードレールの当たり（2026年12月11日、オーナーの指摘「道路沿いのガードレールを警察の車がすり抜ける」）。
+// 前は見た目だけで、車はどれも通り抜けていた。`RAILS` に線分（道路に平行）を入れ、`railHit` で車体の箱との重なりを調べて押し戻す。歩く人は今までどおり通れる
+const RAILS=[],RAILG=new Map(),RAILC=16;
+function addRail(x0,z0,x1,z1){const r={x0:Math.min(x0,x1),x1:Math.max(x0,x1),z0:Math.min(z0,z1),z1:Math.max(z0,z1)};RAILS.push(r);
+  for(let i=Math.floor(r.x0/RAILC);i<=Math.floor(r.x1/RAILC);i++)for(let j=Math.floor(r.z0/RAILC);j<=Math.floor(r.z1/RAILC);j++){const k=i+','+j;let a=RAILG.get(k);if(!a)RAILG.set(k,a=[]);a.push(r);}}
+const _rset=new Set();
+function railHit(c){const H=carHalf(c),sa=Math.sin(c.a),ca=Math.cos(c.a),R=Math.max(H.x,H.z)+.2;let best=null;_rset.clear();
+  for(let i=Math.floor((c.x-R)/RAILC);i<=Math.floor((c.x+R)/RAILC);i++)for(let j=Math.floor((c.z-R)/RAILC);j<=Math.floor((c.z+R)/RAILC);j++){const a=RAILG.get(i+','+j);if(!a)continue;
+    for(const r of a){if(_rset.has(r))continue;_rset.add(r);if(c.x+R<r.x0||c.x-R>r.x1||c.z+R<r.z0||c.z-R>r.z1)continue;
+      const hx=(r.x1-r.x0)/2+.07,hz=(r.z1-r.z0)/2+.07,dx=c.x-(r.x0+r.x1)/2,dz=c.z-(r.z0+r.z1)/2;let mo=1e9,nx=0,nz=0,ok=true;
+      for(const [ax,az] of [[1,0],[0,1],[sa,ca],[ca,-sa]]){const pc=Math.abs(sa*ax+ca*az)*H.z+Math.abs(ca*ax-sa*az)*H.x,pr=Math.abs(ax)*hx+Math.abs(az)*hz,d=dx*ax+dz*az,o=pc+pr-Math.abs(d);
+        if(o<=0){ok=false;break;}if(o<mo){mo=o;const sg=d<0?-1:1;nx=ax*sg;nz=az*sg;}}
+      if(ok&&(!best||mo>best.o))best={o:mo,nx,nz};}}
+  return best;}
+// パトカーの行き先：歩いている主人公にいちばん近い道路の上（端から m 内側）
+function roadPt(x,z,m){let b=null,bd=1e9;for(const r of ROADS){if(r.x1-r.x0<2*m+1||r.z1-r.z0<2*m+1)continue;const px=clamp(x,r.x0+m,r.x1-m),pz=clamp(z,r.z0+m,r.z1-m);if(isWater(px,pz))continue;const d=Math.hypot(px-x,pz-z);if(d<bd){bd=d;b={x:px,z:pz,d};}}return b;}
 function streetFurniture(){
   const H=ROADS.filter(r=>r.x1-r.x0>r.z1-r.z0),V=ROADS.filter(r=>!(r.x1-r.x0>r.z1-r.z0));
   for(const h of H)for(const v of V){if(v.z0>h.z1||v.z1<h.z0)continue;if(isWater((v.x0+v.x1)/2,(h.z0+h.z1)/2))continue;
     for(const [cx,cz,ry,grp] of [[v.x0-1.4,h.z0-1.4,0,'tlA'],[v.x1+1.4,h.z1+1.4,Math.PI,'tlA'],[v.x1+1.4,h.z0-1.4,-Math.PI/2,'tlB'],[v.x0-1.4,h.z1+1.4,Math.PI/2,'tlB']]){
       const og=(w,h,d,oz,oy)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(0,oy||0,oz);g.rotateY(ry);g.translate(cx,5.5,cz);return g;};
       addGeo('upole',boxGeo(.22,5.6,.22,cx,2.8,cz));addGeo('upole',og(.14,.14,3.2,1.6));addGeo('tlbox',og(.36,.42,1.3,3.1));addGeo(grp,og(.05,.3,.3,3.1,0));addGeo(grp,og(.05,.3,.3,2.7,0));}}
-  const rail=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0);if(L<3)return;const ry=Math.atan2(x1-x0,z1-z0);const g=boxGeo(.08,.12,L,0,0,0,ry);g.translate((x0+x1)/2,.85,(z0+z1)/2);addGeo('grail',g);const g2=g.clone();g2.translate(0,-.35,0);addGeo('grail',g2);
+  const rail=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0);if(L<3)return;addRail(x0,z0,x1,z1);const ry=Math.atan2(x1-x0,z1-z0);const g=boxGeo(.08,.12,L,0,0,0,ry);g.translate((x0+x1)/2,.85,(z0+z1)/2);addGeo('grail',g);const g2=g.clone();g2.translate(0,-.35,0);addGeo('grail',g2);
     for(let t=0;t<=L;t+=2.4){const x=x0+(x1-x0)*t/L,z=z0+(z1-z0)*t/L;addGeo('grail',boxGeo(.09,.9,.09,x,.45,z));}};
   const near=(x,z)=>ROADS.some(r=>inR(x,z,r,9))&&!0;
   for(const h of H)for(const side of [h.z0-.7,h.z1+.7]){let start=null;for(let x=h.x0+2;x<=h.x1-2;x+=2){const ok=!V.some(v=>x>v.x0-10&&x<v.x1+10)&&!RIVERS.some(r=>x>r.x0-4&&x<r.x1+4)&&!LANES.some(l=>x>l.x0-2&&x<l.x1+2&&side>l.z0-12&&side<l.z1+12);
@@ -1363,7 +1379,7 @@ function buildWorld(){
   const sk=Object.keys(SIGNGEO);for(const k of sk){const e=SIGNGEO[k];e.mesh=new THREE.Mesh(mergeGeos(e.g),e.s.m);scene.add(e.mesh);}
   flickerMats=sk.filter(k=>SIGNGEO[k].s.st==='neon').slice(0,6).map(k=>SIGNGEO[k].s.m);
   // rooms
-  buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','hbar','gSake','conv'])buildRoom(ROOMS[k]);buildStRooms();
+  buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','dept','hbar','gSake','conv'])buildRoom(ROOMS[k]);buildStRooms();
   lin(scene);makeRain();
 }
 function addLeaf(g){const ng=g.index?g:g;if(!ng.index){const n=ng.attributes.position.count;const idx=[];for(let i=0;i<n;i++)idx.push(i);ng.setIndex(idx);}if(!ng.attributes.uv){ng.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(ng.attributes.position.count*2),2));}addGeo('leaf',ng);}
@@ -1391,7 +1407,7 @@ Object.assign(ROOMS,{gIzakaya:{n:'居酒屋',cx:1300,cz:340,w:16,d:12,col:0x3a26
   conv:{n:'ヨカマート',cx:1600,cz:830,w:16,d:14,col:0xcfd2d4,floor:0xb8b8b4,light:0xf4f8ff,style:'conv',noBar:1,out:OUT0},gBar:{n:'BAR',cx:1300,cz:400,w:14,d:10,col:0x1a1418,light:0xffa04a,style:'bar',out:OUT0},
   gSnack:{n:'スナック',cx:1300,cz:460,w:14,d:10,col:0x3a1a2a,light:0xff7ab0,style:'snack',out:OUT0},gRamen:{n:'らーめん',cx:1300,cz:520,w:12,d:10,col:0xe0d4b8,floor:0x5a4a3a,light:0xfff0d0,style:'ramen',out:OUT0},
   gCafe:{n:'喫茶',cx:1300,cz:580,w:12,d:10,col:0x4a3424,light:0xffd8a0,style:'cafe',out:OUT0},gShop:{n:'店',cx:1300,cz:640,w:14,d:12,col:0xeeeeee,floor:0xc8c8c8,light:0xffffff,style:'shop',noBar:1,out:OUT0},
-  mall:{n:'ショッピングモール',cx:1300,cz:730,w:30,d:24,col:0xcdc3b4,floor:0x9a8a74,light:0xfff4e0,style:'mall',noBar:1,out:OUT0},hbar:{n:'会員制',cx:1300,cz:820,w:16,d:12,col:0x120818,light:0xb04aff,style:'hbar',out:OUT0},
+  mall:{n:'ショッピングモール',cx:1300,cz:730,w:30,d:24,col:0xcdc3b4,floor:0x9a8a74,light:0xfff4e0,style:'mall',noBar:1,out:OUT0},dept:{n:'天神の百貨店',cx:1300,cz:1000,w:34,d:28,col:0xc8bfb0,floor:0xb0a898,light:0xfff2e0,style:'dept',noBar:1,out:OUT0},hbar:{n:'会員制',cx:1300,cz:820,w:16,d:12,col:0x120818,light:0xb04aff,style:'hbar',out:OUT0},
   gSake:{n:'地酒の店 いろは',cx:1300,cz:900,w:14,d:12,col:0xe6dcc6,floor:0x2a1c12,light:0xffd2a0,style:'sake',noBar:1,out:OUT0}});
 // モールの店。[id, 壁（-1左・1右・0奥）, 位置, 印の文字, 看板, 色]。奥の壁の4店（ラーメン・居酒屋・映画館・アイス）は2026年11月30日に追加（広告を見ると無料でもらえる）
 const MALLB=[['apparel',-1,-5,'服を見る','APPAREL',0x2a3a5a],['acc',-1,5,'アクセサリー','ACCESSORY',0x5a2a4a],['food',1,5,'フードコート','FOOD COURT',0x6a4a1a],['drug',1,-5,'ドラッグストア','DRUG STORE',0x1a5a4a],
@@ -1399,7 +1415,7 @@ const MALLB=[['apparel',-1,-5,'服を見る','APPAREL',0x2a3a5a],['acc',-1,5,'�
 /* 部屋の明かりは共通の1つ（＋ディスコの4つ）を、入った部屋へ動かす（明かりの数を増やさない） */
 const RL=new THREE.PointLight(0xffffff,0,26,1.4);RL.position.set(0,-50,0);scene.add(RL);
 const DISCO=[0,1,2,3].map(()=>{const l=new THREE.PointLight(0xffffff,0,15,1.6);l.position.set(0,-50,0);scene.add(l);return l;});
-function roomLights(r){RL.color.set(r.light);RL.intensity=r.style==='mall'?2:r.style==='conv'?1.25:1.5;RL.distance=r.w>20?46:26;RL.position.set(r.cx,3.8,r.cz);
+function roomLights(r){RL.color.set(r.light);RL.intensity=r.style==='dept'?1.15:r.style==='mall'?2.2:r.style==='conv'?1.25:1.5;RL.distance=r.w>20?46:26;RL.position.set(r.cx,r.style==='dept'?3.4:3.8,r.cz-(r.style==='dept'?5:0));
   DISCO.forEach((l,i)=>{const c=r.discoC&&r.discoC[i];l.intensity=c?1.4:0;if(c)l.color.set(c);l.position.set(r.cx,3.5,r.cz);});r.disco=r.discoC?DISCO.slice(0,r.discoC.length):null;}
 function setRoomSign(r,t){if(r.signP)r.signP.material=signTex(t,r.signCol||'#ff3d8b',false).m;}
 // ===== 地酒の店 いろは（2026年11月30日、オーナーの指示で本物の酒屋らしく）=====
@@ -1482,6 +1498,125 @@ function buildIzakaya(r,hotaru){const {cx,cz,w,d}=r,G={};const put=(k,geo)=>(G[k
 // 中洲と天神のヨカマートは、前は外の印で買う画面が出るだけだった。いまは店に入れる。中は共通：入口の右にレジ（ホットスナック・コーヒー・店員）、
 // 真ん中に棚3列、奥の壁に飲み物の冷蔵ケース、左の壁におにぎり・弁当の棚、手前にアイスの冷凍ケース・雑誌・ATM。レジで「買う」
 function popTex(t,bg,fg){return canvasTex(256,96,(g,W,H)=>{g.fillStyle=bg||'#ffe14d';g.fillRect(0,0,W,H);g.fillStyle=fg||'#d81a1a';g.font='700 44px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(t,W/2,H/2+2);});}
+// 天神の百貨店の1階（2026年12月11日、オーナーの指示「百貨店の内装をもっと充実させて」）。前は3つの商業施設が同じモールの部屋（`ROOMS.mall`）だった。
+// 百貨店だけ専用の部屋（`ROOMS.dept`）にした：大理石の床・格天井とダウンライト・シャンデリア・化粧品カウンター4つ（ブランド名は架空）・クリスマスツリー・
+// 上りと下りのエスカレーター・エレベーター4基・インフォメーション・フロアガイド・壁ぞいのブティック5つ。店員と買い物客もいる（`deptPop`）。
+// 店の働き（服・アクセサリー・フードコート・ドラッグストア・刀剣・ラーメン・居酒屋・アイス・映画館）はモールと同じ `openBooth`。印の場所は `DEPTB`
+const DEPTB={apparel:[-12.6,-6,'婦人服・紳士服'],acc:[-12.6,4,'バッグ・時計'],drug:[12.6,-6,'コスメ・くすり'],food:[12.6,3,'スイーツ・デリ'],katana:[12.6,9.1,'刀剣'],ramen:[-11,11.9,'8F ラーメン'],izakaya:[-6.5,11.9,'8F 居酒屋'],ice:[6.5,11.9,'B1F アイス'],cinema:[11,11.9,'9F 映画館']};
+const DEPT_BRANDS=[['LUNEA','#f6efe6','#1a1a1a',[0xb0182a,0xe890b0,0xf6f4f0]],['SHIZUKU','#111214','#e8d6a8',[0x141416,0xd4a640,0xc8d8e8]],['VELLIS','#ead8d0','#5a1a2a',[0xc84a6a,0xf0c8d0,0x8a1a2a]],['ORIEN','#1a2a3a','#f2ead6',[0x2a4a7a,0xd8dde4,0xd4a640]]];
+const DEPT_ISL=[[-7.5,-7],[7.5,-7],[-7.5,2.5],[7.5,2.5]];
+// 買い物客の歩く道（通路の点と、となりの点）
+const DEPT_WP=[[-11,-11.2],[-4.5,-11.2],[4.5,-11.2],[10.5,-11.2],[-3.4,-6],[3.4,-6],[-3.4,-.6],[3.4,-.6],[-11.8,-.6],[11.8,-.6],[-11.8,-9],[11.5,-8.5],[-11.8,5.8],[11.8,5.8],[-4,5.8],[4,5.8],[-8.7,10.2],[8.7,10.2]];
+const DEPT_NB=[[1,10],[0,2,4],[1,3,5],[2,11],[1,6],[2,7],[4,8,14],[5,9,15],[6,10,12],[7,11,13],[0,8],[3,9],[8,14,16],[9,15,17],[6,12,16],[7,13,17],[12,14],[13,15]];
+function deptPlaque(en,jp,bg,fg){return canvasTex(512,160,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle=fg;g.globalAlpha=.55;g.lineWidth=3;g.strokeRect(9,9,W-18,H-18);g.globalAlpha=1;g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  let fs=jp?60:74;g.font='600 '+fs+'px "Times New Roman",'+JFONT;while(g.measureText(en).width>W-60&&fs>24){fs-=4;g.font='600 '+fs+'px "Times New Roman",'+JFONT;}g.fillText(en,W/2,jp?H*.4:H/2+2);if(jp){g.font='500 30px '+JFONT;g.fillText(jp,W/2,H*.78);}});}
+function deptGuideTex(){return canvasTex(256,512,(g,W,H)=>{g.fillStyle='#1c1a18';g.fillRect(0,0,W,H);g.fillStyle='#d8c08a';g.textAlign='left';g.textBaseline='middle';g.font='600 26px "Times New Roman",serif';g.fillText('FLOOR GUIDE',20,34);g.fillRect(20,56,W-40,2);
+  [['9F','映画館'],['8F','レストラン街'],['7F','催事場・美術画廊'],['6F','子ども服・おもちゃ'],['5F','家具・リビング'],['4F','紳士服・スポーツ'],['3F','婦人服'],['2F','婦人服・雑貨'],['1F','化粧品・バッグ・時計'],['B1F','食品・スイーツ']].forEach(([f,t],i)=>{const y=94+i*41;
+    if(f==='1F'){g.fillStyle='rgba(216,192,138,.22)';g.fillRect(12,y-18,W-24,36);}g.fillStyle='#d8c08a';g.font='700 22px "Times New Roman",serif';g.fillText(f,22,y);g.fillStyle='#f2ece0';g.font='500 19px '+JFONT;g.fillText(t,76,y);});});}
+function deptNightTex(){return canvasTex(512,256,(g,W,H)=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#05070e');gr.addColorStop(1,'#141a2a');g.fillStyle=gr;g.fillRect(0,0,W,H);let s=7;const rn=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+  for(let i=0;i<46;i++){const c=['#ffd08a','#ff4a7a','#5ad8ff','#ffffff','#ffb040'][i%5];g.globalAlpha=.35+rn()*.4;g.fillStyle=c;g.shadowColor=c;g.shadowBlur=18;g.beginPath();g.arc(rn()*W,H*.3+rn()*H*.55,3+rn()*7,0,TAU);g.fill();}g.globalAlpha=1;g.shadowBlur=0;});}
+let DEPT_KSIGN=null;
+function deptKatanaMat(){const o=katanaOpen();if(!DEPT_KSIGN)DEPT_KSIGN={};if(!DEPT_KSIGN[o])DEPT_KSIGN[o]=new THREE.MeshBasicMaterial({map:deptPlaque(o?'刀剣 鷲尾':'COMING SOON',o?'日本刀・美術刀剣':'近日開店','#141416','#d8c08a')});return DEPT_KSIGN[o];}
+function buildDept(r){const {cx,cz,w,d}=r,G={};const put=(k,g)=>(G[k]||(G[k]=[])).push(g);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
+  const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||10);g.translate(cx+x,y,cz+z);put(k,g);};
+  const sph=(k,rr,x,y,z,seg)=>{const g=new THREE.SphereGeometry(rr,seg||8,Math.max(4,(seg||8)-2));g.translate(cx+x,y,cz+z);put(k,g);};
+  const blk=(x0,x1,z0,z1,h)=>BLD.push({x0:cx+Math.min(x0,x1),x1:cx+Math.max(x0,x1),z0:cz+Math.min(z0,z1),z1:cz+Math.max(z0,z1),h});
+  const pl=(tex,W,H,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),tex.isMaterial?tex:new THREE.MeshBasicMaterial({map:tex}));m.position.set(cx+x,y,cz+z);m.rotation.y=ry||0;scene.add(m);return m;};
+  const tilt=(k,W,H,L,x,y,z,ang)=>{const g=new THREE.BoxGeometry(W,H,L);g.rotateX(ang);g.translate(cx+x,y,cz+z);put(k,g);};
+  // 床：つやのある大理石（2色の市松）と、ツリーのまわりの真鍮の線
+  for(let i=0;i<Math.ceil(w/1.2);i++)for(let j=0;j<Math.ceil(d/1.2);j++)bx((i+j)%2?'mA':'mB',1.19,.02,1.19,-w/2+.6+i*1.2,.012,-d/2+.6+j*1.2);
+  for(const [x,z,W,D] of [[0,-9.1,8.4,.06],[0,-1.9,8.4,.06],[-4.2,-5.5,.06,7.2],[4.2,-5.5,.06,7.2]])bx('brass',W,.025,D,x,.024,z);
+  // 壁：腰板・真鍮の線・天井ぎわの線
+  for(const [x,z,W,D] of [[0,d/2-.17,w-.4,.04],[0,-d/2+.17,w-.4,.04],[-w/2+.17,0,.04,d-.4],[w/2-.17,0,.04,d-.4]]){bx('wain',W,1.0,D,x,.5,z);bx('brass',W,.04,D,x,1.02,z);bx('brass',W,.06,D,x,4.25,z);}
+  // 天井：格天井とダウンライト。エスカレーターの上は吹き抜け（暗い）
+  bx('ceil',w,.1,d,0,4.5,0);for(let x=-w/2+2.6;x<w/2-1;x+=4.8)bx('cof',.14,.16,d-.4,x,4.37,0);for(let z=-d/2+2.4;z<d/2-1;z+=4.8)bx('cof',w-.4,.16,.14,0,4.37,z);
+  for(let x=-w/2+1.4;x<w/2;x+=2.4)for(let z=-d/2+1.2;z<d/2;z+=2.4){if(Math.abs(x)<3&&z>6.4&&z<11.8)continue;cyl('lite',.17,.17,.03,x,4.43,z,12);}
+  bx('hole',5.6,.04,5,0,4.42,9.2);
+  // シャンデリア（入口の上）
+  {const X=0,Z=-10.8;cyl('gold',.03,.03,.5,X,4.2,Z,6);for(const [rr,y,n] of [[1.1,3.75,18],[.75,3.55,12],[.4,3.35,8]]){const g=new THREE.TorusGeometry(rr,.025,6,32);g.rotateX(Math.PI/2);g.translate(cx+X,y,cz+Z);put('gold',g);
+      for(let i=0;i<n;i++){const a=i/n*TAU;bx('crys',.04,.16,.04,X+Math.cos(a)*rr,y-.12,Z+Math.sin(a)*rr);if(i%3===0)sph('bulb',.035,X+Math.cos(a)*rr,y+.04,Z+Math.sin(a)*rr,6);}}sph('crys',.1,X,3.15,Z,10);}
+  // 柱（大理石と真鍮）。柱には赤いリボンのリース
+  for(const [x,z] of [[-7.5,-2.25],[7.5,-2.25],[-7.5,7.6],[7.5,7.6]]){bx('pillar',.9,4.4,.9,x,2.2,z);bx('brass',1.0,.12,1.0,x,.06,z);bx('brass',1.0,.12,1.0,x,4.1,z);bx('brass',.96,.03,.96,x,1.0,z);blk(x-.5,x+.5,z-.5,z+.5,5);
+    for(const [ox,oz] of [[0,-.47],[0,.47],[-.47,0],[.47,0]]){const g=new THREE.TorusGeometry(.2,.06,6,16);if(oz===0)g.rotateY(Math.PI/2);g.translate(cx+x+ox,2.4,cz+z+oz);put('tree',g);bx('ornR',.1,.1,.06,x+ox,2.2,z+oz);}}
+  // 入口：真鍮の枠のガラス扉・マット・外の夜の街
+  {const z=-d/2+.2;for(const x of [-3,-1,1,3])bx('brass',.08,2.6,.1,x,1.3,z);bx('brass',6.1,.1,.1,0,2.62,z);bx('mK',2.2,.02,1.4,-2,.025,-d/2+.9);bx('mK',2.2,.02,1.4,2,.025,-d/2+.9);
+    pl(deptNightTex(),6,2.5,0,1.3,-d/2+.16,0);const gl=new THREE.Mesh(new THREE.PlaneGeometry(6,2.55),linMat(new THREE.MeshStandardMaterial({color:0xbfe0ff,transparent:true,opacity:.18,roughness:.05,metalness:.2,depthWrite:false})));gl.position.set(cx,1.3,cz+z+.03);scene.add(gl);}
+  // フロアガイド（入口の左の壁）とインフォメーション（入口の右）
+  {bx('brass',.06,3.1,1.7,-w/2+.2,1.9,-11.5);pl(deptGuideTex(),1.5,3.0,-w/2+.25,1.9,-11.5,Math.PI/2);
+    const x=12.4,z=-11.2;bx('white',.8,1.0,3.0,x,.5,z);bx('brass',.9,.05,3.1,x,1.02,z);bx('mK',.82,.12,3.02,x,.06,z);blk(x-.45,x+.45,z-1.55,z+1.55,1.1);
+    cyl('vase',.12,.09,.3,x,1.2,z+.95,10);for(let i=0;i<9;i++)sph(['flR','flW','flP'][i%3],.085,x+(i%3-1)*.08,1.42+Math.floor(i/3)*.07,z+.95+((i*7)%3-1)*.08,6);
+    pl(deptPlaque('INFORMATION','ご案内','#141416','#d8c08a'),2.2,.69,w/2-.2,2.7,z,-Math.PI/2);}
+  // クリスマスツリー（真ん中の手前）：飾り玉・電球・星・プレゼントの箱
+  {const X=0,Z=-5.5;cyl('gold',1.0,.85,.5,X,.25,Z,18);cyl('trunk',.12,.14,.6,X,.7,Z,8);const L=[[1.55,1.5,1.25],[1.2,1.3,2.05],[.85,1.1,2.75],[.5,.9,3.35]];L.forEach(([R,h,y],i)=>cyl(i%2?'tree2':'tree',.04,R,h,X,y,Z,16));
+    {const g=new THREE.OctahedronGeometry(.2);idx(g);g.translate(cx+X,3.95,cz+Z);put('star',g);}
+    let s=3;const rn=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+    for(let i=0;i<48;i++){const [R,h,y]=L[i%4],t=.15+rn()*.72,a=rn()*TAU,rr=R*(1-t)+.06;sph(['ornR','ornG','ornS'][i%3],.075,X+Math.cos(a)*rr,y-h/2+h*t,Z+Math.sin(a)*rr,8);}
+    for(let i=0;i<96;i++){const u=i/96,R=1.5*(1-u)+.1,a=u*TAU*7;sph('bulb',.03,X+Math.cos(a)*R,.65+u*2.95,Z+Math.sin(a)*R,5);}
+    for(const [gx,gz,W,H,c] of [[-1.1,-.95,.5,.4,'gR'],[-.35,-1.3,.4,.34,'gW'],[.65,-1.2,.55,.45,'gB'],[1.2,-.3,.4,.3,'gR'],[-1.25,.4,.45,.35,'gB'],[.9,.85,.5,.4,'gW']]){bx(c,W,H,W,X+gx,H/2,Z+gz);bx('ribbon',W+.012,H+.012,.06,X+gx,H/2,Z+gz);bx('ribbon',.06,H+.012,W+.012,X+gx,H/2,Z+gz);}
+    blk(X-1.65,X+1.65,Z-1.65,Z+1.65,4);}
+  // 化粧品カウンター（島）4つ：ロゴの入った背の高い棚・ガラスのショーケース・高い丸いす
+  DEPT_ISL.forEach(([ix,iz],n)=>{const B=DEPT_BRANDS[n];bx('white2',4.7,.05,3.2,ix,.035,iz);bx('white',3.2,2.0,.46,ix,1.0,iz);bx('brass',3.26,.05,.52,ix,2.02,iz);bx('brass',3.26,.05,.52,ix,.05,iz);
+    for(const s of [-1,1]){pl(deptPlaque(B[0],'',B[1],B[2]),1.5,.47,ix,1.72,iz+s*.236,s>0?0:Math.PI);
+      for(const y of [.95,1.28]){bx('glass',3.0,.02,.2,ix,y,iz+s*.33);for(let i=0;i<12;i++){const x=ix-1.35+i*.245,k=(i+n+(y>1?1:0))%3,z=iz+s*.33;if(i%3===0)cyl('p'+n+k,.035,.035,.13,x,y+.075,z,8);else if(i%3===1)bx('p'+n+k,.07,.16,.07,x,y+.09,z);else cyl('bottle',.045,.05,.15,x,y+.085,z,10);}}
+      bx('lite',3.0,.03,.03,ix,1.52,iz+s*.25);
+      const sz=iz+s*1.3;bx('white',4.4,.82,.5,ix,.41,sz);bx('brass',4.42,.03,.52,ix,.83,sz);bx('glass',4.36,.26,.46,ix,.97,sz);bx('lite',4.3,.02,.4,ix,1.095,sz);
+      for(let i=0;i<14;i++){const x=ix-2.0+i*.3,k=(i+n)%3;if(i%2)cyl('p'+n+k,.03,.03,.1,x,.9,sz,8);else bx('p'+n+k,.12,.03,.12,x,.86,sz);}
+      for(const ox of [-1.2,1.2]){const zz=iz+s*1.92;cyl('chrome',.03,.03,.62,ix+ox,.31,zz,8);cyl('chrome',.2,.22,.03,ix+ox,.02,zz,12);cyl('seat',.2,.2,.07,ix+ox,.66,zz,14);blk(ix+ox-.22,ix+ox+.22,zz-.22,zz+.22,.7);}}
+    const ex=ix+Math.sign(ix)*2.15;bx('white',.5,.82,2.0,ex,.41,iz);bx('brass',.52,.03,2.02,ex,.83,iz);bx('glass',.46,.26,1.96,ex,.97,iz);for(let i=0;i<6;i++)cyl('bottle',.05,.055,.16,ex,.94,iz-.75+i*.3,10);
+    blk(ix-2.4,ix+2.4,iz-1.58,iz+1.58,1.2);});
+  // エスカレーター（左が上り、右が下り）：ステップ・ガラスの手すり・黒い手すり・足もとの明かり
+  {const z0=1.6,z1=10.8,H=4.45,L=Math.hypot(z1-z0,H),ang=Math.atan2(H,z1-z0),zm=(z0+z1)/2,ym=H/2;
+    for(const ex of [-1.25,1.25]){tilt('escStep',1.0,.08,L,ex,ym+.02,zm,-ang);for(let t=.2;t<L;t+=.4)tilt('escLine',.98,.012,.03,ex,(t-L/2)*Math.sin(ang)+ym+.07,zm+(t-L/2)*Math.cos(ang),-ang);
+      bx('steel',1.0,.02,.9,ex,.022,z0-.45);for(const sx of [-.56,.56]){tilt('glass',.03,.9,L,ex+sx,ym+.55,zm,-ang);tilt('rail',.07,.09,L+.5,ex+sx,ym+1.02,zm,-ang);tilt('lite',.03,.03,L,ex+sx*.9,ym+.12,zm,-ang);}}
+    tilt('escBody',5.2,.5,L,0,ym-.32,zm,-ang);tilt('escBody',.3,.95,L,0,ym+.45,zm,-ang);
+    pl(deptPlaque('↑ 2F・3F 婦人服','↓ B1F 食品・スイーツ','#141416','#d8c08a'),2.4,.75,0,3.1,z0-.6,Math.PI);bx('mK',.02,.9,.02,-1,3.95,z0-.6);bx('mK',.02,.9,.02,1,3.95,z0-.6);
+    blk(-2.25,2.25,z0-.3,z1+.6,6);}
+  // エレベーター4基（奥の壁）：真鍮の枠・ステンレスの扉・階数の表示・呼びボタン。上に行き先の札
+  for(const [id,ex] of [['ramen',-11],['izakaya',-6.5],['ice',6.5],['cinema',11]]){const z=d/2-.17;bx('brass',1.7,2.6,.06,ex,1.3,z);bx('steel',.68,2.3,.05,ex-.35,1.15,z-.04);bx('steel',.68,2.3,.05,ex+.35,1.15,z-.04);bx('mK',.012,2.3,.06,ex,1.15,z-.05);
+    bx('mK',.7,.22,.04,ex,2.82,z-.04);bx('amber',.3,.1,.02,ex,2.82,z-.07);bx('steel',.14,.32,.03,ex+1.05,1.15,z-.03);bx('amber',.05,.05,.02,ex+1.05,1.22,z-.05);bx('amber',.05,.05,.02,ex+1.05,1.1,z-.05);
+    pl(deptPlaque(DEPTB[id][2],'','#141416','#d8c08a'),1.5,.47,ex,3.35,z-.07,Math.PI);}
+  // 壁ぞいのブティック：黒と真鍮の店構え・ショーウィンドウ・入口の奥の明るい壁・中の商品
+  const BQ=[['apparel',-1,-10,-2,'FASHION','婦人服・紳士服'],['acc',-1,0,8,'BAGS & WATCHES','バッグ・時計'],['drug',1,-10,-2,'COSMETICS','コスメ・くすり'],['food',1,0,6,'SWEETS & DELI','スイーツ・デリ'],['katana',1,7,11.2,'','']];
+  for(const [id,sd,z0,z1,en,jp] of BQ){const fx=sd*14.4,zm=(z0+z1)/2,L=z1-z0,ix=sd*15.7;
+    bx('wood',2.5,.03,L-.1,ix,.03,zm);bx('warm',.04,3.0,L-.3,sd*16.8,1.6,zm);for(const z of [z0,z1]){bx('mK',.3,3.6,.3,fx,1.8,z);bx('wall2',2.6,3.6,.12,ix,1.8,z);}
+    bx('mK',.3,.7,L,fx,3.45,zm);bx('brass',.32,.04,L,fx,3.08,zm);bx('lite',.06,.04,L-.4,fx-sd*.2,3.05,zm);
+    const dw=1.6,gw=(L-dw)/2-.15;for(const s2 of [-1,1]){const gz=zm+s2*(dw/2+gw/2);put('glass',boxGeo(.04,2.75,gw,cx+fx,1.43,cz+gz));bx('mK',.32,.15,gw,fx,.075,gz);}
+    blk(sd*14.25,sd*17,z0,z1,4);
+    if(en)pl(deptPlaque(en,jp,'#141416','#d8c08a'),Math.min(3.6,L-.8),.62,fx-sd*.17,3.45,zm,sd<0?Math.PI/2:-Math.PI/2);
+    else r.katanaSign=pl(deptKatanaMat(),3.2,.62,fx-sd*.17,3.45,zm,-Math.PI/2);
+    const wz=[zm-(dw/2+gw/2),zm+(dw/2+gw/2)];/* ショーウィンドウの2か所 */
+    if(id==='apparel'){wz.forEach((z,i)=>{for(const oz of [-.7,.7]){const x=sd*14.95,c=['c1','c2','c3','c4'][(i*2+(oz>0?1:0))%4];cyl('mann',.05,.05,.8,x,.4,z+oz-.08,6);cyl('mann',.05,.05,.8,x,.4,z+oz+.08,6);cyl(c,.2,.3,1.0,x,1.12,z+oz,12);cyl(c,.15,.2,.3,x,1.75,z+oz,10);cyl('mann',.045,.05,.12,x,1.95,z+oz,6);sph('mann',.11,x,2.1,z+oz,10);bx('brass',.5,.03,.5,x,.015,z+oz);}});
+      for(let i=0;i<10;i++)bx(['c1','c2','c3','c4'][i%4],.5,.85,.06,sd*16.25,1.65,zm-1.0+i*.22);bx('brass',.03,.03,2.4,sd*16.25,2.1,zm+0);}
+    else if(id==='acc'){wz.forEach(z=>{for(const oz of [-.6,.6]){const x=sd*15.0;cyl('white',.22,.22,.9,x,.45,z+oz,14);bx(['bagK','bagR','bagT'][Math.abs(Math.round((z+oz)*3))%3],.34,.24,.14,x,1.02,z+oz);const g=new THREE.TorusGeometry(.1,.012,5,12,Math.PI);g.rotateY(Math.PI/2);g.translate(cx+x,1.14,cz+z+oz);put('brass',g);}});
+      for(let i=0;i<8;i++){const z=zm-1.4+i*.4;bx('glass',.5,.25,.36,sd*16.4,1.2,z);cyl('gold',.05,.05,.015,sd*16.4,1.1,z,12);}bx('white',.6,1.05,3.4,sd*16.4,.52,zm);}
+    else if(id==='drug'){for(let k=0;k<4;k++)for(let i=0;i<24;i++)bx('p'+(i%4)+((i+k)%3),.12,.18,.1,sd*16.6,.6+k*.45,zm-3.0+i*.26);for(let k=0;k<4;k++)bx('white',.36,.03,6.4,sd*16.62,.5+k*.45,zm);
+      wz.forEach(z=>{bx('white',.6,.9,1.0,sd*15.0,.45,z);for(let i=0;i<6;i++)cyl('p'+(i%4)+(i%3),.03,.03,.12,sd*15.0,.96,z-.35+i*.14,8);});}
+    else if(id==='food'){wz.forEach(z=>{bx('white',.7,.85,gw-.3,sd*15.0,.42,z);bx('glass',.66,.35,gw-.34,sd*15.0,1.02,z);bx('lite',.6,.02,gw-.4,sd*15.0,1.19,z);
+        for(let i=0;i<Math.floor((gw-.4)/.22);i++){const zz=z-(gw-.4)/2+.11+i*.22;cyl(['cake','cakeP','choco'][i%3],.08,.08,.1,sd*14.9,.9,zz,12);sph('berry',.025,sd*14.9,.97,zz,6);cyl(['mac1','mac2','mac3'][i%3],.035,.035,.03,sd*15.12,.87,zz,10);}});
+      bx('white',.6,1.0,3.6,sd*16.4,.5,zm);for(let i=0;i<10;i++)bx(['gR','gW','gB'][i%3],.26,.18,.26,sd*16.4,1.1,zm-1.6+i*.35);}
+    else if(id==='katana'){bx('red',.04,2.2,L-.8,sd*16.75,1.5,zm);for(let i=0;i<4;i++){const g=new THREE.BoxGeometry(.04,.06,1.5);g.rotateX(.18);g.translate(cx+sd*16.6,1.0+i*.42,cz+zm);put('saya',g);bx('gold',.05,.08,.05,sd*16.6,1.0+i*.42,zm+.62);}bx('wood',.5,.35,2.6,sd*16.4,.17,zm);}}
+  const GLM=linMat(new THREE.MeshStandardMaterial({color:0xdff0ff,transparent:true,opacity:.16,roughness:.05,metalness:.1,depthWrite:false}));
+  const M={mA:std(0xd4cec4,.14,.05),mB:std(0xa89e90,.16,.05),brass:std(0xc8a050,.28,.9),mK:std(0x161618,.35,.25),wain:std(0xcfc4b0,.4,.05),ceil:lam(0x9e978c),cof:lam(0x8a8174),lite:bas(0xfff4e2),hole:bas(0x0c0c0e),
+    crys:lam(0xe4dfd2),gold:std(0xd4b060,.25,.95),pillar:std(0xd8d2c6,.18,.05),white:std(0xe2ded6,.22,.05),white2:std(0xeae8e2,.25,.02),glass:GLM,chrome:std(0xd0d4d8,.2,.95),seat:std(0xf2f0ec,.4,0),
+    bottle:linMat(new THREE.MeshStandardMaterial({color:0xf0c880,transparent:true,opacity:.62,roughness:.1,metalness:.1})),vase:std(0xf0f0f0,.15,.1),flR:lam(0xd82a4a),flW:lam(0xfaf6ee),flP:lam(0xf4a0c0),
+    trunk:lam(0x4a3020),tree:lam(0x1d5a30),tree2:lam(0x16492a),star:bas(0xffd84a),ornR:std(0xc0182a,.25,.4),ornG:std(0xd8b048,.25,.85),ornS:std(0xdfe4ea,.2,.9),bulb:bas(0xfff0c0),
+    gR:lam(0xb8182a),gW:lam(0xf4f2ee),gB:lam(0x1a4a8a),ribbon:std(0xd8b048,.3,.7),escStep:std(0x4a4e54,.4,.7),escLine:std(0xb8bcc2,.3,.8),escBody:std(0xa8acb0,.3,.6),rail:std(0x111112,.3,.1),steel:std(0xb8bcc2,.22,.9),
+    amber:bas(0xffa040),wood:std(0x8a6a4a,.45,.05),warm:bas(0xd8c2a0),wall2:lam(0xe8e2d6),mann:std(0xf0eee8,.35,.05),c1:lam(0x2a2a3a),c2:lam(0x8a1e2e),c3:lam(0xc8b090),c4:lam(0x3a5a7a),
+    bagK:std(0x1a1a1a,.35,.1),bagR:std(0x8a1a24,.35,.1),bagT:std(0xb08050,.4,.05),cake:lam(0xf8ecdc),cakeP:lam(0xf4b8c8),choco:lam(0x5a3020),berry:lam(0xd0102a),mac1:lam(0xa8e0c8),mac2:lam(0xf8d878),mac3:lam(0xe8a0c0),
+    red:lam(0x6a1414),saya:std(0x141210,.3,.3)};
+  DEPT_BRANDS.forEach((B,n)=>B[3].forEach((c,k)=>M['p'+n+k]=std(c,.3,.15)));
+  for(const k in G){const m=new THREE.Mesh(mergeGeos(G[k]),M[k]||lam(0xff00ff));if(M[k]&&M[k].transparent)m.renderOrder=2;scene.add(m);}}
+// 百貨店の店員（化粧品カウンター・インフォメーション）とお客さん。歩いている買い物客は入るたびに出す（外に出ると街の人と同じく消える）
+function deptPop(r){const {cx,cz}=r;r.staff=(r.staff||[]).filter(e=>actors.includes(e));
+  if(!r.staff.length){DEPT_ISL.forEach(([ix,iz],n)=>{const e=npc(n%2?'hostess':'ol',cx+ix-.7,cz+iz-.68,Math.PI,'ビューティーアドバイザー');e.faceP=false;r.staff.push(e);});
+    r.staff.push(npc('ol',cx+13.35,cz-11.2,-Math.PI/2,'案内係'));
+    for(const [ix,iz,lk] of [[-7.5,-9.05,'madam'],[7.5,.45,'ol']]){const e=npc(lk,cx+ix,cz+iz,0,'お客さん');e.faceP=false;r.staff.push(e);}}
+  for(const e of (r.shop||[]))if(actors.includes(e))removeActor(e);r.shop=[];
+  for(let i=0;i<8;i++){const k=(i*5+3)%DEPT_WP.length,p=DEPT_WP[k],e=spawnActor('ped',cx+p[0],cz+p[1],{look:pick(['ol','madam','salary','ol','student','oldman','hostess','host'])});e.ai=deptWalk;e.wp=pick(DEPT_NB[k]);e.dept=1;r.shop.push(e);}}
+function deptWalk(a,dt){const r=ROOMS.dept;a.mv=0;if(S.room!==r)return;if(a.wait>0){a.wait-=dt;return;}
+  const p=DEPT_WP[a.wp],dx=r.cx+p[0]-a.x,dz=r.cz+p[1]-a.z,dd=Math.hypot(dx,dz);
+  if(dd<.5){const nb=DEPT_NB[a.wp];a.wp=nb[Math.floor(Math.random()*nb.length)];if(Math.random()<.3)a.wait=rand(1.5,4.5);return;}
+  a.a=lerpAng(a.a,Math.atan2(dx,dz),Math.min(1,dt*4));if(go(a,1.15,dt)){a.stk=(a.stk||0)+dt;if(a.stk>1.2){a.stk=0;const nb=DEPT_NB[a.wp];a.wp=nb[Math.floor(Math.random()*nb.length)];}}else a.stk=0;}
 function buildConv(r){const {cx,cz,w,d}=r,G={};const put=(k,geo)=>(G[k]||(G[k]=[])).push(geo);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
   const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||8);g.translate(cx+x,y,cz+z);put(k,g);};const blk=(x0,x1,z0,z1,h)=>BLD.push({x0:cx+x0,x1:cx+x1,z0:cz+z0,z1:cz+z1,h});
   const PC=['pR','pY','pB','pG','pW','pO','pP','pK'];const pc=i=>PC[((i*2654435761)>>>0)%PC.length];
@@ -1596,6 +1731,7 @@ function buildRoom(r){const {cx,cz,w,d}=r;box(w,.2,d,r.floor||(r.col===0x4a1a34?
     r.discoC=[0xff2a2a,0x2a8aff,0xffc02a];}
   else if(r===ROOMS.izakaya||r.style==='izakaya')buildIzakaya(r,r===ROOMS.izakaya);
   else if(r.style==='conv'){buildConv(r);if(r.signP){r.signP.scale.setScalar(.6);r.signP.position.y=3.15;}}
+  else if(r.style==='dept'){buildDept(r);if(r.signP)r.signP.visible=false;}
   else if(r===ROOMS.club){// ダンスフロア・DJブース・ミラーボールの光
     r.tileM=[0x3a1a6a,0xff3d8b,0x3de0ff,0x1a1030,0xffd84a,0x7a4aff].map(c=>bas(c));r.tiles=[];for(let i=0;i<6;i++)for(let j=0;j<4;j++){const m=box(1.5,.06,1.5,bas(0x3a1a6a),cx-4.5+i*1.6,.03,cz-3+j*1.6);r.tiles.push(m);}
     box(4,1.2,1.4,0x16161e,cx,.6,cz-d/2+1.6);box(3.6,.1,1.1,bas(0x3de0ff),cx,1.23,cz-d/2+1.6);BLD.push({x0:cx-2,x1:cx+2,z0:cz-d/2+.9,z1:cz-d/2+2.3,h:2});
@@ -2452,7 +2588,7 @@ $('bMute').onclick=()=>{initAudio();muted=!muted;$('bMute').textContent=muted?'�
 // iPhone は「ユーザーが触ったときに鳴らした <audio>」でないと後から鳴らせないので、最初のタップで3つの <audio> を鳴らして準備する（unlock）。
 // 曲がない場面と、準備できなかったときは、これまでの電子音（bgmTick）。♪ボタンで消える。動画・広告の間は止め、会話・メニュー・スマホの間は小さくする。
 const BGM_VOL={nakasu_night:.8,tenjin_city:.8,hakata_town:.8,yatai_river:.8,night_drive:.8,snack_gekko:.6,bar_yahman:.65,izakaya_hotaru:.6,club_luminas:.65,bar_gen:.6,street_fight:.85,boss_battle:.9};
-const BGM_ROOM={snack:'snack_gekko',yahman:'bar_yahman',izakaya:'izakaya_hotaru',club:'club_luminas',bar:'bar_gen',gIzakaya:'izakaya_hotaru',gBar:'bar_gen',gSnack:'snack_gekko',gRamen:'yatai_river',gCafe:'yatai_river',gShop:'hakata_town',mall:'tenjin_city',hbar:'bar_gen',gSake:'hakata_town'};
+const BGM_ROOM={snack:'snack_gekko',yahman:'bar_yahman',izakaya:'izakaya_hotaru',club:'club_luminas',bar:'bar_gen',gIzakaya:'izakaya_hotaru',gBar:'bar_gen',gSnack:'snack_gekko',gRamen:'yatai_river',gCafe:'yatai_river',gShop:'hakata_town',mall:'tenjin_city',dept:'tenjin_city',hbar:'bar_gen',gSake:'hakata_town'};
 const Music={pool:[],bus:null,ok:false,cur:null,want:null,since:0,fightEnd:0,
   unlock(){if(this.pool.length||!AC)return;try{this.bus=AC.createGain();this.bus.gain.value=0;this.bus.connect(AC.destination);
       for(let i=0;i<3;i++){const el=new Audio();el.preload='auto';el.src='bgm/silence.mp3';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(el).connect(g);g.connect(this.bus);
@@ -2711,7 +2847,7 @@ function aiPed(e,dt){e.mv=0;if(e.getUp>0){e.getUp-=dt;if(e.getUp<=0){e.down=fals
   if(e.lead){const L=e.lead;if(!L.dead&&actors.includes(L)&&!L.flee){const sn=Math.sin(L.a),cs=Math.cos(L.a);const tx=L.x+cs*e.off[0]+sn*e.off[1],tz=L.z-sn*e.off[0]+cs*e.off[1];const d=Math.hypot(tx-e.x,tz-e.z);
       if(d>.35){e.a=lerpAng(e.a,Math.atan2(tx-e.x,tz-e.z),dt*4);go(e,Math.min(2.2,1.35+d*.5),dt);}else e.a=lerpAng(e.a,L.a,dt*3);return;}e.lead=null;}
   e.t-=dt;if(e.t<=0||!e.tgt){e.t=rand(4,10);e.tgt=null;for(let i=0;i<6;i++){const x=e.x+rand(-22,22),z=e.z+rand(-22,22);if(walkable(x,z)){e.tgt={x,z};break;}}}
-  if(e.tgt){if(dist(e,e.tgt)<1){e.tgt=null;return;}const ta=Math.atan2(e.tgt.x-e.x,e.tgt.z-e.z)+(e.drunk?Math.sin(S.t*2+e.phase)*.6:0);e.a=lerpAng(e.a,ta,dt*3);if(go(e,e.drunk?1:1.35,dt))e.tgt=null;}}
+  if(e.tgt){if(dist(e,e.tgt)<1){e.tgt=null;return;}let ta=Math.atan2(e.tgt.x-e.x,e.tgt.z-e.z)+(e.drunk?Math.sin(S.t*2+e.phase)*.6:0);if(P&&!P.car){const dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz);if(d<2.4&&d>.05){const rel=angDiff(ta,Math.atan2(dx,dz));if(Math.abs(rel)<.8)ta-=(rel>=0?1:-1)*(.8-Math.abs(rel))*clamp(2.6-d,0,1.6);}}/* 主人公をよける */e.a=lerpAng(e.a,ta,dt*3);if(go(e,e.drunk?1:1.35,dt))e.tgt=null;}}
 function aiCopPatrol(e,dt){aiPed(e,dt);}
 function updActors(dt){
   attackers=hostiles().filter(a=>!a.npc).sort((a,b)=>dist(a,P)-dist(b,P));
@@ -2726,11 +2862,31 @@ function updActors(dt){
     else aiPed(e,dt);
     animHuman(e,dt);}}
 
+// 人どうしの当たり（2026年12月11日、オーナーの指摘「通行人に主人公がすり抜けるように見える」）。
+// 前は建物と車にしか当たらず、主人公も通行人も敵も、人の体を通り抜けていた。近すぎる2人を体の外へ押し戻す。
+// 主人公は重め（ぶつかると通行人のほうが多くよける）。座っている人・店や話の相手（npc）は動かさず、相手の方を戻す。倒れた人・車の中・ロープの途中は対象外
+const _sepL=[];
+function sepFixed(e){return !!(e.seat||e.npc);}
+function sepPush(e,dx,dz){const ox=e.x,oz=e.z;e.x+=dx;e.z+=dz;if(blockedAt(e.x,e.z)){e.x=ox;e.z=oz;return;}collide(e,e.r);}
+function sepActors(){const L=_sepL;L.length=0;
+  for(const a of actors){if(a.dead||a.down||a.flying||a.sink>0||(a.g&&!a.g.visible))continue;if(a===P&&(P.car||P.rope))continue;L.push(a);}
+  for(let i=0;i<L.length;i++){const a=L[i];for(let j=i+1;j<L.length;j++){const b=L[j];const dx=b.x-a.x,dz=b.z-a.z;if(dx>1.3||dx<-1.3||dz>1.3||dz<-1.3)continue;if(Math.abs((a.y||0)-(b.y||0))>.9)continue;
+    const hasP=a===P||b===P,R=hasP?((a.hostile||b.hostile)?.64:.6):.52,d=Math.hypot(dx,dz);if(d>=R)continue;
+    const fa=sepFixed(a),fb=sepFixed(b);if(fa&&fb)continue;let wa=fa?0:fb?1:a===P?.45:b===P?.55:.5;const wb=1-wa;
+    let nx=d>1e-4?dx/d:Math.sin(i*7.1+j),nz=d>1e-4?dz/d:Math.cos(i*7.1+j);const o=R-d;
+    // 主人公が正面からぶつかった通行人は、前へ押されて行くのではなく横へよける
+    if(hasP&&!a.hostile&&!b.hostile&&!fa&&!fb){const s=a===P?1:-1,fx=Math.sin(P.a),fz=Math.cos(P.a),tx=nx*s,tz=nz*s,f=tx*fx+tz*fz;if(f>.2){const lx=tx-f*fx,lz=tz-f*fz,ll=Math.hypot(lx,lz),sd=ll>.05?1:((i+j)%2?1:-1);
+      let px=ll>.05?lx/ll:fz*sd,pz=ll>.05?lz/ll:-fx*sd;px=tx*.35+px*.94;pz=tz*.35+pz*.94;const pl=Math.hypot(px,pz);nx=px/pl*s;nz=pz/pl*s;}}
+    if(wa)sepPush(a,-nx*o*wa,-nz*o*wa);if(wb)sepPush(b,nx*o*wb,nz*o*wb);}}}
+
 // ================= CARS UPDATE =================
 function carPhys(c,dt){const ox=c.x,oz=c.z;c.x+=Math.sin(c.a)*c.v*dt;c.z+=Math.cos(c.a)*c.v*dt;
   const fx=c.x+Math.sin(c.a)*2.2*Math.sign(c.v||1),fz=c.z+Math.cos(c.a)*2.2*Math.sign(c.v||1);
   if(isWater(fx,fz)||outB(c.x,c.z)||isWater(c.x,c.z)){c.x=ox;c.z=oz;if(Math.abs(c.v)>8&&c.driver==='player'){SFX.crash();shake=.3;c.hp-=Math.abs(c.v)*.8;}c.v=-c.v*.25;}
   if(collide(c,c.r||1.7)){if(Math.abs(c.v)>7){if(c.driver==='player'&&!(c.ccd>S.t)){c.ccd=S.t+.5;SFX.crash();shake=Math.max(shake,.3);c.hp-=Math.abs(c.v)*.7;burst(c.x,1,c.z,6,0xffd080,5,.5,8,.3);}}c.v*=.55;}
+  for(let it=0;it<2;it++){const rh=railHit(c);if(!rh)break;c.x+=rh.nx*(rh.o+.01);c.z+=rh.nz*(rh.o+.01);if(it)continue;
+    if(Math.abs(c.v)>7&&c.driver==='player'&&!(c.ccd>S.t)){c.ccd=S.t+.5;SFX.crash();shake=Math.max(shake,.25);c.hp-=Math.abs(c.v)*.5;burst(c.x+rh.nx*-1,.8,c.z+rh.nz*-1,6,0xffffff,5,.4,8,.3);}
+    const f=Math.abs(Math.sin(c.a)*rh.nx+Math.cos(c.a)*rh.nz);c.v*=1-.6*f;c.railT=S.t;}
   c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.a;c.g.rotation.z=c.driver==='player'?(c.bike?clamp(-c.steer*c.v*.03,-.55,.55):clamp(-c.steer*c.v*.004,-.05,.05)):0;if(c.bike&&c.driver==='player')updRider(c);}
 function driveNPC(c,dt){const p=c.path;const B=p[c.idx],A=p[(c.idx-1+p.length)%p.length];let fx=B[0]-A[0],fz=B[1]-A[1];const L=Math.hypot(fx,fz)||1;fx/=L;fz/=L;
   const tx=B[0]+fz*c.lane,tz=B[1]-fx*c.lane;const ta=Math.atan2(tx-c.x,tz-c.z);c.a=lerpAng(c.a,ta,Math.min(1,dt*2.2));
@@ -2738,11 +2894,11 @@ function driveNPC(c,dt){const p=c.path;const B=p[c.idx],A=p[(c.idx-1+p.length)%p
   const obs=(o,r)=>{const dx=o.x-c.x,dz=o.z-c.z;const f=dx*sa+dz*ca;const l=Math.abs(dx*ca-dz*sa);const gap=(o.len||1.8)+(c.len||2.2);if(f>0&&f<r+gap&&l<2.2)vt=Math.min(vt,Math.max(0,(f-gap)*1.5));};
   for(const o of cars)if(o!==c)obs(o,10);if(!P.car)obs(P,9);for(const a of actors)if(!a.down&&a.type==='ped'&&Math.abs(a.x-c.x)<10&&Math.abs(a.z-c.z)<10)obs(a,7);
   c.v+=(vt-c.v)*Math.min(1,dt*(vt<c.v?3:1.2));if(Math.hypot(tx-c.x,tz-c.z)<5)c.idx=(c.idx+1)%p.length;}
-function drivePolice(c,dt){if(c.leave){c.v+=(14-c.v)*dt;return;}const T=P.car||P;const d=dist(c,T);const ta=Math.atan2(T.x-c.x,T.z-c.z);
+function drivePolice(c,dt){if(c.leave){c.v+=(14-c.v)*dt;if(c.railT>S.t-.1)c.a+=dt*1.5;return;}const T=P.car||P;const d=dist(c,T);let tx=T.x,tz=T.z;if(!P.car&&!S.room){const q=roadPt(P.x,P.z,2.4);if(q&&q.d<40){tx=q.x;tz=q.z;}}const dT=Math.hypot(tx-c.x,tz-c.z);const ta=Math.atan2(tx-c.x,tz-c.z);
   if(c.rev>0){c.rev-=dt;c.v+=(-7-c.v)*dt*3;c.a+=dt*1.2;return;}
-  c.a=lerpAng(c.a,ta,Math.min(1,dt*(c.v>0?1.9:0)));const vt=P.car?22:(d>10?15:0);c.v+=(vt-c.v)*Math.min(1,dt*1.3);
+  c.a=lerpAng(c.a,ta,Math.min(1,dt*(c.v>0?1.9:0)));const vt=P.car?22:(d<10||dT<3?0:dT<10?6:15);c.v+=(vt-c.v)*Math.min(1,dt*1.3);
   if(vt>0&&Math.abs(c.v)<2){c.stuck+=dt;if(c.stuck>1.4){c.rev=1.1;c.stuck=0;}}else c.stuck=0;
-  if(!P.car&&d<12&&!c.deployed&&!S.room){c.deployed=true;for(const s of [-1,1]){const x=c.x+Math.cos(c.a)*2.4*s,z=c.z-Math.sin(c.a)*2.4*s;if(walkable(x,z)){const cp=spawnActor('cop',x,z,{look:'cop',hp:70,dmg:8,speed:4.4,money:0});cp.hostile=true;cp.chase=true;}}}}
+  if(!P.car&&(d<12||dT<5&&d<40)&&!c.deployed&&!S.room){c.deployed=true;for(const s of [-1,1]){const x=c.x+Math.cos(c.a)*2.4*s,z=c.z-Math.sin(c.a)*2.4*s;if(walkable(x,z)){const cp=spawnActor('cop',x,z,{look:'cop',hp:70,dmg:8,speed:4.4,money:0});cp.hostile=true;cp.chase=true;}}}}
 function updCars(dt){const flash=Math.floor(S.t*6)%2;setC(polR,flash?0xff2020:0x300000);setC(polB,flash?0x001060:0x2a6aff);
   for(const c of cars.slice()){if(c.dead){c.v*=.9;carPhys(c,dt);if(Math.random()<dt*6)burst(c.x,1.5,c.z,1,0x555555,1,1.4,-2,1.2,true);continue;}
     if(c.driver==='player')drivePlayer(c,dt);else if(c.driver==='npc'){if(c.police)drivePolice(c,dt);else if(c.path)driveNPC(c,dt);}else c.v*=Math.exp(-3*dt);
@@ -2954,6 +3110,7 @@ function refreshMarkers(){if(!markers.length){makeMarker('main',POS.snack,'main'
     for(const v in VENUES){const r=ROOMS[VENUES[v].room];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'cnt_'+v,'注文');c.venue=v;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'exit_'+v,'出る');x.venue=v;}makeMarker('shop',POS.shopT,'conv','入る');{const R=ROOMS.conv;const c=makeMarker('shop',{x:R.cx+3.6,z:R.cz-1.9},'cv_buy','買う');c.room='conv';const x=makeMarker('exit',{x:R.cx-R.w/2+1.95,z:R.cz-R.d/2+1.3},'cv_exit','出る');x.room='conv';}for(const k in SUBP)makeMarker('sub',subp(k),k,'話す');makeMarker('shop',{x:POS.snack.x,z:POS.snack.z+3},'snack','入る');
     for(const [k,lab] of [['gRamen','注文'],['gCafe','注文'],['gShop','買う'],['gSake','買う']]){const r=ROOMS[k];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'gc_'+k,lab);c.room=k;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'gx_'+k,'出る');x.room=k;}
     {const M=ROOMS.mall;for(const [id,side,dz,lab] of MALLB){const c=makeMarker('shop',side?{x:M.cx+side*(M.w/2-4.2),z:M.cz+dz}:{x:M.cx+dz,z:M.cz+M.d/2-3.6},'mb_'+id,lab);c.room='mall';c.booth=id;}const x=makeMarker('exit',{x:M.cx-M.w/2+1.3,z:M.cz-M.d/2+1.2},'gx_mall','出る');x.room='mall';}
+    {const M=ROOMS.dept;for(const [id] of MALLB){const q=DEPTB[id];const c=makeMarker('shop',{x:M.cx+q[0],z:M.cz+q[1]},'db_'+id,q[2]);c.room='dept';c.booth=id;}const x=makeMarker('exit',{x:M.cx-4.5,z:M.cz-M.d/2+1.1},'gx_dept','出る');x.room='dept';}
     for(const d of MALLDOORS){const m=makeMarker('shop',{x:d.x,z:d.z},'md_'+d.nm,'入る');m.door=d;}
     makeMarker('main',POS.snack,'s2','話す');makeMarker('main',POS.snack,'st','話す');kinkoMarkers();}
   for(const m of markers){let on=!mission&&!S.room;if(m.venue)on=!mission&&S.venue===m.venue;else if(m.room)on=!mission&&S.room===ROOMS[m.room]&&(m.booth!=='katana'||katanaOpen());else if(m.id==='s2')on=on&&S.ch>=7&&(!S.s2||(S.s2===1&&(S.s2n||0)>=S2.goal)||(S.s2>=2&&S.s2<=5));else if(m.id==='izakaya'||m.id==='club')on=on&&S.ch>=1;if(m.id==='main'){on=on&&S.ch<7;if(S.ch<7){m.p=MAINLOC[S.ch];m.label=S.ch===6?'向かう':'話す';}}else if(m.id==='yahman')on=on&&S.ch>=3&&S.ch!==4;else if(m.id==='snack')on=on&&S.ch>=1;else if(m.k==='sub')on=on&&S.ch>=1&&(m.id==='fight'||!S.subs[m.id]);
@@ -3044,7 +3201,8 @@ async function enterConv(m){if(mission||S.room)return;if(S.wanted>0){toast('警�
 async function enterShopDoor(d){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const out={x:d.x,z:d.z,a:d.ry};
   if(d.cat==='izakaya'||d.cat==='bar'||d.cat==='snack'){const v='g_'+d.cat,V=VENUES[v],r=ROOMS[V.room];V.n=d.nm;r.out=out;setRoomSign(r,d.nm);await enterVenue(v);return;}
   if(d.cat==='mall'&&ROOMS.mall.katanaSign)ROOMS.mall.katanaSign.material=signTex(katanaOpen()?'刀剣 鷲尾':'COMING SOON','#ffffff',false).m;
-  const key=d.cat==='mall'?'mall':d.cat==='ramen'?'gRamen':d.cat==='cafe'?'gCafe':d.nm===ROOMS.gSake.n?'gSake':'gShop',r=ROOMS[key];r.out=out;if(key!=='gSake'){r.n=d.nm;setRoomSign(r,d.nm);}S.shopIn=d;await enterRoom(r);card(d.nm,d.cat==='mall'?'服・ラーメン・居酒屋・映画館・アイス'+(katanaOpen()?'・刀剣':''):'');refreshMarkers();}
+  if(d.cat==='mall'&&ROOMS.dept.katanaSign)ROOMS.dept.katanaSign.material=deptKatanaMat();
+  const key=d.cat==='mall'?(d.nm==='天神の百貨店'?'dept':'mall'):d.cat==='ramen'?'gRamen':d.cat==='cafe'?'gCafe':d.nm===ROOMS.gSake.n?'gSake':'gShop',r=ROOMS[key];r.out=out;if(key!=='gSake'){r.n=d.nm;setRoomSign(r,d.nm);}S.shopIn=d;await enterRoom(r);if(key==='dept')deptPop(r);card(d.nm,key==='dept'?'1F 化粧品・バッグ・時計。エレベーターでレストラン街と映画館へ'+(katanaOpen()?'・刀剣':''):d.cat==='mall'?'服・ラーメン・居酒屋・映画館・アイス'+(katanaOpen()?'・刀剣':''):'');refreshMarkers();}
 $('bShopClose').onclick=()=>{$('shop').style.display='none';const r=shopRet;shopRet=null;if(r==='pause')openPause();else mode=r||'play';};
 // ================= ONLINE（決済サーバー：仁義サンシャインと共用） =================
 // 決済サーバー（Render）のURL。末尾の / は付けない。空のままだと課金は「準備中」になる。
@@ -4558,7 +4716,7 @@ let areaT=0;function update(dt){S.t+=dt;
   if(S.callBoost&&S.room){S.callT=(S.callT||4)-dt;if(S.callT<=0){S.callT=7;P.heat=Math.min(100,P.heat+35);toast(pick(['TAIKI「シャンパンいただきましたー！」','おにょ「ゴーゴーレッツゴー！！」','TAIKI＆おにょ「YAHMAN！ YAHMAN！」','おにょ「不幸中の幸い極まりないです！！」']),1.8);SFX.coin();}}
   if(S.goal&&S.goal.track)goalPil.position.set(S.goal.x,20,S.goal.z);
   if(S.room&&S.room.disco)S.room.disco.forEach((l,i)=>{const a=S.t*1.3+i*2.1;l.position.set(S.room.cx+Math.cos(a)*5,3.4,S.room.cz+Math.sin(a*1.2)*3.5);l.intensity=1.1+Math.sin(S.t*8+i)*.5;});
-  if(S.room&&S.room.tiles&&Math.floor(S.t*4)!==S.tileT){S.tileT=Math.floor(S.t*4);for(const m of S.room.tiles)m.material=pick(S.room.tileM);}updPlayer(dt);updActors(dt);updCars(dt);updCrowd(dt);updWanted(dt);
+  if(S.room&&S.room.tiles&&Math.floor(S.t*4)!==S.tileT){S.tileT=Math.floor(S.t*4);for(const m of S.room.tiles)m.material=pick(S.room.tileM);}updPlayer(dt);updActors(dt);sepActors();updCars(dt);updCrowd(dt);updWanted(dt);
   updTrain(dt);updDealer(dt);updRegShadow();updRopeKeep(dt);kinkoT-=dt;if(kinkoT<=0){kinkoT=1;kinkoTick();}S.clock+=dt;if(S.clock>=30*60){S.clock=20*60;S.dealTip=0;post('夜が明けた。……そして、また次の夜がくる','@博多っ子速報');}
   popAcc+=dt;if(popAcc>1){popAcc=0;managePop();kegoPop();busStopPop();manageDealers();updEncounter();if(!S.room&&Math.random()<.04)post(pick(['中洲の屋台、今日も最高','天神のイルミ綺麗かった','那珂川の夜景、何回見てもよか','明太子おにぎり最強説','中洲で飲みすぎた。帰れん','博多ラーメンはバリカタ一択']));}
   checkWaiters();updCtx();
@@ -4608,7 +4766,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>
