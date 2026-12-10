@@ -70,6 +70,8 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `flushBld`, `faceOpen`, `splitBox`, `addStairs`, `bldExtras`, `addAwning`, `addBaseShade`, `STAIRS` | 建物の形。`addBld` などはすぐに形を作らず、全部の建物を置いたあと `flushBld` が面ごとに、道や広い隙間に面しているか（`faceOpen`）を見て、面していれば窓のある外壁、となりと接していれば横の壁の写真（`side1`〜`side3`）にする。`bldExtras` は外階段（折り返し階段、となりと2.6m以上あいた面だけ。位置は `STAIRS`）、40m以上のビルの赤い航空障害灯（点滅）とアンテナ。`addAwning` は店先の斜めの布の日よけ、`addBaseShade` はビルの足元の影 |
 | `streetDetail`, `fasciaTex`, `standTex`, `vendTex`, `bboardTex`, `rsignTex`, `guideTex`, `GUIDE`, `XNAME` | 街の細かいもの：エアコンの室外機、置き看板、自動販売機（白・赤・青・黒）、最高速度40と駐車禁止の標識、青い案内標識（天神・呉服町・渡辺通り）、交差点名の標識（天神・呉服町）、電柱の変圧器。店の上の看板（架空の店名16種）、屋上の広告看板（架空の広告4種）、受水槽、点字ブロック、腕つきのLED街灯は `buildWorld` の中 |
 | `ROOMS` | 店内（スナック月光、BAR 玄、BAR YAHMAN） |
+| `buildWet`, `buildCones`, `updWet`, `updWetCars`, `waterMask`, `RSRC`, `LCONE`, `wallAO`, `WALLK` | 光と空気（2026年12月10日）。濡れた路面に看板・店の明かり・街灯・車のライトが縦に伸びて映る（`RSRC` に光源を集め、`buildWet` がカメラの位置から映る場所を毎フレーム計算するまとめ描き。川の上は `waterMask` で消す。車のライトは `updWetCars`）。街灯の下の光の円すいと雨筋（`buildCones`、標準・高画質だけ）。遠くは青みのかすみ（`THREE.ShaderChunk.fog_*` を書きかえ、高さ `fogWY` が低いほど濃い）。建物の壁の根もとを暗くする（`wallAO`。`WALLK` の材質と建物の材質） |
+| `shopDeco`, `norenTex`, `lanternTex`, `alleyClutter`, `CLUT`, `poleLane`, `buildWires`, `WIRES` | 街の細かい物（2026年12月10日）。居酒屋・ラーメン屋ののれん（居酒屋／らーめん／酒／めし）と、居酒屋の赤ちょうちん（7割の店）。路地のゴミ袋・ビールケース・ポリバケツ・地面の室外機・壁の配管（`alleyClutter`。扉と階段の前には置かない。軽量画質は半分）。大名の路地の電柱・腕木・変圧器・電線・引き込み線（`poleLane`・`buildWires`） |
 | `rigLook`, `makeRigged`, `dressCop` | 人物の見た目。警官は水色シャツ＋POLICEベスト＋制帽（`dressCop`） |
 | `managePop`, `spawnPedGroup`, `PEDN`, `TRAFN`, `linePoint`, `camFwd` | 通行人の数（軽量38／標準56／高画質72）と走る車の数（22／32／40。2026年11月29日に増やした）。通行人の8割は歩道や路地（`linePoint`）に、多くはカメラの前のほうに出す。連れ、立ち話、客引き、傘（`giveUmbrella`。けんかの相手や倒れた人は持たない） |
 | `CARM`, `CARSPEC`, `prepCar`, `aiCarMesh`, `PEDM`, `bakeWalk`, `startAIModels`, `crowdUseAI`, `swapAICars` | AIで作った車と人の3Dモデル（`web/models/car_*.glb`・`ped_*.glb`）。ゲームが始まってから裏で読み込み、終わったら走っている車と遠くの人混みを入れ替える（読み込めなければ箱の車・簡単な人形のまま）。車は向き・長さ・地面をそろえ（`prepCar`）、前照灯・尾灯・パトランプ・バスの行き先表示を足す。セダンと軽は色を変える。人は歩くアニメーションを16コマ（軽量は12コマ）の形に焼いて（`bakeWalk`）、まとめて描く |
@@ -89,6 +91,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `manageDealers`, `aiDealer`, `dealerBounty`, `S.clock` | 売人。ゲーム内の時計（1秒＝1分、20:00〜翌6:00をくり返す）で22時〜4時に街灯の下に出る。倒すと商店会から報奨金（手配度は上がらない） |
 | `VENUES`, `enterVenue`, `leaveVenue`, `openVenueMenu`, `openTreat`, `treatAll`, `treatAllPaid`, `treatEffect`, `treatLeft`, `gainFollowers`, `FMS` | 店に入る・客に奢る・フォロワーと特典。店内は `ROOMS`（居酒屋 ほたる・CLUB LUMINAS を追加）。「みんなに一杯奢る」はゲーム内のお金で1日3回まで、その後は課金 |
 | `FOE`, `toughen` | 敵の強さ（体力・攻撃・攻撃の間隔・ガード・同時に殴りかかる人数）。敵になった時に1回だけかける。警官は対象外 |
+| `downPose`, `upPose`, `mkGait`, `pedPose`, `pedProp`, `roundKick`, `punchPose` | 人の動き（2026年12月10日）。倒れ方3種（あお向け・うつぶせ・横向き。ひざから崩れて倒れ、0.5秒で起き上がる `upPose`）。通行人の歩き方（`mkGait`：ふつう・スマホを見る・ポケットに手・バッグ・傘・酔っ払い。速さ・前かがみも人ごとに変える。主人公が近いと顔を向ける。腕の形は16m以内だけ）。技：主人公の3発目はフックかアッパー、蹴りは前蹴りと回し蹴り（`roundKick`）を交互に。敵はストレート・フック・アッパー・ボディ。どれも見た目だけで、威力と時間は前と同じ |
 | `openPhone`, `phoneApp`, `CONTACTS`, `CHMSG`, `addMsg`, `addPost`, `snap` | スマホ（📱 / Pキー）：連絡アプリ（章が進むとメッセージが届く）、写真SNS「ヨルスナ」、カメラ。`snap` は画面を正方形に切り取って投稿の写真にする（写真はセーブしない） |
 | `save`, `load` | セーブ（localStorage `nakasu_night_v1`、`v:2`。購入品は `own`、装備は `eq`） |
 
@@ -270,3 +273,10 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - バッグ：1種類50個まで（`BAGMAX` 10→50）。ロープも50本まで（同じ `BAGMAX`）。
   - 敵（`FOE`。警官は変えない）：体力 ×1.7→×1.87、ボスの体力 ×1.5→×1.65、攻撃 ×1.3→×1.43（どれも前の1割増し。倒すまでの時間と受けるダメージの両方が1割ずつ増えるので、合わせて約2割強い）。ガード・攻撃の間隔・同時に殴りかかる人数はそのまま。ストリートファイトの相手は 体力 およそ103〜122・攻撃 13〜14（前は 94〜111・12〜13）。
   - テスト：`tests/car_rope_check.py`（18項目。敵の強さ・バッグ50個・ロープ50本を足した）。
+- 見た目の質を上げた：光と空気・街の細かい物・人の動き（2026年12月10日、オーナーの指示「1.2.3の順番でやって」。オーナーが見せたリール動画のような質に近づけるため、こちらが出した5つの案のうち1〜3）。公開はまだ（オーナーの承認待ち）。
+  - 1. 光と空気：濡れた路面に看板・店の明かり・街灯・車のライトが縦に伸びて映る（`buildWet`）。街灯の下の光の円すいと雨筋（`buildCones`、標準・高画質だけ）。遠くほど・低いほど青みのかすみ。建物の壁の根もとを暗く（`wallAO`）。前の看板の下の丸い光の板（`REFL`）はやめた。
+  - 2. 街の細かい物：居酒屋・ラーメン屋ののれんと赤ちょうちん（`shopDeco`）。路地のゴミ袋・ビールケース・ポリバケツ・地面の室外機・壁の配管（`alleyClutter`）。大名の路地の電柱と電線（`poleLane`・`buildWires`）。
+  - 3. 人の動き：倒れ方3種と起き上がり（`downPose`・`upPose`）。通行人の歩き方6種と、主人公が近いと顔を向ける（`mkGait`・`pedPose`）。技の種類（主人公のアッパー・回し蹴り、敵のアッパー・ボディ）。威力・時間・敵の数・章の順番・セリフ・値段は変えていない。
+  - 小物：スマホの人は手に光る画面、バッグの人は腕にかけたバッグ（`pedProp`。16m以内だけ見せる）。
+  - 重さ：390×780 の6か所の平均（1〜3を全部入れたあと、前の版と同じ条件で比べた）。標準画質は描く回数 648→653（+1%）・三角形 1.49M→1.69M（+13%）、軽量画質は 464→462・0.83M→0.87M（+5%）。軽量画質では路地の小物を半分にし、光の円すいは出さない。通行人の数で毎回少し変わる。
+  - テスト：`tests/car_rope_check.py` 18/18・`combat_check.py` 7/7・`flows_check.py` 15/15・`subs_check.py` 12/12・`story_3_15.py` 6/6・`full_playthrough.py`（全章・サブ・カチコミ・シーズン2のエンディングまで、エラーなし）。テストを動かすときは環境変数 `CHROME=/opt/pw-browsers/chromium`。
