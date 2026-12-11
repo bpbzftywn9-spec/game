@@ -313,4 +313,4 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - 場所：`web/baccarat/index.html`（1ファイル。中洲ナイト本体とは別のページ）。無料のバーチャルチップ・8組のシュー・正しい3枚目のルール・ペア・ビーズロード。
   - 課金：チップは売らず、見た目（カードの裏・テーブル・チップの柄）だけを売る（`docs/premium.md`）。決済サーバーは中洲ナイトと同じ（`GAMES.baccarat`、`/api/session` の game は `baccarat`）。購入した品は `/api/grants` で受け取り、`/api/save` にも残す。
   - テスト：`server/test/api.test.js` に1件（見た目の品だけ・中洲の品は買えない・戻り先が /baccarat/）。手元の決済サーバー（モック）で、購入→支払い→戻る→受け取り→テーブルの色が変わる、までを確認した。
-
+- バーチャル バカラでチップを売る形にした（2026年12月11日、オーナーの指示「チップを売りたい」）。中身は `docs/premium.md`。本番の販売は `BACCARAT_CHIPS_APPROVED=1` まで止まる（Stripe の確認待ち）。期限・二重に受け取らないこと・期限切れ・無料チップの間隔は手元のモック決済で確認した。

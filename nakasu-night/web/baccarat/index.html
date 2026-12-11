@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>バーチャル バカラ</title>
-<meta name="claude:search" content="A browser baccarat card game played with free virtual chips on a green felt table with gold trim. Pick a chip, bet on Player, Banker, Tie or the pair bets, and deal from an eight-deck shoe with the standard third-card rules. A bead road and win counts track the shoe; chips refill for free and cannot be exchanged for money. Also known as punto banco or a casino table game.">
+<meta name="claude:search" content="A browser baccarat card game played with free virtual chips on a green felt table with gold trim. Pick a chip, bet on Player, Banker, Tie or the pair bets, and deal from an eight-deck shoe with the standard third-card rules. A bead road and win counts track the shoe; free chips refill hourly, more chips and table, card-back and chip designs can be bought in the shop, and chips cannot be exchanged for money or prizes. Also known as punto banco or a casino table game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -72,6 +72,7 @@ section.log{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) aut
 .over h2{font:800 26px/1.1 Cinzel,serif;color:var(--gold2);margin:0 0 8px}
 details{margin-top:12px;font-size:14px;opacity:.9}
 details summary{cursor:pointer;color:var(--gold2)}
+.paid{flex-basis:100%;text-align:right;font-size:13px;opacity:.85;min-height:0}.paid:empty{display:none}
 .shopb{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--gold);background:rgba(212,175,55,.15);color:var(--gold2);font-weight:900}
 .table{--felt:#0f5a34;--felt2:#073a20;--hi:#1c7a48}
 .table.f-royal{--felt:#163f8c;--felt2:#081c48;--hi:#2a5ab8}.table.f-crimson{--felt:#8a1426;--felt2:#3c0610;--hi:#b0283a}.table.f-black{--felt:#1c1c1e;--felt2:#060607;--hi:#34322c}
@@ -114,7 +115,7 @@ details summary{cursor:pointer;color:var(--gold2)}
 <main>
 <header>
   <h1>♠ Virtual Baccarat ♦</h1>
-  <button class="shopb" id="shopb">ショップ</button><div class="bank"><div>チップ<b id="bal">10,000</b></div><div>賭け<b id="cur">0</b></div></div>
+  <button class="shopb" id="shopb">ショップ</button><div class="bank"><div>チップ<b id="bal">10,000</b></div><div>賭け<b id="cur">0</b></div></div><div class="paid" id="paid"></div>
 </header>
 <div class="table">
   <div class="shoe"><i></i><span id="left">416</span>枚</div>
@@ -140,12 +141,15 @@ details summary{cursor:pointer;color:var(--gold2)}
 <p>PLAYER と BANKER のどちらが 9 に近いかを当てます。A は 1、10・J・Q・K は 0、合計の一の位が点数です。最初の2枚で 8 か 9（ナチュラル）なら終わり。PLAYER は 5 以下なら3枚目を引き、BANKER は PLAYER の3枚目に合わせて引くかどうかが決まります（本物と同じルール）。</p>
 <p>配当：PLAYER 1:1／BANKER 0.95:1（5%のコミッション）／TIE 8:1（引き分けのとき PLAYER と BANKER の賭けは戻る）／P ペア・B ペア 11:1（最初の2枚が同じ数字）。カードは8組（416枚）のシューから配り、残りが少なくなると切り直します。</p>
 </details>
-<p class="note">バーチャルチップで遊ぶゲームです。チップは無料で、販売しておらず、お金や景品には換えられません。ショップで買えるのは見た目（カードの裏・テーブル・チップの柄）だけで、勝ち負けには影響しません。</p>
+<p class="note">バーチャルチップで遊ぶゲームです。チップはゲームの中だけで使え、お金や景品には換えられません（無料のチップは1時間に1回。ショップでも買えます。購入したチップは購入日から180日有効）。</p>
 </main>
-<div class="over" id="broke"><div><h2>チップがなくなりました</h2><p>無料のチップ 10,000 枚で、もう一度遊べます。</p><button class="act" id="refill">チップをもらう</button></div></div>
+<div class="over" id="broke"><div><h2>チップがなくなりました</h2><p id="brokeTxt">無料のチップ 10,000 枚で、もう一度遊べます（1時間に1回）。</p><div class="rowb"><button class="act" id="refill">チップをもらう</button><button class="act" id="brokeShop">ショップ</button></div></div></div>
 <div class="shop" id="shop"><div>
   <h2>ショップ</h2>
-  <p class="small">見た目を変えるアイテム（買い切り）。勝ち負けには影響しません。チップは販売していません。</p>
+  <h3>チップ</h3>
+  <p class="small">購入したチップは購入日から180日有効です。チップはゲームの中だけで使え、お金・景品との交換や、人への譲渡はできません。</p>
+  <div id="chipList"></div>
+  <p class="small">ここから下は見た目を変えるアイテム（買い切り）。勝ち負けには影響しません。</p>
   <div id="shopList"></div>
   <div class="cf" id="cf">
     <b id="cfName"></b><div id="cfPrice" class="small"></div>
@@ -165,10 +169,15 @@ const SPOTS=[['PP','P ペア','11:1','pp'],['P','PLAYER','1:1','p'],['T','TIE','
 const CHIPS=[[100,'#2462c8'],[500,'#7a2ab8'],[1000,'#c8202f'],[5000,'#1f1f22']];
 const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const START=10000,MAXBET=50000;
-let st={bal:START,road:[],last:null,chip:100,own:{},eq:{back:'',felt:'',chip:''},savedAt:0};
+let st={bal:START,road:[],last:null,chip:100,own:{},eq:{back:'',felt:'',chip:''},lots:[],got:[],refillAt:0,savedAt:0};
+const REFILL_GAP=3600e3;
 let bets={},hist=[],shoe=[],busy=false,ac=null;
 
-function load(d){if(d&&typeof d.bal==='number')st={...st,...d,own:{...st.own,...(d.own||{})},eq:{...st.eq,...(d.eq||{})}};}
+function load(d){if(d&&typeof d.bal==='number')st={...st,...d,own:{...st.own,...(d.own||{})},eq:{...st.eq,...(d.eq||{})},lots:Array.isArray(d.lots)?d.lots:[],got:Array.isArray(d.got)?d.got:[]};}
+/* 購入したチップ（lots：枚数と期限）。賭けて配るときに期限の早いものから使う。期限を過ぎた残りは消える（購入日から180日） */
+function useLots(n){st.lots.sort((a,b)=>a.exp-b.exp);for(const l of st.lots){const k=Math.min(l.n,n);l.n-=k;n-=k;if(!n)break;}st.lots=st.lots.filter(l=>l.n>0);}
+function expireLots(){if(busy||sum())return;const t=Date.now();let gone=0;st.lots=st.lots.filter(l=>{if(l.exp>t)return true;gone+=l.n;return false;});if(gone){st.bal=Math.max(0,st.bal-gone);$('msg').textContent='期限が過ぎた購入チップ '+fmt(gone)+' 枚が消えました';save();draw();}}
+function paidLeft(){return Math.min(st.bal+sum(),st.lots.reduce((a,l)=>a+l.n,0));}
 try{load(JSON.parse(localStorage.getItem('vbac')||'null'));}catch(e){}
 function save(){st.savedAt=Date.now();try{localStorage.setItem('vbac',JSON.stringify(st));}catch(e){}Net.push();}
 window.claude?.hot?.snapshot?.(()=>st);
@@ -188,13 +197,14 @@ function round(){const p=[shoe.pop(),shoe.pop()],b=[];b.push(p.splice(1,1)[0]);p
 function payout(R){let back=0;if(R.win==='P')back+=(bets.P||0)*2;if(R.win==='B')back+=Math.floor((bets.B||0)*1.95);if(R.win==='T')back+=(bets.T||0)*9+(bets.P||0)+(bets.B||0);if(R.pp)back+=(bets.PP||0)*12;if(R.bp)back+=(bets.BP||0)*12;return back;}
 
 const fmt=n=>n.toLocaleString('ja-JP');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const sum=()=>Object.values(bets).reduce((a,b)=>a+b,0);
 function cardHTML(c,third){const red=c.s===1||c.s===2,r=RANKS[c.r],s=SUITS[c.s];return `<div class="card${red?' red':''}${third?' third':''}"><div class="c tl">${r}<br>${s}</div><div class="m">${s}</div><div class="c br">${r}<br>${s}</div><div class="bk"></div></div>`;}
 function chipColor(v){let c=CHIPS[0][1];for(const [cv,cc] of CHIPS)if(v>=cv)c=cc;return c;}
 
 function draw(){
   const tb=document.querySelector('.table');tb.className='table'+(st.eq.felt?' f-'+SKINS[st.eq.felt].v:'');document.body.className=(st.eq.back?'b-'+SKINS[st.eq.back].v:'')+(st.eq.chip?' c-'+SKINS[st.eq.chip].v:'');
-  $('bal').textContent=fmt(st.bal);$('cur').textContent=fmt(sum());$('left').textContent=shoe.length;
+  $('bal').textContent=fmt(st.bal);{const pl=paidLeft(),e=st.lots.length?Math.min(...st.lots.map(l=>l.exp)):0;$('paid').textContent=pl?`うち購入チップ ${fmt(pl)}（期限 ${new Date(e).toLocaleDateString('ja-JP')} から順に）`:'';}$('cur').textContent=fmt(sum());$('left').textContent=shoe.length;
   $('chips').innerHTML=CHIPS.map(([v,c])=>`<button class="chip${v===st.chip?' on':''}" data-v="${v}" style="background:${c}" aria-label="${v} のチップ">${v>=1000?v/1000+'K':v}</button>`).join('');
   $('spots').innerHTML=SPOTS.map(([k,n,o,cl])=>`<button class="spot ${cl}" data-k="${k}"><span>${n}</span><small>${o}</small>${bets[k]?`<div class="stack"><i style="background:${chipColor(bets[k])}"></i>${fmt(bets[k])}</div>`:''}</button>`).join('');
   $('deal').disabled=busy||!sum();$('undo').disabled=busy||!hist.length;$('clear').disabled=busy||!sum();$('rebet').disabled=busy||!st.last||sum()>0;
@@ -208,7 +218,7 @@ function place(k){if(busy)return;const v=st.chip;if(v>st.bal){$('msg').textConte
 function clearTable(){$('pc').innerHTML=$('bc').innerHTML='';$('ps').textContent=$('bs').textContent='–';$('ph').className=$('bh').className='hand';}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-async function deal(){const bet=sum();if(busy||!bet)return;busy=true;st.last={...bets};hist=[];draw();
+async function deal(){const bet=sum();if(busy||!bet)return;busy=true;useLots(bet);st.last={...bets};hist=[];draw();
   if(shoe.length<30){$('msg').textContent='シューを切り直します…';newShoe();st.road=[];draw();await wait(700);}
   clearTable();$('msg').textContent='カードを配ります…';const R=round();
   const show=async(el,c,h,sc,third)=>{el.insertAdjacentHTML('beforeend',cardHTML(c,third));const cd=el.lastElementChild;sfx.card();requestAnimationFrame(()=>requestAnimationFrame(()=>cd.classList.add('open')));await wait(300);sc.textContent=tot(h);$('left').textContent=shoe.length;await wait(420);};
@@ -223,7 +233,7 @@ async function deal(){const bet=sum();if(busy||!bet)return;busy=true;st.last={..
   d>0?sfx.win():d<0&&sfx.lose();
   const won=[R.win,R.pp&&'PP',R.bp&&'BP'].filter(Boolean);bets={};busy=false;draw();
   won.forEach(k=>document.querySelector(`.spot[data-k="${k}"]`)?.classList.add('won'));
-  save();if(st.bal<CHIPS[0][0])$('broke').classList.add('on');}
+  save();if(st.bal<CHIPS[0][0])brokeShow();}
 
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.chip=+b.dataset.v;sfx.chip();draw();save();};
 $('spots').onclick=e=>{const b=e.target.closest('.spot');if(b)place(b.dataset.k);};
@@ -231,7 +241,10 @@ $('undo').onclick=()=>{if(busy||!hist.length)return;const [k,v]=hist.pop();bets[
 $('clear').onclick=()=>{if(busy)return;st.bal+=sum();bets={};hist=[];draw();save();};
 $('rebet').onclick=()=>{if(busy||!st.last)return;const s=Object.values(st.last).reduce((a,b)=>a+b,0);if(s>st.bal){$('msg').textContent='チップが足りません';return;}clearTable();bets={...st.last};hist=Object.entries(bets).map(([k,v])=>[k,v]);st.bal-=s;sfx.chip();draw();save();};
 $('deal').onclick=deal;
-$('refill').onclick=()=>{st.bal+=START;$('broke').classList.remove('on');$('msg').textContent='チップを受け取りました';draw();save();};
+function brokeShow(){const w=st.refillAt+REFILL_GAP-Date.now();$('refill').disabled=w>0;$('brokeTxt').textContent=w>0?`無料のチップは ${Math.ceil(w/60000)} 分後にもらえます（1時間に1回）。ショップでチップを買うこともできます。`:'無料のチップ 10,000 枚で、もう一度遊べます（1時間に1回）。';$('broke').classList.add('on');}
+$('refill').onclick=()=>{if(st.refillAt+REFILL_GAP>Date.now())return;st.refillAt=Date.now();st.bal+=START;$('broke').classList.remove('on');$('msg').textContent='チップを受け取りました';draw();save();};
+$('brokeShop').onclick=()=>{$('broke').classList.remove('on');renderShop();$('shop').classList.add('on');};
+setInterval(()=>{expireLots();if($('broke').classList.contains('on'))brokeShow();},30000);
 document.addEventListener('keydown',e=>{if(e.target.closest('details'))return;if(e.key==='Enter'||e.key===' '){if(!$('deal').disabled){e.preventDefault();deal();}}});
 
 /* ショップ（見た目だけ・買い切り）。id と価格の正本は決済サーバーの server/products-baccarat.js。チップは売らない */
@@ -242,14 +255,14 @@ const KIND=[['back','カードの裏','赤（標準）'],['felt','テーブル',
 const IS_LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.protocol==='file:';
 const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 const DEV_API=IS_LOCAL?(()=>{const q=new URLSearchParams(location.search).get('api');if(q)lsSet('vbac_dev_api',q);return q||lsGet('vbac_dev_api')||'';})():'';
-const Net={api:(DEV_API||(IS_LOCAL?'':'https://jingi-sunshine.onrender.com')).replace(/\/$/,''),ready:false,token:null,me:null,prices:{},
+const Net={api:(DEV_API||(IS_LOCAL?'':'https://jingi-sunshine.onrender.com')).replace(/\/$/,''),ready:false,token:null,me:null,prices:{},prods:{},
   async req(m,p,body){const h={'Content-Type':'application/json'};if(this.token)h.Authorization='Bearer '+this.token;
     const r=await fetch(this.api+p,{method:m,headers:h,body:body===undefined?undefined:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'通信エラー（'+r.status+'）');return j;},
   async init(){if(!this.api)return;try{
       this.token=lsGet('vbac_token');if(this.token){try{this.me=await this.req('GET','/api/me');}catch(e){this.token=null;}}
       if(!this.token){const s=await this.req('POST','/api/session',{game:'baccarat'});this.token=s.token;lsSet('vbac_token',s.token);this.me=await this.req('GET','/api/me');}
-      for(const p of (await this.req('GET','/api/products?game=baccarat')).products)this.prices[p.id]=p.price;
+      for(const p of (await this.req('GET','/api/products?game=baccarat')).products){this.prices[p.id]=p.price;this.prods[p.id]=p;}
       const sv=await this.req('GET','/api/save');if(sv.data&&(sv.data.savedAt||0)>(st.savedAt||0)){load(sv.data);}
       this.ready=true;this.handleReturn();await this.pull();this.push();draw();renderShop();
       setInterval(()=>this.pull(),20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)this.pull();});
@@ -259,7 +272,8 @@ const Net={api:(DEV_API||(IS_LOCAL?'':'https://jingi-sunshine.onrender.com')).re
     else $('msg').textContent='購入をやめました（請求はされていません）';},
   push(){if(!this.ready)return;clearTimeout(this.pt);this.pt=setTimeout(()=>this.req('PUT','/api/save',{data:st}).catch(()=>{}),1000);},
   async pull(){if(!this.ready||this.pulling)return;this.pulling=true;try{const {grants}=await this.req('GET','/api/grants');if(!grants.length)return;const got=[];
-      for(const g of grants){const id=g.items&&g.items.own;if(id&&SKINS[id]){if(!st.own[id])got.push(SKINS[id].n);st.own[id]=1;st.eq[SKINS[id].k]=id;}}
+      for(const g of grants){const id=g.items&&g.items.own;if(id&&SKINS[id]){if(!st.own[id])got.push(SKINS[id].n);st.own[id]=1;st.eq[SKINS[id].k]=id;}
+        const n=g.items&&g.items.chips;if(n>0&&!st.got.includes(g.id)){st.got=st.got.concat(g.id).slice(-200);const exp=g.items.exp||Date.now()+180*864e5;if(exp>Date.now()){st.bal+=n;st.lots.push({n,exp});got.push('チップ '+fmt(n)+' 枚');$('broke').classList.remove('on');}}}
       save();await this.req('PUT','/api/save',{data:st});await this.req('POST','/api/grants/ack',{ids:grants.map(g=>g.id)});
       if(got.length){$('msg').textContent='受け取りました：'+got.join('・');sfx.win();}draw();renderShop();}catch(e){console.warn(e);}finally{this.pulling=false;}}};
 document.querySelectorAll('[data-legal]').forEach(a=>{const base=Net.api||'https://jingi-sunshine.onrender.com';a.href=base+'/legal/'+a.dataset.legal+'.html';});
@@ -267,7 +281,10 @@ let pick=null;
 function swatch(id,k){const S=id?SKINS[id]:null;if(k==='back')return `<div class="sw bk ${S?'b-'+S.v:''}" style="${S?'':''}"></div>`;
   if(k==='felt')return `<div class="sw fe" style="background:${S?S.c:'#0f5a34'}"></div>`;
   return `<div class="sw ch" style="background:${S?'radial-gradient(circle at 35% 30%,#fff3c0,#d4af37 45%,#8a6a10)':'#c8202f'}"></div>`;}
+const PACKS=['bx_chips_s','bx_chips_m','bx_chips_l'];
 function renderShop(){const open=Net.ready&&Net.me&&Net.me.salesOpen;
+  const packs=PACKS.filter(id=>Net.prices[id]);
+  $('chipList').innerHTML=packs.length?`<div class="items">`+packs.map(id=>{const P=Net.prods[id];return `<div class="it"><div class="sw ch" style="background:radial-gradient(circle at 35% 30%,#fff3c0,#d4af37 45%,#8a6a10)"></div><b>${esc(P.name)}</b><small>¥${P.price.toLocaleString()}（税込）</small><button class="buy" data-buy="${id}" ${open&&P.onSale?'':'disabled'}>${P.onSale?'購入':'準備中'}</button></div>`;}).join('')+`</div>`:'<p class="small">サーバーにつながると表示されます。</p>';
   $('shopList').innerHTML=KIND.map(([k,kn,def])=>`<h3>${kn}</h3><div class="items">`+
     [['',def],...Object.entries(SKINS).filter(([,S])=>S.k===k).map(([id,S])=>[id,S.n])].map(([id,n])=>{const owned=!id||st.own[id],eq=(st.eq[k]||'')===id,pr=Net.prices[id];
       return `<div class="it${eq?' eq':''}">${swatch(id,k).replace('class="sw bk b-','class="sw bk" data-b="')}<b>${n}</b><small>${!id?'無料':owned?'持っています':pr?'¥'+pr.toLocaleString()+'（税込）':'—'}</small>`+
@@ -276,8 +293,9 @@ function renderShop(){const open=Net.ready&&Net.me&&Net.me.salesOpen;
   $('shopNote').textContent=!Net.api?'この環境では購入できません（公開しているページから購入できます）。':!Net.ready?'サーバーにつながりません。少し待ってから開き直してください。':!open?'現在、販売の準備中です。':`今月の購入額 ¥${(Net.me.spentThisMonth||0).toLocaleString()}／上限 ¥${(Net.me.monthlyLimit||0).toLocaleString()}`;
   $('xfer').textContent=Net.ready&&Net.me?'引き継ぎコード：'+Net.me.transferCode+'（機種変更のときに使います。人に教えないでください）':'';}
 $('shopList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.buy){pick=b.dataset.buy;$('cfName').textContent=SKINS[pick].n;$('cfPrice').textContent='¥'+Net.prices[pick].toLocaleString()+'（税込）・買い切り・見た目だけ';$('cfAge').checked=$('cfOk').checked=false;$('cfGo').disabled=true;$('cf').classList.add('on');$('cf').scrollIntoView({block:'nearest'});return;}
+  if(b.dataset.buy){pick=b.dataset.buy;const ch=PACKS.includes(pick);$('cfName').textContent=ch?Net.prods[pick].name:SKINS[pick].n;$('cfPrice').textContent='¥'+Net.prices[pick].toLocaleString()+'（税込）・'+(ch?'購入日から180日有効。換金・景品との交換・譲渡はできません':'買い切り・見た目だけ');$('cfAge').checked=$('cfOk').checked=false;$('cfGo').disabled=true;$('cf').classList.add('on');$('cf').scrollIntoView({block:'nearest'});return;}
   if(b.dataset.k){st.eq[b.dataset.k]=b.dataset.eq;save();draw();renderShop();}};
+$('chipList').onclick=e=>$('shopList').onclick(e);
 const cfChk=()=>{$('cfGo').disabled=!($('cfAge').checked&&$('cfOk').checked);};$('cfAge').onchange=cfChk;$('cfOk').onchange=cfChk;
 $('cfNo').onclick=()=>{pick=null;$('cf').classList.remove('on');};
 $('cfGo').onclick=async()=>{if(!pick)return;$('cfGo').disabled=true;$('cfGo').textContent='移動しています…';
@@ -285,7 +303,7 @@ $('cfGo').onclick=async()=>{if(!pick)return;$('cfGo').disabled=true;$('cfGo').te
 $('shopb').onclick=()=>{renderShop();$('shop').classList.add('on');};
 $('shopClose').onclick=()=>{$('shop').classList.remove('on');$('cf').classList.remove('on');};
 
-function start(d){load(d);newShoe();st.road=[];draw();renderShop();if(st.bal<CHIPS[0][0])$('broke').classList.add('on');Net.init();}
+function start(d){load(d);newShoe();st.road=[];expireLots();draw();renderShop();if(st.bal<CHIPS[0][0])brokeShow();Net.init();}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
 </script>

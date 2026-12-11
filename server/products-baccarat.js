@@ -3,7 +3,14 @@
 // チップ（ゲーム内のお金）は売らない（資金決済法の「前払式支払手段」と、賭博にならないようにするため。チップは無料で補充できる）。
 // 売るのは見た目だけの買い切り。勝ちやすくなるものはない。id は nakasu-night/web/baccarat/index.html の SKINS と同じ。価格は仮（オーナーの確認待ち）。
 const own = (id, name, desc, price) => ({ id, name, desc, price, items: { own: id } });
+// チップ（2026年12月11日、オーナーの指示「チップを売りたい」）。換金・景品・譲渡はできない。購入日から180日で期限切れ
+// （前払式支払手段の適用除外の形。タクシー回数券と同じ考え方）。販売は BACCARAT_CHIPS_APPROVED=1 のときだけ（Stripe の確認のあと、オーナーが設定する）。
+// 価格・枚数は仮（オーナーの確認待ち）。
+const chips = (id, n, price) => ({ id, name: `チップ ${n.toLocaleString()}枚`, desc: 'バーチャルチップ（購入日から180日有効・換金・景品との交換・譲渡はできません）', price, chipPack: true, items: { chips: n } });
 module.exports = [
+  chips('bx_chips_s', 30000, 160),
+  chips('bx_chips_m', 200000, 980),
+  chips('bx_chips_l', 650000, 2940),
   own('bx_back_dragon', 'カードの裏「金の龍」', 'カードの裏の柄（買い切り・見た目だけ）', 480),
   own('bx_back_sakura', 'カードの裏「夜桜」', 'カードの裏の柄（買い切り・見た目だけ）', 480),
   own('bx_felt_royal', 'テーブル「ロイヤルブルー」', 'テーブルの色（買い切り・見た目だけ）', 600),
