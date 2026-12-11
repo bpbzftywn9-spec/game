@@ -379,3 +379,29 @@ test('進み具合の表示（セーブから）', () => {
   assert.equal(progressOf({ v: 2, ch: 7, s2: 6, st: 65 }), '第十五部 クリア');
   assert.equal(progressOf('{bad'), '');
 });
+
+test('バーチャル バカラ: 見た目の品だけを売る・チップは売らない・中洲ナイトのサイトの /baccarat/ に戻る', async () => {
+  const pre = await fetch(base + '/api/checkout', { method: 'OPTIONS', headers: { Origin: 'https://nakasu.example', 'Access-Control-Request-Method': 'POST' } });
+  assert.equal(pre.headers.get('access-control-allow-origin'), 'https://nakasu.example');
+  const s = await call('POST', '/api/session', { game: 'baccarat' });
+  assert.equal(s.status, 200);
+  const tok = s.body.token;
+  const me = (await call('GET', '/api/me', undefined, tok)).body;
+  assert.equal(me.game, 'baccarat');
+  assert.equal(me.monthlyLimit, 10000);
+  const prods = (await call('GET', '/api/products?game=baccarat')).body.products;
+  assert.ok(prods.length >= 5);
+  assert.ok(prods.every(p => p.id.startsWith('bx_')), 'only baccarat cosmetics');
+  assert.ok(!prods.some(p => /チップ\d|chips?_\d/.test(p.id + p.name)), 'no chip packs');
+  assert.equal((await call('POST', '/api/checkout', { product: 'o_white', consent: true }, tok)).status, 400, 'nakasu items are not sold to baccarat players');
+  const c = await call('POST', '/api/checkout', { product: 'bx_felt_royal', consent: true }, tok);
+  assert.equal(c.status, 200);
+  const order = new URL(c.body.url).searchParams.get('order');
+  const pay = await call('POST', '/api/mock/pay', { order });
+  assert.equal(pay.body.redirect, 'https://nakasu.example/baccarat/?purchase=success&session_id=mock');
+  const g = (await call('GET', '/api/grants', undefined, tok)).body.grants;
+  assert.deepEqual(g[0].items, { own: 'bx_felt_royal' });
+  const about = await (await fetch(base + '/about')).text();
+  assert.match(about, /テーブル「ロイヤルブルー」/);
+  assert.match(about, /https:\/\/nakasu\.example\/baccarat\//);
+});
