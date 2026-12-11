@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>バーチャル バカラ</title>
 <meta name="claude:search" content="A browser baccarat card game played with free virtual chips on a green felt table with gold trim. Pick a chip, bet on Player, Banker, Tie or the pair bets, and deal from an eight-deck shoe with the standard third-card rules. A bead road and win counts track the shoe; free chips refill hourly, more chips and table, card-back and chip designs can be bought in the shop, and chips cannot be exchanged for money or prizes. Also known as punto banco or a casino table game.">
+<meta name="google-adsense-account" content="ca-pub-5137024824015020">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -143,7 +144,10 @@ details summary{cursor:pointer;color:var(--gold2)}
 </details>
 <p class="note">バーチャルチップで遊ぶゲームです。チップはゲームの中だけで使え、お金や景品には換えられません（無料のチップは1時間に1回。ショップでも買えます。購入したチップは購入日から180日有効）。</p>
 </main>
-<div class="over" id="broke"><div><h2>チップがなくなりました</h2><p id="brokeTxt">無料のチップ 10,000 枚で、もう一度遊べます（1時間に1回）。</p><div class="rowb"><button class="act" id="refill">チップをもらう</button><button class="act" id="brokeShop">ショップ</button></div></div></div>
+<div class="over" id="broke"><div><h2>チップがなくなりました</h2><p id="brokeTxt">無料のチップ 10,000 枚で、もう一度遊べます（1時間に1回）。</p><div class="rowb"><button class="act" id="adBtn" style="display:none;background:linear-gradient(#ffd84a,#c8961a);color:#2a1400">広告を見てチップをもらう</button><button class="act" id="refill">チップをもらう</button><button class="act" id="brokeShop">ショップ</button></div></div></div>
+<div id="adfake" style="position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#111;color:#fff;text-align:center;padding:20px">
+  <div style="font-size:13px;opacity:.7">AD</div><div style="font-size:24px;font-weight:900">広告（テスト表示）</div>
+  <div style="font-size:13px;opacity:.75">本番では、ここに Google の広告が出ます。</div><div id="adft" style="font-size:15px"></div><button class="act" id="adfx">閉じる</button></div>
 <div class="shop" id="shop"><div>
   <h2>ショップ</h2>
   <h3>チップ</h3>
@@ -241,10 +245,30 @@ $('undo').onclick=()=>{if(busy||!hist.length)return;const [k,v]=hist.pop();bets[
 $('clear').onclick=()=>{if(busy)return;st.bal+=sum();bets={};hist=[];draw();save();};
 $('rebet').onclick=()=>{if(busy||!st.last)return;const s=Object.values(st.last).reduce((a,b)=>a+b,0);if(s>st.bal){$('msg').textContent='チップが足りません';return;}clearTable();bets={...st.last};hist=Object.entries(bets).map(([k,v])=>[k,v]);st.bal-=s;sfx.chip();draw();save();};
 $('deal').onclick=deal;
-function brokeShow(){const w=st.refillAt+REFILL_GAP-Date.now();$('refill').disabled=w>0;$('brokeTxt').textContent=w>0?`無料のチップは ${Math.ceil(w/60000)} 分後にもらえます（1時間に1回）。ショップでチップを買うこともできます。`:'無料のチップ 10,000 枚で、もう一度遊べます（1時間に1回）。';$('broke').classList.add('on');}
-$('refill').onclick=()=>{if(st.refillAt+REFILL_GAP>Date.now())return;st.refillAt=Date.now();st.bal+=START;$('broke').classList.remove('on');$('msg').textContent='チップを受け取りました';draw();save();};
+/* 広告（2026年12月11日、オーナーの指示「無料チップは広告を見てからにして」）。中洲ナイトと同じ Google AdSense の H5 ゲーム広告（ごほうび広告）。
+   ADSENSE_CLIENT は中洲ナイトの index.html と同じ値にする（H5 ゲーム広告の承認が出るまでは空。空の間と、広告の在庫がないときは、1時間に1回の無料チップ）。?adtest=1 でテスト表示 */
+const ADSENSE_CLIENT='';
+const Ads={test:(()=>{try{const q=new URLSearchParams(location.search).get('adtest');if(q!==null)sessionStorage.setItem('vbac_adtest',q==='0'?'':'1');return !!sessionStorage.getItem('vbac_adtest');}catch(e){return false;}})(),
+  get mode(){return ADSENSE_CLIENT?'google':this.test?'fake':'off';},ready:false,
+  init(){if(this.mode!=='google')return;window.adsbygoogle=window.adsbygoogle||[];window.adBreak=window.adConfig=function(o){adsbygoogle.push(o);};
+    const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADSENSE_CLIENT;if(this.test)sc.setAttribute('data-adbreak-test','on');document.head.append(sc);adConfig({preloadAdBreaks:'on',sound:'on'});},
+  /* ごほうび広告を用意する。用意できたら btn を出し、最後まで見たら onReward。用意できなければ onNone */
+  reward(btn,onReward,onNone){btn.style.display='none';if(this.mode==='off'){onNone();return;}let offered=false;
+    const o={type:'reward',name:'free-chips',beforeAd:()=>{try{ac&&ac.suspend();}catch(e){}},afterAd:()=>{try{ac&&ac.resume();}catch(e){}},
+      beforeReward:show=>{offered=true;btn.style.display='';btn.onclick=()=>{btn.style.display='none';show();};},
+      adViewed:()=>onReward(),adDismissed:()=>{setTimeout(()=>brokeShow('最後まで見ると、チップがもらえます。もう一度見られます。'),600);},adBreakDone:()=>{}};
+    if(this.mode==='google'){adBreak(o);setTimeout(()=>{if(!offered)onNone();},3000);}else this.fake(o);},
+  fake(o){o.beforeReward(()=>{o.beforeAd();const el=$('adfake'),x=$('adfx');el.style.display='flex';let n=5;const d=()=>{$('adft').textContent=n>0?'あと'+n+'秒でごほうび':'ごほうびを受け取れます';x.textContent=n>0?'閉じる（ごほうびなし）':'閉じる';};d();
+    const iv=setInterval(()=>{n--;d();if(n<=0)clearInterval(iv);},1000);x.onclick=()=>{clearInterval(iv);el.style.display='none';o.afterAd();n<=0?o.adViewed():o.adDismissed();o.adBreakDone();};});}};
+Ads.init();
+function giveFree(){st.bal+=START;$('broke').classList.remove('on');$('msg').textContent='無料のチップ '+fmt(START)+' 枚を受け取りました';sfx.win();draw();save();}
+function hourly(){const w=st.refillAt+REFILL_GAP-Date.now();$('refill').style.display='';$('refill').disabled=w>0;$('brokeTxt').textContent=w>0?`無料のチップは ${Math.ceil(w/60000)} 分後にもらえます（1時間に1回）。ショップでチップを買うこともできます。`:'無料のチップ 10,000 枚で、もう一度遊べます（1時間に1回）。';}
+function brokeShow(t){$('broke').classList.add('on');$('refill').style.display='none';
+  if(Ads.mode==='off'){hourly();return;}$('brokeTxt').textContent=typeof t==='string'?t:'広告を見ると、無料のチップ 10,000 枚がもらえます。';
+  Ads.reward($('adBtn'),giveFree,()=>{if($('adBtn').style.display==='none')hourly();});}
+$('refill').onclick=()=>{if(st.refillAt+REFILL_GAP>Date.now())return;st.refillAt=Date.now();giveFree();};
 $('brokeShop').onclick=()=>{$('broke').classList.remove('on');renderShop();$('shop').classList.add('on');};
-setInterval(()=>{expireLots();if($('broke').classList.contains('on'))brokeShow();},30000);
+setInterval(()=>{expireLots();if($('broke').classList.contains('on')&&$('refill').style.display!=='none')hourly();},30000);
 document.addEventListener('keydown',e=>{if(e.target.closest('details'))return;if(e.key==='Enter'||e.key===' '){if(!$('deal').disabled){e.preventDefault();deal();}}});
 
 /* ショップ（見た目だけ・買い切り）。id と価格の正本は決済サーバーの server/products-baccarat.js。チップは売らない */
