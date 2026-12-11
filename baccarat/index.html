@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バーチャル バカラ</title>
+<meta name="claude:search" content="A browser baccarat card game played with free virtual chips on a green felt table with gold trim. Pick a chip, bet on Player, Banker, Tie or the pair bets, and deal from an eight-deck shoe with the standard third-card rules. A bead road and win counts track the shoe; chips refill for free and cannot be exchanged for money. Also known as punto banco or a casino table game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--felt:#0f5a34;--felt2:#073a20;--gold:#d4af37;--gold2:#f3d983;--ink:#f6f1e3;--red:#c8202f;--blue:#2462c8;--grn:#1f9a52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#06120b;color:var(--ink);font:16px/1.5 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+main{max-width:900px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 24px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0 10px}
+h1{font:800 clamp(24px,5vw,38px)/1.05 Cinzel,serif;margin:0;color:var(--gold2);letter-spacing:.02em;text-shadow:0 2px 0 #000}
+.bank{margin-left:auto;display:flex;gap:16px;text-align:right}
+.bank div{font-size:13px;opacity:.85}
+.bank b{display:block;font-size:22px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.table{position:relative;background:radial-gradient(ellipse at 50% 0%,#1c7a48 0%,var(--felt) 38%,var(--felt2) 100%);border:6px solid #4a2a12;border-radius:40px 40px 220px 220px/40px 40px 120px 120px;box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 60px rgba(0,0,0,.5),0 18px 40px rgba(0,0,0,.6);padding:18px 16px 26px}
+.shoe{position:absolute;top:14px;right:18px;font-size:13px;opacity:.85;text-align:center}
+.shoe i{display:block;width:44px;height:30px;margin:0 auto 2px;border-radius:6px 6px 3px 3px;background:linear-gradient(#2a2a2a,#0c0c0c);box-shadow:inset 0 -6px 0 #8a1a24,0 2px 4px #000}
+.hands{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:22px}
+.hand{text-align:center;border:2px solid rgba(243,217,131,.35);border-radius:18px;padding:8px 6px 10px;transition:box-shadow .25s,border-color .25s;background:rgba(0,0,0,.12)}
+.hand.win{border-color:var(--gold2);box-shadow:0 0 22px rgba(243,217,131,.6)}
+.hand h2{margin:0 0 6px;font:800 18px/1 Cinzel,serif;letter-spacing:.08em}
+#ph h2{color:#8cc0ff}#bh h2{color:#ff9aa6}
+.score{display:inline-block;min-width:38px;margin-left:8px;padding:2px 10px;border-radius:12px;background:#000;color:#fff;font:700 18px/1.3 "Noto Sans JP",sans-serif;vertical-align:middle}
+.cards{display:flex;justify-content:center;gap:6px;min-height:112px;align-items:center}
+.card{position:relative;width:clamp(52px,12vw,74px);aspect-ratio:5/7;border-radius:8px;background:linear-gradient(160deg,#fffdf7,#efe8d6);color:#15151a;box-shadow:0 3px 8px rgba(0,0,0,.55);font-weight:900;animation:deal .35s ease-out both}
+.card.red{color:#c8102e}
+.card .c{position:absolute;font-size:clamp(13px,3vw,17px);line-height:.95;text-align:center}
+.card .tl{top:5px;left:6px}.card .br{bottom:5px;right:6px;transform:rotate(180deg)}
+.card .m{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(24px,6vw,36px)}
+.card.third{margin-left:8px;box-shadow:0 0 0 2px var(--gold2),0 3px 8px rgba(0,0,0,.55)}
+@keyframes deal{from{opacity:0;transform:translate(120px,-90px) rotate(-20deg) scale(.7)}}
+.msg{text-align:center;min-height:30px;margin:12px 0 4px;font-weight:700;font-size:17px}
+.msg b{color:var(--gold2)}.pos{color:#8affa6!important}.neg{color:#ff9a9a!important}
+.spots{display:grid;grid-template-columns:.8fr 1.25fr .9fr 1.25fr .8fr;gap:8px;margin-top:8px}
+.spot{position:relative;min-height:96px;border:2px solid rgba(243,217,131,.75);border-radius:16px;background:rgba(0,0,0,.16);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:8px 2px 30px;gap:0}
+.spot span{font:800 15px/1.1 Cinzel,"Noto Sans JP",serif;letter-spacing:.04em}
+.spot small{font-size:13px;opacity:.8}
+.spot.p{border-color:#6aa8ff}.spot.b{border-color:#ff7a8a}.spot.t{border-color:#7ae0a0}
+.spot:hover{background:rgba(255,255,255,.07)}
+.spot.won{animation:glow .5s ease-in-out 3}
+@keyframes glow{50%{background:rgba(243,217,131,.35)}}
+.stack{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;font-size:13px;font-weight:900;color:var(--gold2);white-space:nowrap}
+.stack i{width:22px;height:22px;border-radius:50%;border:3px dashed #fff;box-shadow:0 2px 0 rgba(0,0,0,.5)}
+.rack{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:16px}
+.chips{display:flex;gap:8px}
+.chip{width:56px;height:56px;border-radius:50%;border:5px dashed rgba(255,255,255,.9);font-weight:900;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.55),inset 0 0 0 3px rgba(0,0,0,.15);transition:transform .12s}
+.chip.on{transform:translateY(-6px);outline:3px solid var(--gold2);outline-offset:3px}
+.act{min-height:46px;padding:0 16px;border-radius:24px;border:2px solid rgba(246,241,227,.8);background:rgba(0,0,0,.35);font-weight:700}
+.act:disabled{opacity:.4;cursor:default}
+#deal{background:linear-gradient(#e43a48,#a8121f);border-color:#ffb3ba;min-width:130px;font-size:18px;font-weight:900}
+section.log{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;background:#0b1d13;border:1px solid rgba(212,175,55,.4);border-radius:16px;padding:12px}
+.road{display:grid;grid-template-rows:repeat(6,22px);grid-auto-flow:column;grid-auto-columns:22px;gap:3px;overflow-x:auto;padding-bottom:4px}
+.road i{width:22px;height:22px;border-radius:50%;font:900 12px/22px "Noto Sans JP",sans-serif;font-style:normal;text-align:center;color:#fff;position:relative}
+.road .P{background:var(--blue)}.road .B{background:var(--red)}.road .T{background:var(--grn)}
+.road i.pp::before,.road i.bp::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;border:1px solid #fff}
+.road i.bp::after{background:var(--red);right:-1px;bottom:-1px}.road i.pp::before{background:var(--blue);left:-1px;top:-1px}
+.stats{font-size:14px;line-height:1.9;white-space:nowrap}
+.stats b{display:inline-block;min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.log h3{margin:0 0 6px;font:700 14px/1.2 "Noto Sans JP",sans-serif;color:var(--gold2)}
+.note{font-size:13px;opacity:.75;text-align:center;margin-top:14px}
+.over{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.7);padding:16px;z-index:5}
+.over.on{display:grid}
+.over div{background:linear-gradient(#123d26,#06200f);border:3px solid var(--gold);border-radius:20px;padding:22px;text-align:center;max-width:360px}
+.over h2{font:800 26px/1.1 Cinzel,serif;color:var(--gold2);margin:0 0 8px}
+details{margin-top:12px;font-size:14px;opacity:.9}
+details summary{cursor:pointer;color:var(--gold2)}
+@media(max-width:600px){.spots{grid-template-columns:repeat(6,minmax(0,1fr))}.spot{min-height:84px}.spot.pp{grid-column:1/4;grid-row:2}.spot.bp{grid-column:4/7;grid-row:2}.spot.p{grid-column:1/3}.spot.t{grid-column:3/5}.spot.b{grid-column:5/7}
+  .shoe{top:2px;right:50%;transform:translateX(50%);font-size:13px}.shoe i{display:none}.chip{width:50px;height:50px;font-size:13px}.table{border-radius:28px 28px 90px 90px/28px 28px 60px 60px;padding:14px 10px 20px}section.log{grid-template-columns:1fr}.bank b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.card,.spot.won{animation:none}.chip{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>♠ Virtual Baccarat ♦</h1>
+  <div class="bank"><div>チップ<b id="bal">10,000</b></div><div>賭け<b id="cur">0</b></div></div>
+</header>
+<div class="table">
+  <div class="shoe"><i></i><span id="left">416</span>枚</div>
+  <div class="hands">
+    <div class="hand" id="ph"><h2>PLAYER<span class="score" id="ps">–</span></h2><div class="cards" id="pc"></div></div>
+    <div class="hand" id="bh"><h2>BANKER<span class="score" id="bs">–</span></h2><div class="cards" id="bc"></div></div>
+  </div>
+  <div class="msg" id="msg">チップを選んで、賭ける場所をタップ</div>
+  <div class="spots" id="spots"></div>
+  <div class="rack">
+    <div class="chips" id="chips"></div>
+    <button class="act" id="undo">1つ戻す</button>
+    <button class="act" id="clear">クリア</button>
+    <button class="act" id="rebet">前と同じ</button>
+    <button class="act" id="deal" disabled>DEAL</button>
+  </div>
+</div>
+<section class="log">
+  <div><h3>結果（ビーズロード）</h3><div class="road" id="road"></div></div>
+  <div class="stats" id="stats"></div>
+</section>
+<details><summary>ルールと配当</summary>
+<p>PLAYER と BANKER のどちらが 9 に近いかを当てます。A は 1、10・J・Q・K は 0、合計の一の位が点数です。最初の2枚で 8 か 9（ナチュラル）なら終わり。PLAYER は 5 以下なら3枚目を引き、BANKER は PLAYER の3枚目に合わせて引くかどうかが決まります（本物と同じルール）。</p>
+<p>配当：PLAYER 1:1／BANKER 0.95:1（5%のコミッション）／TIE 8:1（引き分けのとき PLAYER と BANKER の賭けは戻る）／P ペア・B ペア 11:1（最初の2枚が同じ数字）。カードは8組（416枚）のシューから配り、残りが少なくなると切り直します。</p>
+</details>
+<p class="note">バーチャルチップで遊ぶゲームです。チップは無料で、お金や景品には換えられません。</p>
+</main>
+<div class="over" id="broke"><div><h2>チップがなくなりました</h2><p>無料のチップ 10,000 枚で、もう一度遊べます。</p><button class="act" id="refill">チップをもらう</button></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SPOTS=[['PP','P ペア','11:1','pp'],['P','PLAYER','1:1','p'],['T','TIE','8:1','t'],['B','BANKER','0.95:1','b'],['BP','B ペア','11:1','bp']];
+const CHIPS=[[100,'#2462c8'],[500,'#7a2ab8'],[1000,'#c8202f'],[5000,'#1f1f22']];
+const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const START=10000,MAXBET=50000;
+let st={bal:START,road:[],last:null,chip:100};
+let bets={},hist=[],shoe=[],busy=false,ac=null;
+
+function load(d){if(d&&typeof d.bal==='number')st={...st,...d};}
+try{load(JSON.parse(localStorage.getItem('vbac')||'null'));}catch(e){}
+function save(){try{localStorage.setItem('vbac',JSON.stringify(st));}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>st);
+
+function tone(f,d,type,vol,at){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+(at||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);}catch(e){}}
+const sfx={chip:()=>tone(1400,.06,'square',.04),card:()=>tone(520,.05,'triangle',.05),win:()=>[659,784,1047].forEach((f,i)=>tone(f,.18,'square',.05,i*.1)),lose:()=>tone(160,.3,'sawtooth',.04)};
+
+function newShoe(){shoe=[];for(let d=0;d<8;d++)for(let s=0;s<4;s++)for(let r=0;r<13;r++)shoe.push({r,s});for(let i=shoe.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shoe[i],shoe[j]]=[shoe[j],shoe[i]];}}
+const val=c=>c.r>=9?0:c.r+1;
+const tot=h=>h.reduce((a,c)=>a+val(c),0)%10;
+function bankerDraws(b,p3){if(!p3)return b<=5;const v=val(p3);return b<=2||(b===3&&v!==8)||(b===4&&v>=2&&v<=7)||(b===5&&v>=4&&v<=7)||(b===6&&v>=6&&v<=7);}
+function round(){const p=[shoe.pop(),shoe.pop()],b=[];b.push(p.splice(1,1)[0]);p.push(shoe.pop());b.push(shoe.pop());
+  /* 配る順は P,B,P,B */
+  let pt=tot(p),bt=tot(b),p3=null;
+  if(pt<8&&bt<8){if(pt<=5){p3=shoe.pop();p.push(p3);}if(bankerDraws(bt,p3))b.push(shoe.pop());}
+  pt=tot(p);bt=tot(b);return {p,b,pt,bt,win:pt>bt?'P':bt>pt?'B':'T',pp:p[0].r===p[1].r,bp:b[0].r===b[1].r};}
+function payout(R){let back=0;if(R.win==='P')back+=(bets.P||0)*2;if(R.win==='B')back+=Math.floor((bets.B||0)*1.95);if(R.win==='T')back+=(bets.T||0)*9+(bets.P||0)+(bets.B||0);if(R.pp)back+=(bets.PP||0)*12;if(R.bp)back+=(bets.BP||0)*12;return back;}
+
+const fmt=n=>n.toLocaleString('ja-JP');
+const sum=()=>Object.values(bets).reduce((a,b)=>a+b,0);
+function cardHTML(c,third){const red=c.s===1||c.s===2,r=RANKS[c.r],s=SUITS[c.s];return `<div class="card${red?' red':''}${third?' third':''}"><div class="c tl">${r}<br>${s}</div><div class="m">${s}</div><div class="c br">${r}<br>${s}</div></div>`;}
+function chipColor(v){let c=CHIPS[0][1];for(const [cv,cc] of CHIPS)if(v>=cv)c=cc;return c;}
+
+function draw(){
+  $('bal').textContent=fmt(st.bal);$('cur').textContent=fmt(sum());$('left').textContent=shoe.length;
+  $('chips').innerHTML=CHIPS.map(([v,c])=>`<button class="chip${v===st.chip?' on':''}" data-v="${v}" style="background:${c}" aria-label="${v} のチップ">${v>=1000?v/1000+'K':v}</button>`).join('');
+  $('spots').innerHTML=SPOTS.map(([k,n,o,cl])=>`<button class="spot ${cl}" data-k="${k}"><span>${n}</span><small>${o}</small>${bets[k]?`<div class="stack"><i style="background:${chipColor(bets[k])}"></i>${fmt(bets[k])}</div>`:''}</button>`).join('');
+  $('deal').disabled=busy||!sum();$('undo').disabled=busy||!hist.length;$('clear').disabled=busy||!sum();$('rebet').disabled=busy||!st.last||sum()>0;
+  $('road').innerHTML=st.road.slice(-72).map(x=>`<i class="${x[0]}${x.includes('p')?' pp':''}${x.includes('b')?' bp':''}">${x[0]}</i>`).join('');
+  const n=st.road.length||1,c=k=>st.road.filter(x=>x[0]===k).length;
+  $('stats').innerHTML=`<h3>このシュー</h3>PLAYER <b>${c('P')}</b> (${Math.round(c('P')/n*100)}%)<br>BANKER <b>${c('B')}</b> (${Math.round(c('B')/n*100)}%)<br>TIE <b>${c('T')}</b> (${Math.round(c('T')/n*100)}%)`;
+  $('road').scrollLeft=1e6;
+}
+function place(k){if(busy)return;const v=st.chip;if(v>st.bal){$('msg').textContent='チップが足りません';return;}if(sum()+v>MAXBET){$('msg').textContent='1回の賭けは '+fmt(MAXBET)+' まで';return;}
+  if(!sum())clearTable();bets[k]=(bets[k]||0)+v;st.bal-=v;hist.push([k,v]);sfx.chip();$('msg').textContent='DEAL で配ります';draw();save();}
+function clearTable(){$('pc').innerHTML=$('bc').innerHTML='';$('ps').textContent=$('bs').textContent='–';$('ph').className=$('bh').className='hand';}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function deal(){const bet=sum();if(busy||!bet)return;busy=true;st.last={...bets};hist=[];draw();
+  if(shoe.length<30){$('msg').textContent='シューを切り直します…';newShoe();st.road=[];draw();await wait(700);}
+  clearTable();$('msg').textContent='カードを配ります…';const R=round();
+  const show=async(el,c,h,sc,third)=>{el.insertAdjacentHTML('beforeend',cardHTML(c,third));sfx.card();sc.textContent=tot(h);$('left').textContent=shoe.length;await wait(420);};
+  const P=[],B=[];
+  for(let i=0;i<2;i++){P.push(R.p[i]);await show($('pc'),R.p[i],P,$('ps'));B.push(R.b[i]);await show($('bc'),R.b[i],B,$('bs'));}
+  if(R.p[2]){$('msg').textContent='PLAYER が3枚目を引く';await wait(300);P.push(R.p[2]);await show($('pc'),R.p[2],P,$('ps'),1);}
+  if(R.b[2]){$('msg').textContent='BANKER が3枚目を引く';await wait(300);B.push(R.b[2]);await show($('bc'),R.b[2],B,$('bs'),1);}
+  const back=payout(R);st.bal+=back;st.road.push(R.win+(R.pp?'p':'')+(R.bp?'b':''));
+  $('ph').classList.toggle('win',R.win==='P');$('bh').classList.toggle('win',R.win==='B');
+  const nm={P:'PLAYER の勝ち',B:'BANKER の勝ち',T:'引き分け（TIE）'}[R.win]+(R.pp?'・P ペア':'')+(R.bp?'・B ペア':''),d=back-bet;
+  $('msg').innerHTML=`${nm}　${R.pt} 対 ${R.bt}　<b class="${d>0?'pos':d<0?'neg':''}">${d>0?'+'+fmt(d):d<0?'−'+fmt(-d):'±0'}</b>`;
+  d>0?sfx.win():d<0&&sfx.lose();
+  const won=[R.win,R.pp&&'PP',R.bp&&'BP'].filter(Boolean);bets={};busy=false;draw();
+  won.forEach(k=>document.querySelector(`.spot[data-k="${k}"]`)?.classList.add('won'));
+  save();if(st.bal<CHIPS[0][0])$('broke').classList.add('on');}
+
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.chip=+b.dataset.v;sfx.chip();draw();save();};
+$('spots').onclick=e=>{const b=e.target.closest('.spot');if(b)place(b.dataset.k);};
+$('undo').onclick=()=>{if(busy||!hist.length)return;const [k,v]=hist.pop();bets[k]-=v;if(!bets[k])delete bets[k];st.bal+=v;draw();save();};
+$('clear').onclick=()=>{if(busy)return;st.bal+=sum();bets={};hist=[];draw();save();};
+$('rebet').onclick=()=>{if(busy||!st.last)return;const s=Object.values(st.last).reduce((a,b)=>a+b,0);if(s>st.bal){$('msg').textContent='チップが足りません';return;}clearTable();bets={...st.last};hist=Object.entries(bets).map(([k,v])=>[k,v]);st.bal-=s;sfx.chip();draw();save();};
+$('deal').onclick=deal;
+$('refill').onclick=()=>{st.bal+=START;$('broke').classList.remove('on');$('msg').textContent='チップを受け取りました';draw();save();};
+document.addEventListener('keydown',e=>{if(e.target.closest('details'))return;if(e.key==='Enter'||e.key===' '){if(!$('deal').disabled){e.preventDefault();deal();}}});
+
+function start(d){load(d);newShoe();st.road=[];draw();if(st.bal<CHIPS[0][0])$('broke').classList.add('on');}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
