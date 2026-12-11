@@ -183,6 +183,56 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
 #cutskip{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:3;padding:8px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.5);color:#fff;font-size:13px;font-weight:800;display:none}
 @media (prefers-reduced-motion:reduce){#cut img{animation:none}}
 @media (prefers-reduced-motion:reduce){#card .t,#heatname,.post{animation:none}}
+/* カジノ（2026年12月11日） */
+#casino{padding:8px;background:rgba(0,0,0,.55)}
+.czp{width:min(96vw,600px);max-height:96vh;overflow-y:auto;touch-action:pan-y;border:2px solid #d4a848;border-radius:16px;padding:10px 12px;color:#fff;box-shadow:0 0 30px rgba(212,168,72,.35);text-align:center}
+.czp.bac{background:radial-gradient(ellipse at 50% 30%,#13724a,#063a24 70%,#04261a)}
+.czp.slot{background:radial-gradient(ellipse at 50% 20%,#3a0a4a,#12061e 75%)}
+.czp.big{animation:czBig .5s ease-in-out 4}
+@keyframes czBig{50%{box-shadow:0 0 60px #ffd84a,inset 0 0 40px rgba(255,216,74,.5)}}
+.czh{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.czh b.dg{font-size:20px;color:#ffe6a0;letter-spacing:.05em}.czh small{display:block;font-size:11px;opacity:.75}
+.czm{font-size:12px;margin-left:auto;text-align:right}.czm b{display:block;font-size:17px;color:#ffe6a0}
+.czx{width:36px;height:36px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.4);color:#fff;font-size:16px;font-weight:900;flex:none}
+.czt{display:flex;gap:8px;margin:8px 0 4px}
+.czhand{flex:1;border:2px solid rgba(255,236,170,.4);border-radius:12px;padding:4px 4px 6px;min-height:112px;transition:.2s}
+.czhand.win{border-color:#ffd84a;box-shadow:0 0 16px rgba(255,216,74,.7);background:rgba(255,216,74,.1)}
+.czhand h4{margin:0 0 4px;font-size:13px;letter-spacing:.1em;color:#ffe6a0}.czhand h4 b{display:inline-block;min-width:26px;margin-left:6px;padding:0 6px;border-radius:8px;background:#000;color:#fff;font-size:16px}
+#czP h4{color:#8ac8ff}#czB h4{color:#ff9aa8}
+.czcards{display:flex;justify-content:center;gap:4px;min-height:80px}
+.czc{width:54px;height:78px;border-radius:7px;background:#fffdf6;color:#141414;box-shadow:0 2px 6px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;animation:czIn .32s ease-out both}
+.czc span{font-size:22px;line-height:1}.czc i{font-style:normal;font-size:24px;line-height:1.1}.czc.red{color:#c8102a}
+@keyframes czIn{from{opacity:0;transform:translateY(-60px) rotateY(90deg) scale(.6)}}
+.czhand .czc:nth-child(3){margin-left:6px;box-shadow:0 0 0 2px #ffd84a,0 2px 6px rgba(0,0,0,.5)}
+.czmsg{min-height:22px;margin:4px 0;font-size:14px;font-weight:700}
+.pos{color:#7aff8a}.neg{color:#ff8a8a}
+.czspots{display:grid;grid-template-columns:.8fr 1.2fr .9fr 1.2fr .8fr;gap:5px}
+.czs{border:2px solid rgba(255,236,170,.7);border-radius:10px;background:rgba(0,0,0,.18);color:#fff;padding:6px 2px;min-height:62px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.czs span{font-size:13px}.czs small{font-size:10px;opacity:.75}.czs b{font-size:12px;color:#ffd84a;min-height:15px}
+.czs.sP{border-color:#6ab4ff}.czs.sB{border-color:#ff7a8a}.czs.sT{border-color:#7aff8a}
+.czs:active,.czchip:active,.czbtn:active{transform:scale(.95)}
+.czrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:8px 0 4px}
+.czchips{display:flex;gap:5px}
+.czchip{width:50px;height:50px;border-radius:50%;border:4px dashed rgba(255,255,255,.85);background:#b8182a;color:#fff;font-size:12px;font-weight:900;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.czchip:nth-child(2){background:#1a3ac0}.czchip:nth-child(3){background:#138a3a}.czchip:nth-child(4){background:#141414}
+.czp.slot .czchip{width:auto;min-width:58px;height:40px;border-radius:20px;border-style:solid;border-width:2px;padding:0 8px}
+.czchip.on{outline:3px solid #ffd84a;outline-offset:2px}
+.czbtn{padding:10px 12px;border-radius:22px;border:2px solid #fff;background:rgba(0,0,0,.4);color:#fff;font-size:14px;font-weight:900}
+.czbtn.go{background:linear-gradient(#ffd84a,#d49a18);color:#2a1400;border-color:#ffe6a0;min-width:110px;font-size:16px}
+.czbtn:disabled{opacity:.45}.czbtn.on{background:#ff3d8b;border-color:#ffc0d8}
+.czroad{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;min-height:20px;margin-top:4px}
+.czroad i{width:18px;height:18px;border-radius:50%;font-style:normal;font-size:10px;font-weight:900;line-height:18px}
+.czroad .rP{background:#2a6ae0}.czroad .rB{background:#d8203a}.czroad .rT{background:#1a9a4a}.czroad small{font-size:11px;opacity:.7}
+.czf{font-size:10px;opacity:.75;margin-top:6px;line-height:1.5}.czf b{font-size:12px}
+.czreels{position:relative;display:flex;gap:8px;justify-content:center;margin:10px auto 4px;padding:10px;border-radius:14px;background:linear-gradient(#2a2a2a,#0a0a0a);border:3px solid var(--sc);box-shadow:0 0 18px var(--sc);width:max-content}
+.czreel{width:84px;height:168px;overflow:hidden;border-radius:8px;background:linear-gradient(#cfcfcf,#fff 30%,#fff 70%,#cfcfcf)}
+.czstrip{will-change:transform}
+.czsym{height:56px;display:flex;align-items:center;justify-content:center;font-size:38px;line-height:1}
+.czsym.seven{color:#d81a2a;font-family:Georgia,serif;font-weight:900;font-size:46px;text-shadow:2px 2px 0 #ffd84a}
+.czline{position:absolute;left:4px;right:4px;top:50%;height:3px;margin-top:-1px;background:rgba(255,40,60,.75);pointer-events:none}
+.czpay{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 10px;font-size:11px;opacity:.9;margin-top:4px}.czpay em{font-style:normal;margin-right:2px}
+@media (max-height:500px){.czp{padding:6px 10px}.czt{margin:4px 0 2px}.czhand{min-height:88px}.czc{width:42px;height:60px}.czc span{font-size:17px}.czc i{font-size:18px}.czcards{min-height:62px}
+  .czs{min-height:46px;padding:3px 2px}.czchip{width:42px;height:42px;font-size:11px}.czbtn{padding:7px 10px}.czreel{width:70px;height:126px}.czsym{height:42px;font-size:30px}.czsym.seven{font-size:36px}.czh b.dg{font-size:17px}}
 </style></head><body class="ttl">
 <div id="vig"></div>
 <div id="hud">
@@ -232,6 +282,7 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
 <div class="ov" id="timing" style="z-index:38;background:rgba(0,0,0,.45)"><div class="panel" style="text-align:center"><h3 class="dg" id="tmh" style="color:#ffd84a;font-size:17px"></h3><div style="position:relative;height:28px;border-radius:14px;background:#2a2433;margin:16px 4px;overflow:hidden"><div id="tmz" style="position:absolute;top:0;bottom:0;background:#3ad07a"></div><div id="tmk" style="position:absolute;top:0;width:8px;height:28px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 8px #fff"></div></div><p class="pnote" id="tmc" style="text-align:center"></p><button class="mbtn pri" id="bTm">今だ！</button></div></div>
 <div class="ov" id="kwait" style="z-index:40;background:rgba(0,0,0,.8)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#ffd84a">支払いを待っています</h3><p class="pnote" style="text-align:center">別のタブで支払い画面（Stripe）を開きました。支払いが終わると、ここに反映されます。</p><button class="mbtn" id="bKwaitNo">待つのをやめる</button></div></div>
 <div class="ov" id="barn" style="z-index:39;background:rgba(0,0,0,.78)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#ffd84a">自分のバーの名前</h3><p class="pnote" style="text-align:center">12文字まで。空のままなら「BAR 鉄二」。</p><input id="barnin" maxlength="12" autocomplete="off" placeholder="BAR 鉄二" style="width:100%;font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff;background:#0008;color:#fff;text-align:center"><div id="barnst" class="pnote" style="text-align:center;color:#ff8a8a;min-height:1.4em"></div><button class="mbtn pri" id="bBarnOk">この名前で開店する</button></div></div>
+<div class="ov" id="casino"><div class="czp" id="czBox"></div></div>
 <div class="ov" id="shop"><div class="panel"><h3 class="dg" id="shoph">屋台</h3><div class="sub" id="shopsub"></div><div id="shopitems"></div><button class="mbtn" id="bShopClose">店を出る</button></div></div>
 <div class="ov" id="prem" style="z-index:34;background:rgba(0,0,0,.6)"><div class="panel"><h3 class="dg" style="color:#ffd84a">💎 プレミアムショップ</h3><div class="sub" id="premsub"></div>
   <div id="premtabs"></div><div id="premitems"></div>
@@ -1379,7 +1430,7 @@ function buildWorld(){
   const sk=Object.keys(SIGNGEO);for(const k of sk){const e=SIGNGEO[k];e.mesh=new THREE.Mesh(mergeGeos(e.g),e.s.m);scene.add(e.mesh);}
   flickerMats=sk.filter(k=>SIGNGEO[k].s.st==='neon').slice(0,6).map(k=>SIGNGEO[k].s.m);
   // rooms
-  buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','dept','hbar','gSake','conv'])buildRoom(ROOMS[k]);buildStRooms();
+  buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','dept','hbar','gSake','conv','casino'])buildRoom(ROOMS[k]);buildCasinoFront();buildStRooms();
   lin(scene);makeRain();
 }
 function addLeaf(g){const ng=g.index?g:g;if(!ng.index){const n=ng.attributes.position.count;const idx=[];for(let i=0;i<n;i++)idx.push(i);ng.setIndex(idx);}if(!ng.attributes.uv){ng.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(ng.attributes.position.count*2),2));}addGeo('leaf',ng);}
@@ -1408,14 +1459,15 @@ Object.assign(ROOMS,{gIzakaya:{n:'居酒屋',cx:1300,cz:340,w:16,d:12,col:0x3a26
   gSnack:{n:'スナック',cx:1300,cz:460,w:14,d:10,col:0x3a1a2a,light:0xff7ab0,style:'snack',out:OUT0},gRamen:{n:'らーめん',cx:1300,cz:520,w:12,d:10,col:0xe0d4b8,floor:0x5a4a3a,light:0xfff0d0,style:'ramen',out:OUT0},
   gCafe:{n:'喫茶',cx:1300,cz:580,w:12,d:10,col:0x4a3424,light:0xffd8a0,style:'cafe',out:OUT0},gShop:{n:'店',cx:1300,cz:640,w:14,d:12,col:0xeeeeee,floor:0xc8c8c8,light:0xffffff,style:'shop',noBar:1,out:OUT0},
   mall:{n:'ショッピングモール',cx:1300,cz:730,w:30,d:24,col:0xcdc3b4,floor:0x9a8a74,light:0xfff4e0,style:'mall',noBar:1,out:OUT0},dept:{n:'天神の百貨店',cx:1300,cz:1000,w:34,d:28,col:0xc8bfb0,floor:0xb0a898,light:0xfff2e0,style:'dept',noBar:1,out:OUT0},hbar:{n:'会員制',cx:1300,cz:820,w:16,d:12,col:0x120818,light:0xb04aff,style:'hbar',out:OUT0},
-  gSake:{n:'地酒の店 いろは',cx:1300,cz:900,w:14,d:12,col:0xe6dcc6,floor:0x2a1c12,light:0xffd2a0,style:'sake',noBar:1,out:OUT0}});
+  gSake:{n:'地酒の店 いろは',cx:1300,cz:900,w:14,d:12,col:0xe6dcc6,floor:0x2a1c12,light:0xffd2a0,style:'sake',noBar:1,out:OUT0},
+  casino:{n:'CASINO LUNA',cx:1900,cz:0,w:30,d:24,col:0x2a0a12,floor:0x1a0a0e,light:0xffd8a0,style:'casino',noBar:1,out:OUT0}});
 // モールの店。[id, 壁（-1左・1右・0奥）, 位置, 印の文字, 看板, 色]。奥の壁の4店（ラーメン・居酒屋・映画館・アイス）は2026年11月30日に追加（広告を見ると無料でもらえる）
 const MALLB=[['apparel',-1,-5,'服を見る','APPAREL',0x2a3a5a],['acc',-1,5,'アクセサリー','ACCESSORY',0x5a2a4a],['food',1,5,'フードコート','FOOD COURT',0x6a4a1a],['drug',1,-5,'ドラッグストア','DRUG STORE',0x1a5a4a],
   ['katana',1,-9.6,'刀剣','COMING SOON',0x3a2414,4],['ramen',0,-11,'ラーメン','RAMEN',0x8a2418],['izakaya',0,-6,'居酒屋','IZAKAYA',0x5a3418],['ice',0,6,'アイス','ICE CREAM',0xe890b8],['cinema',0,11,'映画館','CINEMA',0x141418]];
 /* 部屋の明かりは共通の1つ（＋ディスコの4つ）を、入った部屋へ動かす（明かりの数を増やさない） */
 const RL=new THREE.PointLight(0xffffff,0,26,1.4);RL.position.set(0,-50,0);scene.add(RL);
 const DISCO=[0,1,2,3].map(()=>{const l=new THREE.PointLight(0xffffff,0,15,1.6);l.position.set(0,-50,0);scene.add(l);return l;});
-function roomLights(r){RL.color.set(r.light);RL.intensity=r.style==='dept'?1.15:r.style==='mall'?2.2:r.style==='conv'?1.25:1.5;RL.distance=r.w>20?46:26;RL.position.set(r.cx,r.style==='dept'?3.4:3.8,r.cz-(r.style==='dept'?5:0));
+function roomLights(r){RL.color.set(r.light);RL.intensity=r.style==='casino'?1.5:r.style==='dept'?1.15:r.style==='mall'?2.2:r.style==='conv'?1.25:1.5;RL.distance=r.w>20?46:26;RL.position.set(r.cx,r.style==='dept'?3.4:3.8,r.cz-(r.style==='dept'?5:0));
   DISCO.forEach((l,i)=>{const c=r.discoC&&r.discoC[i];l.intensity=c?1.4:0;if(c)l.color.set(c);l.position.set(r.cx,3.5,r.cz);});r.disco=r.discoC?DISCO.slice(0,r.discoC.length):null;}
 function setRoomSign(r,t){if(r.signP)r.signP.material=signTex(t,r.signCol||'#ff3d8b',false).m;}
 // ===== 地酒の店 いろは（2026年11月30日、オーナーの指示で本物の酒屋らしく）=====
@@ -1617,6 +1669,111 @@ function deptWalk(a,dt){const r=ROOMS.dept;a.mv=0;if(S.room!==r)return;if(a.wait
   const p=DEPT_WP[a.wp],dx=r.cx+p[0]-a.x,dz=r.cz+p[1]-a.z,dd=Math.hypot(dx,dz);
   if(dd<.5){const nb=DEPT_NB[a.wp];a.wp=nb[Math.floor(Math.random()*nb.length)];if(Math.random()<.3)a.wait=rand(1.5,4.5);return;}
   a.a=lerpAng(a.a,Math.atan2(dx,dz),Math.min(1,dt*4));if(go(a,1.15,dt)){a.stk=(a.stk||0)+dt;if(a.stk>1.2){a.stk=0;const nb=DEPT_NB[a.wp];a.wp=nb[Math.floor(Math.random()*nb.length)];}}else a.stk=0;}
+/* カジノ「CASINO LUNA」の中（2026年12月11日、オーナーの指示「カジノ施設にいてバカラとスロットのゲームを作って」）。
+   赤いじゅうたん・金の柱・シャンデリア。左にバカラの台2つ（ふつうの台・VIP）、右にスロットの列（壁ぞいと島）、奥に両替所と看板。
+   遊ぶのはゲーム内のお金だけ（`Casino`）。台とスロットの列には当たりがある */
+function casinoCarpet(){return canvasTex(256,256,(g,W,H)=>{g.fillStyle='#5a0c18';g.fillRect(0,0,W,H);g.strokeStyle='rgba(212,160,70,.55)';g.lineWidth=3;
+  for(const [x,y] of [[0,0],[W,0],[0,H],[W,H],[W/2,H/2]]){g.beginPath();g.arc(x,y,46,0,TAU);g.stroke();g.beginPath();g.arc(x,y,22,0,TAU);g.stroke();
+    for(let k=0;k<8;k++){const a=k*TAU/8;g.beginPath();g.moveTo(x+Math.cos(a)*22,y+Math.sin(a)*22);g.lineTo(x+Math.cos(a)*46,y+Math.sin(a)*46);g.stroke();}}
+  g.fillStyle='rgba(20,0,8,.35)';for(const [x,y] of [[W/2,0],[0,H/2],[W,H/2],[W/2,H]]){g.beginPath();g.arc(x,y,30,0,TAU);g.fill();}
+  g.fillStyle='rgba(255,200,90,.5)';for(const [x,y] of [[W/2,0],[0,H/2],[W,H/2],[W/2,H]]){g.beginPath();g.arc(x,y,6,0,TAU);g.fill();}});}
+function casinoFelt(vip){return canvasTex(512,256,(g,W,H)=>{g.clearRect(0,0,W,H);g.strokeStyle='rgba(255,236,170,.85)';g.fillStyle='rgba(255,236,170,.9)';g.lineWidth=3;g.textAlign='center';g.textBaseline='middle';
+  // 上が配る人の側（まっすぐな辺）、下がお客さんの側（丸い辺）
+  for(const [r,lab] of [[.86,'PLAYER'],[.62,'BANKER  0.95'],[.4,'TIE 8 : 1']]){g.beginPath();g.ellipse(W/2,0,W/2*r,H*r,0,0,Math.PI);g.stroke();g.font='bold '+(r>.8?26:20)+'px sans-serif';g.fillText(lab,W/2,H*r-16);}
+  g.font='bold 18px sans-serif';g.fillText(vip?'VIP  BACCARAT':'BACCARAT',W/2,24);});}
+function casinoScreen(n){return canvasTex(128,128,(g,W,H)=>{const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,['#1a0a3a','#3a0a12','#08283a'][n%3]);gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='#fff';g.fillRect(8,40,W-16,52);g.strokeStyle='#d4b060';g.lineWidth=3;g.strokeRect(8,40,W-16,52);const sy=[['7','BAR','7'],['BAR','7','★'],['★','★','7']][n%3];
+  g.font='bold 28px sans-serif';g.textAlign='center';g.textBaseline='middle';sy.forEach((s,i)=>{g.fillStyle=s==='7'?'#d81a2a':s==='★'?'#e8a018':'#1a1a1a';g.font='bold '+(s==='BAR'?16:30)+'px sans-serif';g.fillText(s,8+(W-16)/6*(1+2*i),67);});
+  g.fillStyle=['#ff3d8b','#ffd84a','#3de0ff'][n%3];g.font='bold 18px sans-serif';g.fillText(['LUCKY 7','JACKPOT','DIAMOND'][n%3],W/2,20);g.fillStyle='#8aff7a';g.font='12px monospace';g.fillText('CREDIT 00000',W/2,112);});}
+const CAS_BAC=[[-8.5,-1.5,0],[-8.5,6.8,1]],CAS_SLOT1=[13.55,-2,8.5],CAS_ISL=[6.5,-5.4,3]; /* 壁ぞいの列 [x, z0, z1]、島（背中合わせ） [x, z0, z1] */
+function buildCasino(r){const {cx,cz,w,d}=r,G={};const put=(k,g)=>(G[k]||(G[k]=[])).push(g);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
+  const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||12);g.translate(cx+x,y,cz+z);put(k,g);};
+  const sph=(k,rr,x,y,z,seg)=>{const g=new THREE.SphereGeometry(rr,seg||8,Math.max(4,(seg||8)-2));g.translate(cx+x,y,cz+z);put(k,g);};
+  const blk=(x0,x1,z0,z1,h)=>BLD.push({x0:cx+Math.min(x0,x1),x1:cx+Math.max(x0,x1),z0:cz+Math.min(z0,z1),z1:cz+Math.max(z0,z1),h});
+  const pl=(mat,W,H,x,y,z,ry,rx)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),mat.isMaterial?mat:new THREE.MeshBasicMaterial({map:mat,transparent:true}));m.position.set(cx+x,y,cz+z);m.rotation.order='YXZ';m.rotation.y=ry||0;m.rotation.x=rx||0;scene.add(m);return m;};
+  // 床：赤いじゅうたん（模様）と、入口の黒い大理石
+  {const t=casinoCarpet();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/3,(d-3)/3);const m=pl(new THREE.MeshLambertMaterial({map:t}),w-.3,d-3.3,0,.012,1.5,0,-Math.PI/2);linMat(m.material);}
+  for(let i=0;i<Math.ceil(w/1.5);i++)for(let j=0;j<2;j++)bx((i+j)%2?'mK':'mK2',1.49,.02,1.49,-w/2+.75+i*1.5,.013,-d/2+.75+j*1.5);
+  bx('gold',w-.3,.03,.06,0,.03,-d/2+3);
+  // 壁：黒い腰板・金の線・赤い布の壁
+  for(const [x,z,W,D] of [[0,d/2-.17,w-.4,.04],[0,-d/2+.17,w-.4,.04],[-w/2+.17,0,.04,d-.4],[w/2-.17,0,.04,d-.4]]){bx('wain',W,1.1,D,x,.55,z);bx('gold',W,.05,D,x,1.12,z);bx('drape',W,3.2,D*.5,x,2.75,z);bx('gold',W,.08,D,x,4.3,z);}
+  // 金の柱（通路の両側）
+  for(const x of [-3.2,3.2])for(const z of [-6.5,1.5,8.5]){cyl('gold',.32,.32,4.5,x,2.25,z,16);cyl('mK',.42,.42,.3,x,.15,z,16);cyl('mK',.42,.42,.2,x,4.35,z,16);blk(x-.42,x+.42,z-.42,z+.42,5);}
+  // シャンデリア（通路の上に3つ）
+  for(const z of [-5,1,7]){cyl('gold',.02,.02,.9,0,4.05,z,6);cyl('gold',.9,.55,.12,0,3.55,z,18);cyl('gold',.5,.9,.06,0,3.62,z,18);
+    for(let k=0;k<12;k++){const a=k*TAU/12;sph('crys',.07,Math.cos(a)*.85,3.36,z+Math.sin(a)*.85,6);cyl('crys',.015,.015,.22,Math.cos(a)*.85,3.45,z+Math.sin(a)*.85,4);}
+    for(let k=0;k<8;k++){const a=k*TAU/8+.2;sph('bulb',.06,Math.cos(a)*.6,3.7,z+Math.sin(a)*.6,6);}sph('crys',.22,0,3.2,z,10);}
+  // 入口：金のポールと赤いロープ・案内板
+  for(const x of [-6.5,-4.2,4.2,6.5]){cyl('gold',.04,.04,.95,x,.48,-d/2+3.4,8);sph('gold',.07,x,.98,-d/2+3.4,8);cyl('mK',.16,.18,.05,x,.025,-d/2+3.4,12);}
+  for(const [x0,x1] of [[-6.5,-4.2],[4.2,6.5]]){const L=x1-x0,g=new THREE.CylinderGeometry(.03,.03,L,6);g.rotateZ(Math.PI/2);g.translate(cx+(x0+x1)/2,.82,cz-d/2+3.4);put('rope',g);blk(x0,x1,-d/2+3.3,-d/2+3.5,1);}
+  // バカラの台（左）：[x, z, VIP]
+  const felt=[casinoFelt(0),casinoFelt(1)];
+  for(const [tx,tz,vip] of CAS_BAC){const cyl2=(k,rad,h,y,sx)=>{const g=new THREE.CylinderGeometry(rad,rad,h,28,1,false,Math.PI/2,Math.PI);g.scale(sx||1.7,1,1);g.translate(cx+tx,y,cz+tz);put(k,g);};
+    cyl2('wood',1.38,.72,.36,1.7);bx('wood',4.7,.72,.25,tx,.36,tz+.12);cyl2(vip?'feltB':'felt',1.3,.06,.75,1.7);bx(vip?'feltB':'felt',4.42,.06,.2,tx,.75,tz+.1);
+    {const g=new THREE.TorusGeometry(1.36,.08,6,28,Math.PI);g.rotateX(-Math.PI/2);g.scale(1.7,1,1);g.translate(cx+tx,.8,cz+tz);put('pad',g);}
+    pl(felt[vip],4.2,1.95,tx,.785,tz-.85,Math.PI,-Math.PI/2).renderOrder=1;
+    // チップのトレイと、カードの箱（シュー）
+    bx('mK',1.2,.06,.35,tx,.8,tz+.05);for(let i=0;i<8;i++)cyl(['chR','chB','chG','chK'][i%4],.045,.045,.05+i%3*.03,tx-.5+i*.14,.85,tz+.05,10);bx('shoe',.3,.14,.4,tx+1.4,.85,tz-.15);
+    // 椅子（丸い辺にそって5つ）
+    for(let k=0;k<5;k++){const a=Math.PI*(.15+.7*k/4);const sx=tx+Math.cos(a)*1.9*1.45,sz=tz-Math.sin(a)*1.85;cyl('mK',.05,.05,.62,sx,.31,sz,6);cyl(vip?'seatV':'seat',.24,.22,.12,sx,.66,sz,14);bx(vip?'seatV':'seat',.42,.42,.08,sx+Math.cos(a)*.18,.95,sz-Math.sin(a)*.18);}
+    // 台の上の吊り照明と、最低・最高の賭け金の札
+    bx('mK',3.2,.08,.6,tx,3.6,tz-.6);bx('lite',3.0,.02,.45,tx,3.55,tz-.6);cyl('gold',.015,.015,.5,tx-1.4,3.9,tz-.6,4);cyl('gold',.015,.015,.5,tx+1.4,3.9,tz-.6,4);
+    pl(casinoTag(vip?'VIP  ¥10,000〜':'¥1,000〜¥100,000',vip),.9,.28,tx-1.5,.92,tz+.1,Math.PI);
+    blk(tx-2.45,tx+2.45,tz-1.4,tz+.3,1.2);}
+  // VIPの台のまわり：一段高い床と金のロープ
+  {const [tx,tz]=CAS_BAC[1];bx('vipF',7,.06,5,tx,.03,tz-.3);bx('gold',7,.07,.05,tx,.07,tz-2.8);pl(casinoTag('VIP ROOM',1),1.5,.4,tx,2.9,tz+1.35,Math.PI);}
+  // スロットの台：kind で画面を変える。島は背中合わせ
+  const slot=(x,z,face,n)=>{const fx=face;bx(['cabR','cabP','cabB'][n%3],.95,1.55,.75,x,.78,z);bx('gold',.97,.05,.77,x,1.57,z);bx(['topR','topP','topB'][n%3],.9,.45,.55,x,1.85,z);bx('gold',.92,.03,.57,x,2.09,z);
+    bx('mK',.85,.12,.25,x+fx*.42,.95,z);sph('btn',.04,x+fx*.5,1.03,z-.2,6);sph('btnY',.05,x+fx*.5,1.03,z+.15,6);
+    pl(SCR[n%3],.72,.72,x+fx*.38,1.33,z,fx>0?Math.PI/2:-Math.PI/2);cyl('mK',.05,.05,.55,x+fx*.95,.28,z,6);cyl('seat',.22,.2,.1,x+fx*.95,.6,z,12);};
+  const SCR=[0,1,2].map(n=>new THREE.MeshBasicMaterial({map:casinoScreen(n)}));
+  {const [x,z0,z1]=CAS_SLOT1;let n=0;for(let z=z0;z<=z1+.01;z+=1.05)slot(x,z,-1,n++);blk(x-.4,x+1.2,z0-.55,z1+.55,2.2);}
+  {const [x,z0,z1]=CAS_ISL;let n=1;for(let z=z0;z<=z1+.01;z+=1.05){slot(x-.42,z,-1,n);slot(x+.42,z,1,n+1);n++;}bx('gold',1.9,.06,z1-z0+1.2,x,2.12,(z0+z1)/2);blk(x-.85,x+.85,z0-.55,z1+.55,2.2);
+    for(const z of [z0-.75,z1+.75]){cyl('gold',.05,.05,3.4,x,1.7,z,8);}pl(casinoTag('★ SLOTS ★',0),2.2,.5,x,3.0,z1+.8,0);pl(casinoTag('★ SLOTS ★',0),2.2,.5,x,3.0,z0-.8,Math.PI);}
+  pl(casinoTag('HIGH LIMIT  ¥1,000〜',1),2.6,.5,CAS_SLOT1[0]-.2,3.0,CAS_SLOT1[2]+1.1,Math.PI);
+  // 奥：両替所（カウンターと金の格子）と大きな看板
+  bx('mK',7,1.15,.7,0,.58,d/2-2.6);bx('gold',7.1,.06,.8,0,1.18,d/2-2.6);for(let i=0;i<15;i++)cyl('gold',.02,.02,1.4,-3.4+i*.485,1.9,d/2-2.6,6);bx('gold',7,.06,.06,0,2.6,d/2-2.6);
+  blk(-3.5,3.5,d/2-3,d/2-.2,2.6);bx('wain',7,2.6,.1,0,1.3,d/2-.4);pl(casinoTag('CASHIER  両替所',1),2.4,.42,0,.72,d/2-2.97,Math.PI);
+  {const m=pl(casinoSign(),9,2.25,0,3.25,d/2-.28,Math.PI);m.material.transparent=true;}
+  // バーのカウンター（右の手前）
+  bx('wood',.7,1.1,5,w/2-1.4,.55,-d/2+6);bx('gold',.8,.05,5.1,w/2-1.4,1.12,-d/2+6);for(let i=0;i<14;i++)cyl(['btlG','btlA','btlC'][i%3],.05,.05,.32,w/2-.4,1.7+(i%2)*.5,-d/2+3.8+Math.floor(i/2)*.62,8);bx('wain',.4,.05,4.8,w/2-.4,1.52,-d/2+6);bx('wain',.4,.05,4.8,w/2-.4,2.02,-d/2+6);
+  blk(w/2-1.8,w/2,-d/2+3.5,-d/2+8.5,1.2);
+  const M={mK:std(0x101012,.2,.3),mK2:std(0x1e1a1c,.18,.3),gold:std(0xd4a848,.25,.95),wain:std(0x1a1012,.4,.1),drape:lam(0x6a0e1e),crys:lam(0xf0ece0),bulb:bas(0xfff0c0),rope:lam(0xb0182a),
+    wood:std(0x4a2414,.45,.1),felt:lam(0x0e5a34),feltB:lam(0x123a7a),pad:std(0x2a1410,.5,.1),chR:lam(0xc01a2a),chB:lam(0x1a3ac0),chG:lam(0x1a9a4a),chK:lam(0x141414),shoe:std(0x1a1a1a,.3,.3),
+    seat:lam(0x8a1a24),seatV:lam(0x2a2a6a),lite:bas(0xfff4d8),vipF:std(0x241830,.3,.2),cabR:std(0x5a0a12,.35,.5),cabP:std(0x3a0a5a,.35,.5),cabB:std(0x0a2a5a,.35,.5),
+    topR:bas(0xff3d5a),topP:bas(0xd84aff),topB:bas(0x3de0ff),btn:bas(0xff4040),btnY:bas(0xffd040),btlG:lam(0x2a6a3a),btlA:lam(0xb07020),btlC:lam(0xd8e0e8)};
+  for(const k in G){const m=new THREE.Mesh(mergeGeos(G[k]),M[k]||lam(0xff00ff));scene.add(m);}}
+function casinoTag(t,vip){return canvasTex(512,160,(g,W,H)=>{g.fillStyle=vip?'#120a24':'#1a0a0e';g.fillRect(0,0,W,H);g.strokeStyle='#d4a848';g.lineWidth=8;g.strokeRect(6,6,W-12,H-12);
+  g.fillStyle='#f4d88a';g.textAlign='center';g.textBaseline='middle';let fs=64;g.font='bold '+fs+'px sans-serif';while(g.measureText(t).width>W-50&&fs>20){fs-=4;g.font='bold '+fs+'px sans-serif';}g.fillText(t,W/2,H/2+2);});}
+function casinoSign(){return canvasTex(1024,256,(g,W,H)=>{g.clearRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';
+  g.shadowColor='#ffcf5a';g.shadowBlur=26;g.fillStyle='#ffe6a0';g.font='bold 120px serif';g.fillText('CASINO LUNA',W/2+40,H/2-10);
+  g.shadowColor='#ff3d8b';g.fillStyle='#ffd0e4';g.font='bold 34px sans-serif';g.fillText('カ ジ ノ　ル ナ　中 洲',W/2+40,H-30);
+  g.shadowColor='#fff4c0';g.fillStyle='#fff4c0';g.beginPath();g.arc(120,H/2-8,70,0,TAU);g.fill();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(150,H/2-24,62,0,TAU);g.fill();});}
+function casinoPop(r){const {cx,cz}=r;r.staff=(r.staff||[]).filter(e=>actors.includes(e));if(r.staff.length)return;
+  // 配る人（ディーラー）と両替所の人
+  for(const [tx,tz] of CAS_BAC){const e=npc('host',cx+tx,cz+tz+.75,Math.PI,'ディーラー');e.faceP=false;r.staff.push(e);}
+  {const e=npc('ol',cx+1.2,cz+r.d/2-1.7,Math.PI,'両替所の人');e.faceP=false;r.staff.push(e);}
+  {const e=npc('host',cx+r.w/2-.7,cz-r.d/2+6,-Math.PI/2,'バーテンダー');e.faceP=false;r.staff.push(e);}
+  // 座って遊んでいるお客さん（バカラの椅子・スロットの椅子）
+  const sit=(lk,x,z,a,nm)=>{const e=npc(lk,cx+x,cz+z,a,nm);e.faceP=false;e.guest=false;seatGuest(e,{hip:.7});r.staff.push(e);};
+  {const [tx,tz]=CAS_BAC[0];for(const k of [0,1,4]){const a=Math.PI*(.15+.7*k/4);sit(['salary','madam','oldman'][k%3],tx+Math.cos(a)*1.9*1.45,tz-Math.sin(a)*1.85,Math.atan2(-Math.cos(a),Math.sin(a)),'お客さん');}}
+  {const [tx,tz]=CAS_BAC[1];const a=Math.PI*(.15+.7*3/4);sit('suit',tx+Math.cos(a)*1.9*1.45,tz-Math.sin(a)*1.85,Math.atan2(-Math.cos(a),Math.sin(a)),'お客さん');}
+  for(const [z,lk] of [[1.15,'ol'],[4.3,'salary'],[7.45,'hostess']])sit(lk,CAS_SLOT1[0]-.95,z,Math.PI/2,'お客さん');
+  for(const [z,lk,s] of [[-4.35,'student',-1],[-1.2,'madam',1],[.9,'oldman',-1]])sit(lk,CAS_ISL[0]+s*1.37,z,s<0?Math.PI/2:-Math.PI/2,'お客さん');}
+/* 中洲の入口（建物の壁の前）。a は出たときに向く向き＝壁の外向き。看板・赤いじゅうたん・金の枠・スタンドの灯り */
+const CASINO_DOOR={x:16.6,z:-36,a:Math.PI/2};
+function buildCasinoFront(){const D=CASINO_DOOR,nx=Math.sin(D.a),nz=Math.cos(D.a),tx=nz,tz=-nx,G={};const put=(k,g)=>(G[k]||(G[k]=[])).push(g);
+  const at=(o,s)=>[D.x+nx*o+tx*s,D.z+nz*o+tz*s];const bx=(k,W,H,Dp,o,s,y)=>{const [x,z]=at(o,s);put(k,boxGeo(W,H,Dp,x,y,z,D.a));};
+  const pl=(map,W,H,o,s,y)=>{const [x,z]=at(o,s);const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map,transparent:true}));m.position.set(x,y,z);m.rotation.y=D.a;scene.add(m);return m;};
+  bx('carpet',2.6,.03,3.2,.2+1.6-.6,0,.015);bx('gold',3.2,.25,.25,-.45,0,3.2);for(const s of [-1.5,1.5])bx('gold',.25,3.3,.25,-.45,s,1.65);bx('door',2.7,3,.1,-.55,0,1.5);
+  pl(casinoTag('CASINO LUNA',1),3.4,.9,-.3,0,3.9);{const v=pl(casinoVert(),1.1,4.4,.25,2.6,6.4);v.renderOrder=2;}
+  for(const s of [-1.9,1.9]){const [x,z]=at(.9,s);const g=new THREE.CylinderGeometry(.05,.05,1.6,8);g.translate(x,.8,z);put('gold',g);const b=new THREE.SphereGeometry(.18,10,8);b.translate(x,1.7,z);put('bulb',b);}
+  const M={carpet:lam(0x8a0e1e),gold:std(0xd4a848,.25,.95),door:std(0x0a0a0c,.1,.6),bulb:bas(0xfff0c0)};for(const k in G)scene.add(new THREE.Mesh(mergeGeos(G[k]),M[k]));
+  if(typeof LSRC!=='undefined'){const [x,z]=at(1.2,0);LSRC.push({x,y:3.4,z,c:0xffc870,i:1.6});}}
+function casinoVert(){return canvasTex(128,512,(g,W,H)=>{g.fillStyle='#14060a';g.fillRect(0,0,W,H);g.strokeStyle='#ffd84a';g.lineWidth=6;g.strokeRect(5,5,W-10,H-10);g.textAlign='center';g.textBaseline='middle';
+  g.shadowColor='#ff3d8b';g.shadowBlur=18;g.fillStyle='#ffe6f0';g.font='bold 64px sans-serif';['カ','ジ','ノ'].forEach((c,i)=>g.fillText(c,W/2,80+i*92));g.shadowColor='#ffd84a';g.fillStyle='#ffe6a0';g.font='bold 40px serif';g.fillText('LUNA',W/2,H-70);});}
+async function enterCasino(){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const r=ROOMS.casino;r.out={x:CASINO_DOOR.x,z:CASINO_DOOR.z,a:CASINO_DOOR.a};
+  await enterRoom(r);casinoPop(r);card('CASINO LUNA','バカラとスロット。ゲーム内のお金で遊ぶフィクションのカジノです');refreshMarkers();}
 function buildConv(r){const {cx,cz,w,d}=r,G={};const put=(k,geo)=>(G[k]||(G[k]=[])).push(geo);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
   const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||8);g.translate(cx+x,y,cz+z);put(k,g);};const blk=(x0,x1,z0,z1,h)=>BLD.push({x0:cx+x0,x1:cx+x1,z0:cz+z0,z1:cz+z1,h});
   const PC=['pR','pY','pB','pG','pW','pO','pP','pK'];const pc=i=>PC[((i*2654435761)>>>0)%PC.length];
@@ -1732,6 +1889,7 @@ function buildRoom(r){const {cx,cz,w,d}=r;box(w,.2,d,r.floor||(r.col===0x4a1a34?
   else if(r===ROOMS.izakaya||r.style==='izakaya')buildIzakaya(r,r===ROOMS.izakaya);
   else if(r.style==='conv'){buildConv(r);if(r.signP){r.signP.scale.setScalar(.6);r.signP.position.y=3.15;}}
   else if(r.style==='dept'){buildDept(r);if(r.signP)r.signP.visible=false;}
+  else if(r.style==='casino'){buildCasino(r);if(r.signP)r.signP.visible=false;}
   else if(r===ROOMS.club){// ダンスフロア・DJブース・ミラーボールの光
     r.tileM=[0x3a1a6a,0xff3d8b,0x3de0ff,0x1a1030,0xffd84a,0x7a4aff].map(c=>bas(c));r.tiles=[];for(let i=0;i<6;i++)for(let j=0;j<4;j++){const m=box(1.5,.06,1.5,bas(0x3a1a6a),cx-4.5+i*1.6,.03,cz-3+j*1.6);r.tiles.push(m);}
     box(4,1.2,1.4,0x16161e,cx,.6,cz-d/2+1.6);box(3.6,.1,1.1,bas(0x3de0ff),cx,1.23,cz-d/2+1.6);BLD.push({x0:cx-2,x1:cx+2,z0:cz-d/2+.9,z1:cz-d/2+2.3,h:2});
@@ -2588,7 +2746,7 @@ $('bMute').onclick=()=>{initAudio();muted=!muted;$('bMute').textContent=muted?'�
 // iPhone は「ユーザーが触ったときに鳴らした <audio>」でないと後から鳴らせないので、最初のタップで3つの <audio> を鳴らして準備する（unlock）。
 // 曲がない場面と、準備できなかったときは、これまでの電子音（bgmTick）。♪ボタンで消える。動画・広告の間は止め、会話・メニュー・スマホの間は小さくする。
 const BGM_VOL={nakasu_night:.8,tenjin_city:.8,hakata_town:.8,yatai_river:.8,night_drive:.8,snack_gekko:.6,bar_yahman:.65,izakaya_hotaru:.6,club_luminas:.65,bar_gen:.6,street_fight:.85,boss_battle:.9};
-const BGM_ROOM={snack:'snack_gekko',yahman:'bar_yahman',izakaya:'izakaya_hotaru',club:'club_luminas',bar:'bar_gen',gIzakaya:'izakaya_hotaru',gBar:'bar_gen',gSnack:'snack_gekko',gRamen:'yatai_river',gCafe:'yatai_river',gShop:'hakata_town',mall:'tenjin_city',dept:'tenjin_city',hbar:'bar_gen',gSake:'hakata_town'};
+const BGM_ROOM={snack:'snack_gekko',yahman:'bar_yahman',izakaya:'izakaya_hotaru',club:'club_luminas',bar:'bar_gen',gIzakaya:'izakaya_hotaru',gBar:'bar_gen',gSnack:'snack_gekko',gRamen:'yatai_river',gCafe:'yatai_river',gShop:'hakata_town',mall:'tenjin_city',dept:'tenjin_city',hbar:'bar_gen',gSake:'hakata_town',casino:'club_luminas'};
 const Music={pool:[],bus:null,ok:false,cur:null,want:null,since:0,fightEnd:0,
   unlock(){if(this.pool.length||!AC)return;try{this.bus=AC.createGain();this.bus.gain.value=0;this.bus.connect(AC.destination);
       for(let i=0;i<3;i++){const el=new Audio();el.preload='auto';el.src='bgm/silence.mp3';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(el).connect(g);g.connect(this.bus);
@@ -3107,7 +3265,7 @@ function aiDealer(e,dt){e.mv=0;const d=dist(e,P);
 const MAINLOC=[POS.snack,POS.snack,POS.snack,POS.snack,POS.yahman,POS.yatai,POS.bridge];
 function refreshMarkers(){if(!markers.length){makeMarker('main',POS.snack,'main');makeMarker('sub',POS.sSnatch,'snatch','話す');makeMarker('sub',POS.sDrunk,'drunk','話す');makeMarker('sub',POS.sFight,'fight','話す');
     makeMarker('shop',DEALER.door,'dealer','車を見る');makeMarker('shop',{x:-3.4,z:12+2*9.2+1.6},'yatai','屋台');makeMarker('shop',{x:-3.4,z:12+4*9.2+1.6},'yatai','屋台');makeMarker('shop',POS.shopN,'conv','入る');makeMarker('shop',{x:POS.yahman.x+2.2,z:POS.yahman.z},'yahman','入る');makeMarker('shop',{x:2.4,z:-34},'izakaya','入る');makeMarker('shop',{x:-99.8,z:-52},'club','入る');
-    for(const v in VENUES){const r=ROOMS[VENUES[v].room];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'cnt_'+v,'注文');c.venue=v;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'exit_'+v,'出る');x.venue=v;}makeMarker('shop',POS.shopT,'conv','入る');{const R=ROOMS.conv;const c=makeMarker('shop',{x:R.cx+3.6,z:R.cz-1.9},'cv_buy','買う');c.room='conv';const x=makeMarker('exit',{x:R.cx-R.w/2+1.95,z:R.cz-R.d/2+1.3},'cv_exit','出る');x.room='conv';}for(const k in SUBP)makeMarker('sub',subp(k),k,'話す');makeMarker('shop',{x:POS.snack.x,z:POS.snack.z+3},'snack','入る');
+    for(const v in VENUES){const r=ROOMS[VENUES[v].room];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'cnt_'+v,'注文');c.venue=v;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'exit_'+v,'出る');x.venue=v;}makeMarker('shop',POS.shopT,'conv','入る');makeMarker('shop',{x:CASINO_DOOR.x+Math.sin(CASINO_DOOR.a)*.6,z:CASINO_DOOR.z+Math.cos(CASINO_DOOR.a)*.6},'casino','カジノに入る');{const R=ROOMS.casino;CAS_BAC.forEach(([tx,tz],k)=>{const c=makeMarker('shop',{x:R.cx+tx,z:R.cz+tz-2.75},'cz_b'+k,k?'VIP バカラ':'バカラ');c.room='casino';c.cas={g:'bac',k};});[[CAS_ISL[0]-1.95,-2.75,0,'スロット'],[CAS_SLOT1[0]-1.9,2.75,1,'スロット（高額）']].forEach(([x,z,k,l])=>{const c=makeMarker('shop',{x:R.cx+x,z:R.cz+z},'cz_s'+k,l);c.room='casino';c.cas={g:'slot',k};});const x=makeMarker('exit',{x:R.cx-5.5,z:R.cz-R.d/2+1.2},'cz_exit','出る');x.room='casino';}{const R=ROOMS.conv;const c=makeMarker('shop',{x:R.cx+3.6,z:R.cz-1.9},'cv_buy','買う');c.room='conv';const x=makeMarker('exit',{x:R.cx-R.w/2+1.95,z:R.cz-R.d/2+1.3},'cv_exit','出る');x.room='conv';}for(const k in SUBP)makeMarker('sub',subp(k),k,'話す');makeMarker('shop',{x:POS.snack.x,z:POS.snack.z+3},'snack','入る');
     for(const [k,lab] of [['gRamen','注文'],['gCafe','注文'],['gShop','買う'],['gSake','買う']]){const r=ROOMS[k];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'gc_'+k,lab);c.room=k;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'gx_'+k,'出る');x.room=k;}
     {const M=ROOMS.mall;for(const [id,side,dz,lab] of MALLB){const c=makeMarker('shop',side?{x:M.cx+side*(M.w/2-4.2),z:M.cz+dz}:{x:M.cx+dz,z:M.cz+M.d/2-3.6},'mb_'+id,lab);c.room='mall';c.booth=id;}const x=makeMarker('exit',{x:M.cx-M.w/2+1.3,z:M.cz-M.d/2+1.2},'gx_mall','出る');x.room='mall';}
     {const M=ROOMS.dept;for(const [id] of MALLB){const q=DEPTB[id];const c=makeMarker('shop',{x:M.cx+q[0],z:M.cz+q[1]},'db_'+id,q[2]);c.room='dept';c.booth=id;}const x=makeMarker('exit',{x:M.cx-4.5,z:M.cz-M.d/2+1.1},'gx_dept','出る');x.room='dept';}
@@ -3195,6 +3353,98 @@ function openBooth(id){if(id==='katana'){if(katanaOpen())openKatana();else toast
 // 商業施設の入口（名前はすべて一般的な呼び方。実在の施設名は使わない）
 const MALLDOORS=[{x:150.4,z:48,ry:-Math.PI/2,cat:'mall',nm:'運河沿いのショッピングモール'},{x:228.6,z:5.5,ry:-Math.PI/2,cat:'mall',nm:'博多駅の駅ビル'},{x:-122.6,z:-133,ry:Math.PI/2,cat:'mall',nm:'天神の百貨店'}];
 function nearShopDoor(){let best=null,bd=1.4;const fx=Math.sin(P.a),fz=Math.cos(P.a);for(const d of SHOPDOORS){const dx=d.x-P.x,dz=d.z-P.z;if(Math.abs(dx)>bd||Math.abs(dz)>bd)continue;const dd=Math.hypot(dx,dz);if(dd<bd&&-(fx*Math.sin(d.ry)+fz*Math.cos(d.ry))>.25){bd=dd;best=d;}}return best;}
+/* カジノのゲーム（2026年12月11日）：バカラとスロット。賭けるのはゲーム内のお金だけ（課金で買えるものではない。現実のお金には換えられない）。
+   バカラ：8組のカード（残り26枚で切り直し）・ふつうのルール（3枚目の引き方を含む）。配当 PLAYER 1:1／BANKER 0.95:1／TIE 8:1（引き分けは PLAYER・BANKER を返す）／ペア 11:1。
+   スロット：3リール1ライン。7・💎・⭐・🔔・🍉・🍋・🍒 の重みは 1〜7。3つそろい ×777・×150・×60・×30・×20・×12・×8、7💎⭐のまぜこぜ ×8、🍒2つ ×2（還元率 約95.5%、当たり 約18.5%）。
+   勝った分は addMoney(…,'casino')（シノギ倍増の対象外）。収支は S.cas に残す */
+const CAS={bac:[{id:'bac',n:'バカラ',chips:[1000,5000,10000,50000],max:100000},{id:'vip',n:'VIP バカラ',chips:[10000,50000,100000,500000],max:2000000,need:100000}],
+  slot:[{id:'lucky',n:'LUCKY SEVEN',bets:[100,500,1000],col:'#ff3d8b'},{id:'high',n:'HIGH LIMIT',bets:[1000,5000,10000],col:'#3de0ff'}]};
+const SLOTSYM=['7','💎','⭐','🔔','🍉','🍋','🍒'],SLOTW=[1,2,3,4,5,6,7],SLOTPAY=[777,150,60,30,20,12,8],SLOTMIX=8,SLOTCH2=2;
+const Casino={shoe:[],road:[],busy:false,auto:false,
+  stat(){return S.cas||(S.cas={net:0,big:0,n:0});},
+  open(html,cls){mode='shop';const o=$('casino');o.style.display='flex';const b=$('czBox');b.className='czp '+(cls||'');b.innerHTML=html;return b;},
+  close(){if(this.busy&&!this.auto)return;this.auto=false;this.busy=false;$('casino').style.display='none';mode='play';save();},
+  money(){const e=$('czMoney');if(e)e.textContent=fmt(S.money);},
+  head(t,sub){return `<div class="czh"><div><b class="dg">${t}</b><small>${sub}</small></div><div class="czm">所持金 <b id="czMoney">${fmt(S.money)}</b></div><button class="czx" id="czClose">✕</button></div>`;},
+  foot(){const s=this.stat();return `<div class="czf">今日までの収支 <b class="${s.net>=0?'pos':'neg'}">${s.net>=0?'+':'-'}${fmt(Math.abs(s.net))}</b>　ゲーム内のお金で遊ぶフィクションです。現実のお金には換えられません。</div>`;},
+  settle(bet,back){const s=this.stat();if(back>0)addMoney(back,'casino');s.net+=back-bet;s.n++;if(back-bet>s.big)s.big=back-bet;this.money();},
+  // ---------------- バカラ ----------------
+  newShoe(){const s=[];for(let d=0;d<8;d++)for(let su=0;su<4;su++)for(let r=1;r<=13;r++)s.push({r,su});for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]];}this.shoe=s;this.road=[];},
+  draw(){if(this.shoe.length<1)this.newShoe();return this.shoe.pop();},
+  val:c=>c.r>=10?0:c.r,
+  tot(h){return h.reduce((a,c)=>a+this.val(c),0)%10;},
+  /* 3枚目のルール。p3 は PLAYER の3枚目（引かなければ null） */
+  bankerDraws(b,p3){if(p3===null)return b<=5;const v=this.val(p3);return b<=2||(b===3&&v!==8)||(b===4&&v>=2&&v<=7)||(b===5&&v>=4&&v<=7)||(b===6&&(v===6||v===7));},
+  /* 1回分を配る（テストからも使う）。結果 {p,b,pt,bt,win:'P'|'B'|'T',pp,bp} */
+  deal(){if(this.shoe.length<26)this.newShoe();const p=[this.draw()],b=[this.draw()];p.push(this.draw());b.push(this.draw());let pt=this.tot(p),bt=this.tot(b),p3=null;
+    if(pt<8&&bt<8){if(pt<=5){p3=this.draw();p.push(p3);}if(this.bankerDraws(bt,p3))b.push(this.draw());}
+    pt=this.tot(p);bt=this.tot(b);return {p,b,pt,bt,win:pt>bt?'P':bt>pt?'B':'T',pp:p[0].r===p[1].r,bp:b[0].r===b[1].r};},
+  payout(bets,R){let back=0;if(R.win==='P')back+=bets.P*2;if(R.win==='B')back+=Math.floor(bets.B*1.95);if(R.win==='T')back+=bets.T*9+bets.P+bets.B;if(R.pp)back+=bets.PP*12;if(R.bp)back+=bets.BP*12;return back;},
+  cardHTML(c,i){const s='♠♥♦♣'[c.su],red=c.su===1||c.su===2,r={1:'A',11:'J',12:'Q',13:'K'}[c.r]||c.r;return `<div class="czc${red?' red':''}" style="animation-delay:${i*.05}s"><span>${r}</span><i>${s}</i></div>`;},
+  openBac(k){const T=CAS.bac[k];if(T.need&&S.money<T.need){toast('VIP の台は所持金 '+fmt(T.need)+' 以上から',2.4);return;}
+    if(!this.shoe.length)this.newShoe();this.T=T;this.bets={P:0,B:0,T:0,PP:0,BP:0};this.last=this.last||null;this.chip=T.chips[0];
+    const b=this.open(this.head('🂡 '+T.n,'最低 '+fmt(T.chips[0])+'・最高 '+fmt(T.max))+
+      `<div class="czt"><div class="czhand" id="czP"><h4>PLAYER <b id="czPt"></b></h4><div class="czcards" id="czPc"></div></div><div class="czhand" id="czB"><h4>BANKER <b id="czBt"></b></h4><div class="czcards" id="czBc"></div></div></div>
+      <div class="czmsg" id="czMsg">チップを選んで、賭ける場所をタップ</div>
+      <div class="czspots">${[['PP','P ペア','11:1'],['P','PLAYER','1:1'],['T','TIE','8:1'],['B','BANKER','0.95:1'],['BP','B ペア','11:1']].map(([id,n,o])=>`<button class="czs s${id}" data-k="${id}"><span>${n}</span><small>${o}</small><b id="czb${id}"></b></button>`).join('')}</div>
+      <div class="czrow"><div class="czchips">${T.chips.map(v=>`<button class="czchip" data-v="${v}">${v>=10000?v/10000+'万':v/1000+'千'}</button>`).join('')}</div>
+      <button class="czbtn" id="czClr">取り消し</button><button class="czbtn" id="czRe">前と同じ</button><button class="czbtn go" id="czDeal">配る</button></div>
+      <div class="czroad" id="czRoad"></div>`+this.foot(),'bac');
+    b.querySelectorAll('.czchip').forEach(e=>e.onclick=()=>{SFX.ui();this.chip=+e.dataset.v;this.drawBac();});
+    b.querySelectorAll('.czs').forEach(e=>e.onclick=()=>this.bet(e.dataset.k));
+    $('czClr').onclick=()=>{if(this.busy)return;SFX.ui();for(const k in this.bets)this.bets[k]=0;this.drawBac();};
+    $('czRe').onclick=()=>{if(this.busy||!this.last)return;const s=Object.values(this.last).reduce((a,b)=>a+b,0);if(s>S.money){toast('お金が足りない',1.6);return;}if(s>this.T.max){toast('この台の最高は '+fmt(this.T.max),1.6);return;}SFX.ui();this.bets={...this.last};this.drawBac();};
+    $('czDeal').onclick=()=>this.playBac();$('czClose').onclick=()=>this.close();this.drawBac();},
+  sum(){return Object.values(this.bets).reduce((a,b)=>a+b,0);},
+  bet(k){if(this.busy)return;const s=this.sum()+this.chip;if(s>S.money){toast('お金が足りない',1.6);return;}if(s>this.T.max){toast('この台の最高は '+fmt(this.T.max),1.6);return;}
+    SFX.coin();this.bets[k]+=this.chip;if(this.res){$('czPc').innerHTML=$('czBc').innerHTML='';$('czPt').textContent=$('czBt').textContent='';$('czP').className=$('czB').className='czhand';this.res=null;}this.drawBac();},
+  drawBac(){document.querySelectorAll('#czBox .czchip').forEach(e=>e.classList.toggle('on',+e.dataset.v===this.chip));
+    for(const k in this.bets){const e=$('czb'+k);if(e)e.textContent=this.bets[k]?fmt(this.bets[k]):'';}
+    const s=this.sum();$('czDeal').disabled=this.busy||!s;$('czDeal').textContent=s?'配る '+fmt(s):'配る';
+    $('czRoad').innerHTML=this.road.slice(-36).map(w=>`<i class="r${w}">${w==='T'?'T':w==='P'?'P':'B'}</i>`).join('')||'<small>この台の結果がここに並ぶ（カードの残り '+this.shoe.length+' 枚）</small>';this.money();},
+  async playBac(){const bet=this.sum();if(this.busy||!bet)return;if(bet>S.money){toast('お金が足りない',1.6);return;}
+    this.busy=true;S.money-=bet;this.money();this.last={...this.bets};this.drawBac();const R=this.deal();this.res=R;
+    const pc=$('czPc'),bc=$('czBc'),msg=$('czMsg');pc.innerHTML=bc.innerHTML='';$('czPt').textContent=$('czBt').textContent='';$('czP').className=$('czB').className='czhand';msg.textContent='カードを配ります…';
+    const show=async(el,c,tEl,h)=>{el.insertAdjacentHTML('beforeend',this.cardHTML(c,0));tone(520,.05,'triangle',.06);tEl.textContent=this.tot(h);await czWait(380);};
+    const P=[],B=[];for(let i=0;i<2;i++){P.push(R.p[i]);await show(pc,R.p[i],$('czPt'),P);B.push(R.b[i]);await show(bc,R.b[i],$('czBt'),B);}
+    if(R.p.length>2){msg.textContent='PLAYER が3枚目を引く';await czWait(350);P.push(R.p[2]);await show(pc,R.p[2],$('czPt'),P);}
+    if(R.b.length>2){msg.textContent='BANKER が3枚目を引く';await czWait(350);B.push(R.b[2]);await show(bc,R.b[2],$('czBt'),B);}
+    const back=this.payout(this.bets,R);this.settle(bet,back);this.road.push(R.win);
+    $('czP').className='czhand'+(R.win==='P'?' win':'');$('czB').className='czhand'+(R.win==='B'?' win':'');
+    const nm={P:'PLAYER の勝ち',B:'BANKER の勝ち',T:'引き分け（TIE）'}[R.win]+(R.pp?'・P ペア':'')+(R.bp?'・B ペア':'');
+    msg.innerHTML=`${nm}　${R.pt} 対 ${R.bt}　<b class="${back>=bet?'pos':'neg'}">${back>bet?'+'+fmt(back-bet):back===bet?'±0':'-'+fmt(bet-back)}</b>`;
+    if(back>bet){SFX.coin();if(back-bet>=50000)czFanfare();}else tone(180,.25,'sawtooth',.05,120);
+    for(const k in this.bets)this.bets[k]=0;this.busy=false;this.drawBac();save();},
+  // ---------------- スロット ----------------
+  spinRes(){const T=SLOTW.reduce((a,b)=>a+b,0);const one=()=>{let r=Math.random()*T;for(let i=0;i<7;i++){r-=SLOTW[i];if(r<0)return i;}return 6;};return [one(),one(),one()];},
+  slotWin(s){const [a,b,c]=s;if(a===b&&b===c)return SLOTPAY[a];if(a<3&&b<3&&c<3)return SLOTMIX;if((a===6)+(b===6)+(c===6)===2)return SLOTCH2;return 0;},
+  openSlot(k){const M=CAS.slot[k];this.M=M;this.sbet=this.sbet&&M.bets.includes(this.sbet)?this.sbet:M.bets[0];this.auto=false;this.cur=this.cur||[[0,6,3],[1,5,2],[2,4,6]];
+    const b=this.open(this.head('🎰 '+M.n,'1回 '+M.bets.map(fmt).join('・'))+
+      `<div class="czreels" style="--sc:${M.col}">${[0,1,2].map(i=>`<div class="czreel"><div class="czstrip" id="czR${i}"></div></div>`).join('')}<div class="czline"></div></div>
+      <div class="czmsg" id="czMsg">ボタンを押して回す</div>
+      <div class="czrow"><div class="czchips">${M.bets.map(v=>`<button class="czchip" data-v="${v}">${fmt(v)}</button>`).join('')}</div>
+      <button class="czbtn" id="czAuto">オート</button><button class="czbtn go" id="czSpin">回す</button></div>
+      <div class="czpay">${SLOTSYM.map((s,i)=>`<span><em>${s}${s}${s}</em>×${SLOTPAY[i]}</span>`).join('')}<span><em>7💎⭐ まぜて</em>×${SLOTMIX}</span><span><em>🍒🍒</em>×${SLOTCH2}</span></div>`+this.foot(),'slot');
+    b.querySelectorAll('.czchip').forEach(e=>e.onclick=()=>{if(this.busy)return;SFX.ui();this.sbet=+e.dataset.v;this.drawSlot();});
+    $('czSpin').onclick=()=>this.spin();$('czAuto').onclick=()=>{this.auto=!this.auto;SFX.ui();this.drawSlot();if(this.auto&&!this.busy)this.spin();};$('czClose').onclick=()=>{this.auto=false;this.close();};
+    for(let i=0;i<3;i++)$('czR'+i).innerHTML=this.cur[i].map(s=>this.symHTML(s)).join('');this.drawSlot();},
+  symHTML(s){return `<div class="czsym${s===0?' seven':''}">${SLOTSYM[s]}</div>`;},
+  drawSlot(){document.querySelectorAll('#czBox .czchip').forEach(e=>e.classList.toggle('on',+e.dataset.v===this.sbet));const a=$('czAuto');if(a)a.classList.toggle('on',this.auto);const s=$('czSpin');if(s)s.disabled=this.busy;this.money();},
+  async spin(){if(this.busy)return;const bet=this.sbet;if(bet>S.money){this.auto=false;this.drawSlot();toast('お金が足りない',1.6);return;}
+    this.busy=true;S.money-=bet;this.drawSlot();const res=this.spinRes(),msg=$('czMsg');msg.textContent='……';$('czBox').classList.remove('big');
+    const T=SLOTW.reduce((a,b)=>a+b,0),rnd=()=>{let r=Math.random()*T;for(let i=0;i<7;i++){r-=SLOTW[i];if(r<0)return i;}return 6;};
+    const H=$('czR0').firstElementChild?$('czR0').firstElementChild.getBoundingClientRect().height||56:56;
+    const jobs=[0,1,2].map(i=>{const el=$('czR'+i),n=14+i*6,strip=[...this.cur[i]];for(let k=0;k<n;k++)strip.push(rnd());strip.push(rnd(),res[i],rnd());
+      el.style.transition='none';el.style.transform='translateY(0)';el.innerHTML=strip.map(s=>this.symHTML(s)).join('');void el.offsetHeight;
+      const dur=.9+i*.45;el.style.transition=`transform ${dur}s cubic-bezier(.15,.6,.25,1.04)`;el.style.transform=`translateY(${-(strip.length-3)*H}px)`;
+      return czWait(dur*1000+60).then(()=>{tone(300+i*80,.08,'square',.06);this.cur[i]=strip.slice(-3);el.style.transition='none';el.style.transform='translateY(0)';el.innerHTML=this.cur[i].map(s=>this.symHTML(s)).join('');});});
+    const tick=setInterval(()=>tone(900,.02,'square',.025),90);await Promise.all(jobs);clearInterval(tick);
+    const x=this.slotWin(res),back=bet*x;this.settle(bet,back);
+    if(x){msg.innerHTML=`${x>=SLOTPAY[2]?'大当たり！ ':''}×${x}　<b class="pos">+${fmt(back-bet)}</b>`;SFX.coin();if(x>=SLOTPAY[2]){$('czBox').classList.add('big');czFanfare();}}else msg.textContent='はずれ';
+    this.busy=false;this.drawSlot();
+    if(this.auto){if(x>=SLOTPAY[2]||this.sbet>S.money||$('casino').style.display==='none'){this.auto=false;this.drawSlot();save();return;}await czWait(450);if(this.auto&&$('casino').style.display!=='none')this.spin();}else save();}};
+function czWait(ms){return new Promise(r=>setTimeout(r,ms));}
+function czFanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'square',.07,0,AC&&AC.currentTime+i*.12));}
 async function enterConv(m){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const r=ROOMS.conv,tj=m.p.x<0;
   r.out={x:m.p.x,z:m.p.z,a:tj?Math.PI/2:-Math.PI/2};r.n=tj?'ヨカマート 天神店':'ヨカマート 中洲店';await enterRoom(r);if(!r.clerk||!actors.includes(r.clerk)){r.clerk=npc('student',r.cx+r.w/2-1.6,r.cz-1.9,-Math.PI/2,'店員');}
   card(r.n,'24時間営業。レジで「買う」');refreshMarkers();}
@@ -4357,7 +4607,7 @@ function tryDoor(d){if(S2TRY[d.i]||mission||S.room)return;if(hostiles().some(h=>
   else toast(pick(['ガチャ……鍵がかかっている。ここではなさそうだ','ただの倉庫の扉だった。次を探そう','鍵がかかっている。中から物音もしない']),2);}
 let nsT=0,nsC=null;
 function nearStairs(){if(S.t<nsT&&nsC)return nsC;nsT=S.t+1;let best=null,bd=1e9;const open=new Set();for(const d of DOORS2)if(!S2TRY[d.i])open.add(d.si);for(const si of open){const b=STAIRB[si];if(!b)continue;const dd=Math.hypot(b.x-P.x,b.z-P.z);if(dd<bd){bd=dd;best=b;}}nsC=best;return best;}
-function useMarker(m){if(m.kin){kinkoUse(m);return;}if(m.id==='conv'){enterConv(m);return;}if(m.room==='conv'){if(m.k==='exit'){S.shopIn=null;exitRoom();}else openShop('conv');return;}if(m.id==='dealer'){openDealer();return;}if(m.door){enterShopDoor(m.door);return;}if(m.room){if(m.k==='exit'){S.shopIn=null;exitRoom();return;}if(m.booth){openBooth(m.booth);return;}const d=S.shopIn;openGenMenu(m.room==='gSake'?'sake':d?d.cat:'shop',d?d.nm:ROOMS[m.room].n);return;}
+function useMarker(m){if(m.kin){kinkoUse(m);return;}if(m.id==='conv'){enterConv(m);return;}if(m.id==='casino'){enterCasino();return;}if(m.cas){if(m.cas.g==='bac')Casino.openBac(m.cas.k);else Casino.openSlot(m.cas.k);return;}if(m.room==='conv'){if(m.k==='exit'){S.shopIn=null;exitRoom();}else openShop('conv');return;}if(m.id==='dealer'){openDealer();return;}if(m.door){enterShopDoor(m.door);return;}if(m.room){if(m.k==='exit'){S.shopIn=null;exitRoom();return;}if(m.booth){openBooth(m.booth);return;}const d=S.shopIn;openGenMenu(m.room==='gSake'?'sake':d?d.cat:'shop',d?d.nm:ROOMS[m.room].n);return;}
   if(m.id==='st'){runMission(stDef());return;}
   if(m.id==='s2'){runMission(!S.s2?S2.a:S.s2===1?S2.b:S2['c'+S.s2]);return;}if(m.venue){if(m.k==='exit')leaveVenue();else openVenueMenu(m.venue);return;}if(VENUES[m.id]){enterVenue(m.id);return;}if(m.k==='shop'){openShop(m.id);return;}if(S.wanted>0&&m.k!=='shop'){toast('警察に追われている！ まず振り切れ',2);return;}
   if(m.id==='main')runMission(MAINS[S.ch]);else runMission(SUBS[m.id]);}
@@ -4596,7 +4846,7 @@ function cleanupMission(){runToken++;stCleanup();mission=null;waiters.length=0;f
 $('bRevive').onclick=()=>{$('dead').style.display='none';cleanupMission();S.venue=null;if(P.car)exitCar(true);S.room=null;scene.fog.near=40;scene.fog.far=200;S.wanted=0;
   for(const c of cars.slice())if(c.police)removeCar(c);if(Ads.freeHosp)Ads.freeHosp=false;else S.money=Math.floor(S.money*.9);$('bAdHosp').style.display='none';P.hp=S.maxhp;P.down=false;P.downT=0;P.x=POS.hosp.x;P.z=POS.hosp.z;P.a=Math.PI/2;camYaw=P.a;mode='play';refreshMarkers();save();
   post('博多中央病院から、ガラの悪い人が退院していった','@天神OL日記');Ads.soon('hospital');};
-function save(){const d={v:2,tools:S.tools,bag:S.bag,swords:S.swords,luxc:S.luxc,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',s2:S.s2||0,s2n:S.s2n||0,st:S.st||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
+function save(){const d={v:2,tools:S.tools,bag:S.bag,swords:S.swords,luxc:S.luxc,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',cas:S.cas||null,s2:S.s2||0,s2n:S.s2n||0,st:S.st||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
 function load(){try{return JSON.parse(localStorage.getItem('nakasu_night_v1')||'null');}catch(e){return null;}}
 
 // ================= MENUS =================
@@ -4608,7 +4858,7 @@ const openSpon=()=>{$('spon').style.display='flex';};$('bSpon').onclick=openSpon
 $('bTitle').onclick=()=>{save();location.reload();};
 $('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast((S.st||0)>=65?'自由行動：仁義の物語は完結。街は自由に歩ける':S.s2>=6?((S.st||0)?'次のストーリーは黄色い「！」へ':'第三部 開幕：天神の黄色い「！」へ'):'第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
 function begin(data){setTimeout(()=>{applyKinko();kinkoTick();},0);initAudio();Ads.start=Ads.now();document.body.classList.remove('ttl');$('title').style.display='none';mode='play';
-  if(data){S.money=data.money||0;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.st=data.st||0;S.cineDay=data.cineDay||'';S.tools=data.tools||{};S.bag=data.bag||{};S.swords=data.swords||{};S.luxc=data.luxc||{};S.dailyDay=data.dailyDay||'';S.dailyPend=data.dailyPend||null;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
+  if(data){S.money=data.money||0;S.cas=data.cas||null;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.st=data.st||0;S.cineDay=data.cineDay||'';S.tools=data.tools||{};S.bag=data.bag||{};S.swords=data.swords||{};S.luxc=data.luxc||{};S.dailyDay=data.dailyDay||'';S.dailyPend=data.dailyPend||null;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
   P.x=POS.start.x;P.z=POS.start.z;P.a=Math.PI/2;
   if(data){try{const r=JSON.parse(sessionStorage.getItem('nakasu_ret')||'null');sessionStorage.removeItem('nakasu_ret');if(r&&walkable(r.x,r.z)){P.x=r.x;P.z=r.z;}}catch(e){}}
   camYaw=P.a;refreshMarkers();S.nextEnc=S.t+25;setTimeout(()=>Net.pullGrants(),1500);
@@ -4766,7 +5016,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>
