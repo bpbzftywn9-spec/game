@@ -43,7 +43,8 @@ async def main():
       styles.append(await E("(i=>[__G.MALLDOORS[i].nm,__G.S.room&&__G.S.room.style])(%d)"%i))
       await E("__G.exitRoom()");await step(30,40)
     dept=[s for s in styles if s[1]=='dept'];mall=[s for s in styles if s[1]=='mall']
-    check('天神の百貨店は百貨店の部屋、ほかの商業施設はモールの部屋のまま',len(dept)==1 and dept[0][0]=='天神の百貨店' and len(mall)==len(styles)-1,styles)
+    canal=[s for s in styles if s[1]=='canal']  # 運河沿いのモールは2026年12月12日から5階建ての部屋（canal_check.py）
+    check('天神の百貨店は百貨店の部屋、運河沿いのモールは5階建て、ほかの商業施設はモールの部屋のまま',len(dept)==1 and dept[0][0]=='天神の百貨店' and len(canal)==1 and canal[0][0]=='運河沿いのショッピングモール' and len(mall)==len(styles)-2,styles)
     async def enter():
       await E("(()=>{const G=__G,d=G.MALLDOORS.find(d=>d.nm==='天神の百貨店');G.P.x=d.x;G.P.z=d.z;G.enterShopDoor(d);return 1})()");await step(40,40)
     await enter()

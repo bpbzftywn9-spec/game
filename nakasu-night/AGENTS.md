@@ -24,6 +24,8 @@ web/
   tex/              街の写真の素材（外壁・店先・博多駅・櫛田神社・屋台・川沿い・デパート・木・地面・夜空。AIで生成。出どころは assets-source/README.md）
 tests/
   full_playthrough.py  全章の自動通しテスト（Playwright）
+  canal_check.py       運河沿いのモール（5階建て・エスカレーター・エレベーター）のテスト
+  chika_check.py       天神地下街（入口・中を歩く・出口・売り場・歩く人・からくり時計）のテスト
 assets-source/      人物モデルの元GLBと、素材の出どころ（Higgsfieldのジョブ番号）
 docs/
   unity-appstore-plan.md  Unity版・App Store公開までの指示書（ストーリー全文、仕様、フェーズ、審査の注意）
@@ -95,6 +97,9 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `sepActors`, `sepPush`, `sepFixed` | 人どうしの当たり（2026年12月11日）。毎フレーム `updActors` のあとに、近い人どうしを押し分ける。主人公とほかの人は0.6m（敵とは0.64m）、通行人どうしは0.52mより近づかない。座っている人と店・話の相手（`npc`）は動かさず、相手の方を押し戻す。主人公が正面からぶつかった通行人は前へ押されず横へよける。歩いている通行人は、主人公が2.4m以内で前にいると向きを変えてよける（`aiPed`）。車・ロープの最中の主人公、倒れている人・飛ばされている人は対象外 |
 | `RAILS`, `addRail`, `railHit`, `roadPt`, `drivePolice` | ガードレールの当たり（2026年12月11日）。`streetFurniture` のガードレールを `addRail` で16m四方の区画に登録し、`carPhys` で車の向きのついた箱とレールの箱（厚さ0.14m）が重なったら押し戻して速度を落とす（正面ほど大きく落ちる）。すべての車（パトカー・ふつうの車・主人公の車とバイク）に効く。主人公の車が速い（7m/s超）と当たった音・火花とダメージ。歩く人はこれまでどおりレールを通れる。パトカーは歩道の主人公には `roadPt`（いちばん近い道路の上の点）へ向かって止まり、警官を降ろす |
 | `ROOMS.dept`, `buildDept`, `deptPop`, `deptWalk`, `DEPTB`, `DEPT_ISL`, `DEPT_WP`, `DEPT_NB`, `DEPT_BRANDS` | 天神の百貨店の1階（2026年12月11日）。天神の百貨店だけ専用の部屋（ほかの2つの商業施設は `ROOMS.mall` のまま）。大理石の市松の床・格天井とダウンライト・シャンデリア・クリスマスツリー・化粧品カウンター4つ（ブランド名は架空：LUNEA・SHIZUKU・VELLIS・ORIEN）・上りと下りのエスカレーター・エレベーター4基・壁ぞいの店5つ（服・バッグと時計・コスメとくすり・スイーツとデリ・刀剣）・フロアガイド・インフォメーション。売り場の印（`DEPTB`、`db_`＋モールと同じ売り場のID）はモールと同じメニューを開く。店の人（ビューティーアドバイザー4人・案内係・客2人）は立ったまま、買い物客8人は通路の点（`DEPT_WP`）を歩く。形は材質ごとに1つにまとめて描く回数を少なくした |
+| `ROOMS.canal`, `buildCanal`, `CANAL`, `CANAL_ESC`, `CANALB`, `CANAL_UNITS`, `canalUpd`, `updRide`, `canalElevator`, `canalElevGo`, `canalPop`, `canalWalk`, `canalRider`, `canalMap` | 運河沿いのショッピングモール（2026年12月12日）。5階建て（1階分 `CANAL.FH`＝5.2m）。1F 運河広場・2F ファッション・3F 雑貨と刀剣・4F フードコート・5F ラーメン通りと映画館。楕円の吹き抜け（`CANAL.E`）、東に上りと下りのエスカレーター（`CANAL_ESC`、歩いて乗り口に入ると `P.ride` で運ばれる）、西にエレベーター（印 `kel_<階>` → 階を選ぶメニュー、`canalElevGo`）。主人公の階は `P.fl`、高さは `groundAt`。売り場の印 `kb_<ID>`（`CANALB`）と印の柱はその階だけに出る。買い物客は各階を歩き、エスカレーターに乗る人もいる。部屋ごとの光のにじみは `r.bloom`（`roomBloom`） |
+| `roomKit`, `signAtlas`, `fitText`, `tintGeo`, `mergeGeosC`, `roomColsNear`, `roomWallAt`, `colPush` | 大きな部屋の作り方（運河のモール・天神地下街）。形は材料ごとに1つにまとめ、`chunk` を決めると長さごとに分けて遠い所を描かない。`bxc`/`cylc`/`sphc` は頂点の色つき（`vc`/`vb` の材料）。当たりは `r.cols`（街の `BLD` に混ぜない。`fl` があればその階だけ、`wall` があればカメラもさえぎる）。看板は1枚の絵にまとめる（`signAtlas`） |
+| `ROOMS.chika`, `CHIKA`, `CHIKA_EXITS`, `CHIKA_SHOPS`, `CHIKA_BOOTH`, `buildChika`, `chikaUnit`, `chikaClock`, `chikaUpd`, `chikaPop`, `chikaWalk`, `chikaMap`, `buildChikaEntrances`, `enterChika`, `chikaExitTo` | 天神地下街（2026年12月12日）。渡辺通りの真下を北の1番街（z −142）から南の12番街（z 104、国体道路の下）まで。部屋の x ＝ 街の x ＋ 110（`cx` 2300）、z は街と同じ。東西2本の通り（各5.3m）の両側と真ん中に店（116区画、名前はすべて架空の `CHIKA_SHOPS`）。石だたみの床（北は暗い灰色、南はテラコッタ）、唐草模様のアーチの天井、ガス灯のような明かり、つり下げの番街の札。広場：1番街 北広場（ステンドグラス）・3番街 インフォメーション広場（天神交差点の真下、からくり時計 `chikaClock` は30分ごとに人形の舞台がおりる）・8番街 石積みの広場・10番街 中庭広場（天窓）・12番街 南広場。3番街の東西に地下鉄 天神駅の改札、12番街に天神南駅の改札（中へは入れない）。出口 `CHIKA_EXITS` は24（西1〜12・東1〜12・南・天神駅 西口）。街の入口は `buildChikaEntrances`（新しい箱。ビルがじゃまな時はそのビルの壁に入口をつける）、`SHOPDOORS` の `cat:'chika'`。中の出口の印 `cx_<名前>` からその出口の地上へ出る。売り場の印 `cb_<店名>`（6店、`CHIKA_BOOTH`）。遠い所（±62m）は描かない、霧を濃く（`r.fogD`）、中では月の影を描かない（`r.noShadow`。描く回数が約3分の1になる）。歩く人は通りの点（`CHIKA.NZ`）を歩き、遠くへ行くと主人公の近くへ出しなおす |
 | `ROOMS.casino`, `buildCasino`, `buildCasinoFront`, `casinoPop`, `CASINO_DOOR`, `CAS_BAC`, `CAS_SLOT1`, `CAS_ISL`, `enterCasino`, `Casino`（`openCage` 両替所・`addChips`/`useChips`/`expire` チップ）, `CAS`, `SLOTW`, `SLOTPAY`, `BX_SKINS`, `BX_PACKS`, `GO`, 全体マップ `FM`/`openFullMap`/`drawFullMap`/`mapLayers` | カジノ「CASINO LUNA」（2026年12月11日）。入口は中洲中央通りの西側のビルの壁（`CASINO_DOOR`、赤いじゅうたん・金の枠・縦の看板）。中は赤いじゅうたん・金の柱・シャンデリア、左にバカラ2台（ふつう・VIP）、右にスロット（島＝LUCKY SEVEN、壁ぞい＝HIGH LIMIT）、奥に両替所、手前右にバー。ディーラー・お客さんは `casinoPop`。ゲームの画面は `#casino`（`Casino.openBac`・`Casino.openSlot`）。賭けるのはゲーム内のお金だけ、勝った分は `addMoney(…,'casino')`（シノギ倍増の対象外）、収支はセーブの `cas` |
 | `openPhone`, `phoneApp`, `CONTACTS`, `CHMSG`, `addMsg`, `addPost`, `snap` | スマホ（📱 / Pキー）：連絡アプリ（章が進むとメッセージが届く）、写真SNS「ヨルスナ」、カメラ。`snap` は画面を正方形に切り取って投稿の写真にする（写真はセーブしない） |
 | `save`, `load` | セーブ（localStorage `nakasu_night_v1`、`v:2`。購入品は `own`、装備は `eq`） |
@@ -335,4 +340,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - 5. 中洲パス（`nakasu_pass`、月額・Stripe の定期支払い）：広告なし・ログインボーナス2倍・毎月の限定の服（`PASS_WEAR` 12種）・バーの常連1.5倍。ポーズ画面「🎫 中洲パス」で加入・解約・取り消し。サーバーに表 `subs`、`/api/pass/cancel`・`/api/pass/resume`、Webhook に `invoice.paid`・`customer.subscription.*`。
   - 特商法の表記・利用規約・料金のページに追記。`DEPLOY.md` に Webhook の4イベントと Google Pay の設定を追記。くわしくは `docs/iap-spec.md` の「課金の追加 2・3・4・5」と `docs/premium.md`。
   - 章の順番・セリフ・敵の数・ボスの体力・既存の価格は変えていない。
-
+- 運河沿いのショッピングモールを5階建てにし、天神地下街に入れるようにした（2026年12月12日、オーナーの指示「運河沿いのショッピングモールの内装を充実させてください。5階まで設計してエレベーターとエスカレーターともに上下階の移動ができるようにしてください。天神地下街の入り口から天神地下街の中に入れるようにしてください。地下街も実際の地理に基づいて設計して内装も実際の天神地下街に限りなく近い見た目を意識して作って。」）。**まだ公開していない**（公開はオーナーの承認後）。
+  - 運河沿いのモール：中身はコードの地図の `buildCanal`。前は博多駅の駅ビルと同じモールの部屋だった。売り場は前と同じメニュー（服・アクセサリー・フード・くすり・ラーメン・居酒屋・映画館・アイス・刀剣）。テスト：`tests/canal_check.py`（21項目）。`tests/dept_check.py` の1つめの項目も運河のモールに合わせて直した。
+  - 天神地下街：中身はコードの地図の `buildChika`。実際の配置（渡辺通りの下、1〜12番街、西〇・東〇の出口、広場5つ、天神駅・天神南駅の改札）を、ゲームの街の長さ（約250m。実際は約590m）に合わせて縮めた。店の名前・看板はすべて架空。「西鉄」など実在の会社名は使っていない（私鉄の案内は「電車 天神駅（私鉄）」）。テスト：`tests/chika_check.py`（16項目）。
+  - 渡辺通りの両側のビルは毎回ちがう形にできる。新しい入口の箱の場所にビルがあると、そのビルの壁に入口（看板と階段の絵）をつける。天神駅 西口の前は `RESERVE` でビルを置かない。
