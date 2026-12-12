@@ -3643,7 +3643,7 @@ function getMove(){let jx=stick.x,jy=stick.y;const kx=(keys.KeyD?1:0)-(keys.KeyA
   return {x:s*jy-c*jx,z:c*jy+s*jx,m,jx,jy,keys:!!(kx||ky)};}
 
 // ================= COMBAT =================
-function hostiles(){return actors.filter(a=>a.hostile&&!a.down&&a!==P);}
+function hostiles(){return actors.filter(a=>a.hostile&&!a.down&&!a.dead&&a!==P);}
 function nearestFoe(r,inclDown){let best=null,bd=r;for(const a of actors){if(a===P||a.npc||a.dead||(!inclDown&&a.down))continue;if(!a.hostile&&!(a.type==='ped'))continue;const d=dist(a,P);if(d<bd&&(a.hostile||inclDown==='any')){bd=d;best=a;}}return best;}
 function btnA(){if(P.car)return;if(P.downT>0||P.dodge>0)return;if(P.act){P.queue='p';return;}startAtk('p');}
 function btnB(){if(P.car)return;if(P.downT>0||P.dodge>0)return;if(P.act){P.queue='k';return;}startAtk('k');}
@@ -3655,7 +3655,7 @@ function doHit(act){const range=act.k==='k'?2.3:1.95,cone=act.k==='k'?1.0:.9;let
   for(const e of actors.slice()){if(e===P||e.down||e.npc||e.dead||Math.abs((e.y||0)-(P.y||0))>1.6)continue;const d=dist(e,P);if(d>range+e.r)continue;const ang=Math.atan2(e.x-P.x,e.z-P.z);if(Math.abs(angDiff(P.a,ang))>cone)continue;
     hurtActor(e,dmg,ang,kb,act.k==='k',act.k==='k'?(act.v==='round'?'hook':'body'):act.n===3?(act.v==='upper'?'heavy':'hook'):'head');any=true;}
   if(any){P.heat=Math.min(100,P.heat+(act.k==='k'?11:7)*heatNow());const big=act.k==='k'||act.n===3;hitstop=big?.085:.06;shake=Math.max(shake,big?.24:.15);if(big)fovKick=Math.max(fovKick,3.5);(act.k==='k'?SFX.kick:SFX.hit)();}}
-function hurtActor(e,dmg,ang,kb,isKick,rk){
+function hurtActor(e,dmg,ang,kb,isKick,rk){if(e.dead)return;// 倒した相手（よろけて崩れる途中も）にはもう当たらない
   if(e.karami&&!e.hostile&&!e.npc)engage(e);
   if(e.dealer&&!e.hostile){e.hostile=true;e.ai=null;e.flee=0;toughen(e);toast(pick(['売人「やる気か、コラ！」','売人「なんしよっとか！」']),1.4);}
   // 連打（12月1日）：前は1発ごとに相手の攻撃が止まり、ガードされても止まったため、パンチを連打し続けると敵もボスも反撃できなかった。
@@ -3666,11 +3666,15 @@ function hurtActor(e,dmg,ang,kb,isKick,rk){
   const stag=!blocked&&(!e.hostile||e.type==='cop'||(e.boss?e.chain%(isKick?2:3)===0:e.chain<=5));
   if(!stag&&!blocked){kb*=.35;if(!e.boss&&e.chain===6)e.cd=Math.min(e.cd,.15);}// 踏みとどまったら、すぐ反撃
   e.hp-=dmg;if(stag){e.hitT=isKick?.45:.28;e.wind=0;}e.kx=Math.sin(ang)*kb;e.kz=Math.cos(ang)*kb;
+  // 戦闘の動き（2026年12月12日、オーナーの指示「もっと戦闘シーンにリアリティを持たせる動きを」）：体力が3割を切った敵は、強い一撃（蹴り・3発目）で半分の確率で尻もちをつき、1.2秒たって起き上がる（ボス・警官は除く）
+  if(stag&&e.hostile&&!e.boss&&e.type!=='cop'&&e.hp>0&&e.hp<e.maxhp*.3&&(isKick||rk==='heavy'||rk==='hook')&&Math.random()<.5){e.fallS=Math.abs(angDiff(e.a,ang+Math.PI))<Math.PI/2?1:-1;e.downT=1.2;e.down=true;e.hitT=0;e.wind=0;e.kx*=.6;e.kz*=.6;}
   if(e.hostile||e.type==='cop'||e.tough){S.target=e;S.targetT=3;}
   if(e.type==='cop'){if(S.crimeCd<=0){addWanted(S.wanted<2?2-S.wanted:1);S.crimeCd=8;}e.hostile=true;e.chase=true;}
   else if(e.type==='ped'&&!e.hostile){panic(e);if(e.tough&&e.hp>0){e.hostile=true;toughen(e);e.speed=3.6;toast(pick(['「なんしよっとかキサン！」','「やるんか、こら！」','「痛かろうが！」']),1.6);}else crimeSeen(1);}
   if(e.hp<=0)knockOut(e,ang);}
-function knockOut(e,ang){e.fallS=Math.abs(angDiff(e.a,ang+Math.PI))<Math.PI/2?1:-1;e.down=true;e.dead=true;e.hp=0;e.deadT=0;e.kx=Math.sin(ang)*7;e.kz=Math.cos(ang)*7;
+/* 倒す（2026年12月12日）：前はその場で真後ろへ7m/sで滑りながら倒れていた。いまは一撃でよろけて2〜3歩下がり（koT 0.3秒）、ひざから崩れる。地面ではすぐ止まる（updActors の摩擦） */
+function knockOut(e,ang){e.fallS=Math.abs(angDiff(e.a,ang+Math.PI))<Math.PI/2?1:-1;const wasDown=e.down;e.dead=true;e.hp=0;e.deadT=0;e.wind=0;e.rush=0;e.getUp=0;e.downT=0;
+  if(wasDown||e.flying){e.down=true;e.kx=Math.sin(ang)*2;e.kz=Math.cos(ang)*2;}else{e.down=false;e.koT=.3;setReact(e,'heavy');e.kx=Math.sin(ang)*4.2;e.kz=Math.cos(ang)*4.2;}
   if(e.dealer)dealerBounty(e);
   else if(e.hostile&&e.type!=='cop'&&!e.npc){const m=addMoney(e.money,'enemy');toast(`${fmt(m)} 手に入れた`,1.4);SFX.coin();}
   if(e===S.boss){showBoss(null);}if(e===S.target)S.target=null;}
@@ -3702,19 +3706,32 @@ function updCine(rdt){const c=S.cine;if(!c)return;c.t+=rdt;const t=c.tgt;
 function go(e,spd,dt){e.mv=spd;return moveEnt(e,Math.sin(e.a)*spd*dt,Math.cos(e.a)*spd*dt,e.r);}
 let attackers=[];
 function aiFighter(e,dt){const d=dist(e,P);const ang=Math.atan2(P.x-e.x,P.z-e.z);e.mv=0;
-  if(e.downT>0){e.downT-=dt;e.down=true;if(e.downT<=0)e.down=false;return;}
+  // 不具合の修正（2026年12月12日、オーナーの指摘「倒れた人がそのまま追っかけてくる」）：倒れている通行人・警官（getUp で起きる）が、倒れたまま敵に変わると
+  // （例：警官を車ではねて手配度が上がる・仲間がケンカを始める）、起き上がりの処理を通らずに寝た姿勢のまま追ってきていた。倒れている間は動かず、時間がたってから起きる
+  if(e.getUp>0){e.downT=Math.max(e.downT||0,e.getUp);e.getUp=0;}
+  if(e.down&&!(e.downT>0))e.downT=.9;
+  if(e.downT>0){e.downT-=dt;e.down=true;e.wind=0;e.rush=0;if(e.downT<=0){e.down=false;e.cd=Math.max(e.cd,rand(.5,.9));}return;}
+  if(e._up>0){e.a=lerpAng(e.a,ang,dt*3);return;}// 起き上がる途中は動かない
   if(e.hitT>0){e.hitT-=dt;return;}
   if(P.car&&e.type!=='cop'){e.a=lerpAng(e.a,ang,dt*4);if(d>6)go(e,e.speed*.8,dt);return;}
   if(e.wind>0){e.wind-=dt;e.a=lerpAng(e.a,ang,dt*3);if(e.wind<(e.windT||.45)*.35&&d>.85&&d<e.reach+.6)moveEnt(e,Math.sin(ang)*Math.min(7,(d-.82)/Math.max(.03,e.wind))*dt,Math.cos(ang)*Math.min(7,(d-.82)/Math.max(.03,e.wind))*dt,e.r);// 打つ直前に踏み込む
-    if(e.wind<=0){e.atkT=.22;if(d<e.reach+.45&&Math.abs(angDiff(e.a,ang))<1&&P.downT<=0)hurtPlayer(e.dmg,e);e.cd=rand(.9,1.9)*(e.boss?.55:1)*FOE.cd;}return;}
+    if(e.wind<=0){e.atkT=.22;if(d<e.reach+.45&&Math.abs(angDiff(e.a,ang))<1&&P.downT<=0)hurtPlayer(e.dmg,e);e.cd=rand(.9,1.9)*(e.boss?.55:1)*FOE.cd;e.rec=e.boss?rand(.15,.3):rand(.3,.55);}return;}
+  // 打ったあとは構え直して半歩さがる（打ちっぱなしで張り付かない）
+  if(e.rec>0&&e.atkT<=0){e.rec-=dt;e.a=lerpAng(e.a,ang,dt*6);if(d<e.reach+.3){e.mv=1.2;moveEnt(e,-Math.sin(e.a)*1.2*dt,-Math.cos(e.a)*1.2*dt,e.r);}return;}
   if(e.rush>0){e.rush-=dt;e.a=lerpAng(e.a,ang,dt*1.5);go(e,11,dt);if(d<1.3){e.rush=0;hurtPlayer(e.dmg+8,e);e.cd=1.2;}return;}
   e.cd-=dt;e.a=lerpAng(e.a,ang,dt*7);
   if(e.boss){e.rushCd-=dt;if(e.rushCd<=0&&d>3.5&&d<13){e.rush=.9;e.rushCd=rand(5,8);toast(`${e.name}の突進！ 避けろ！`,1.3);return;}}
   const slot=attackers.indexOf(e);const want=slot>=0&&slot<(e.boss?3:2)?e.reach*.8:3.8;
-  if(d>want+.4)go(e,d>12?e.speed*1.15:e.speed,dt);else if(d<want-.7){e.mv=1.5;moveEnt(e,-Math.sin(e.a)*1.6*dt,-Math.cos(e.a)*1.6*dt,e.r);}
-  else if(slot>=2||slot<0){e.mv=1.4;const sa=e.a+Math.PI/2*e.strafe;if(moveEnt(e,Math.sin(sa)*1.4*dt,Math.cos(sa)*1.4*dt,e.r))e.strafe*=-1;if(Math.random()<dt*.3)e.strafe*=-1;}
+  // 間合いの詰め方：遠くは走り、間合いの手前（5m 以内）では構えたまま歩いて詰める
+  if(d>want+.4)go(e,d>12?e.speed*1.15:d>5?e.speed:Math.max(1.6,e.speed*.55),dt);else if(d<want-.7){e.mv=1.5;moveEnt(e,-Math.sin(e.a)*1.6*dt,-Math.cos(e.a)*1.6*dt,e.r);}
+  else if(slot>=2||slot<0){// 順番待ちの敵は、すり足で横へ回る→止まって様子を見る、をくり返す（ずっと同じ速さで滑らない）
+    e.stepT=(e.stepT??rand(0,.6))-dt;if(e.stepT<=0){e.stepOn=!e.stepOn;e.stepT=e.stepOn?rand(.35,.7):rand(.3,.9);if(e.stepOn&&Math.random()<.35)e.strafe*=-1;}
+    if(e.stepOn){e.mv=1.3;const sa=e.a+Math.PI/2*e.strafe;if(moveEnt(e,Math.sin(sa)*1.3*dt,Math.cos(sa)*1.3*dt,e.r))e.strafe*=-1;}}
   if(slot>=0&&slot<(e.boss?FOE.slots+1:FOE.slots)&&d<e.reach+.25&&e.cd<=0&&P.downT<=0)e.wind=e.windT;}
-function aiPed(e,dt){e.mv=0;if(e.getUp>0){e.getUp-=dt;if(e.getUp<=0){e.down=false;e.flee=6;}return;}
+function aiPed(e,dt){e.mv=0;
+  // 倒れたまま敵でなくなった人（例：手配度が0に戻って追うのをやめた警官）も、寝たまま歩かない（2026年12月12日）
+  if(e.downT>0){e.getUp=Math.max(e.getUp||0,e.downT);e.downT=0;}if(e.down&&!(e.getUp>0))e.getUp=.9;
+  if(e.getUp>0){e.getUp-=dt;e.down=true;if(e.getUp<=0){e.down=false;e.flee=6;}return;}if(e._up>0)return;
   if(e.flee>0){e.flee-=dt;const ang=Math.atan2(e.x-P.x,e.z-P.z)+(e.fleeOff||0);e.a=lerpAng(e.a,ang,dt*5);if(go(e,4.6,dt))e.fleeOff=rand(-1.5,1.5);return;}
   if(e.tout){if(dist(e,P)<3.2&&!P.car){e.a=lerpAng(e.a,Math.atan2(P.x-e.x,P.z-e.z),dt*5);if(e.talkCd<=0){toast(pick(['客引き「お兄さん、一杯どうです？ 安くしときますよ〜」','客引き「キャバクラ、今なら60分ポッキリ！」','客引き「おにーさん、ガールズバーどう？」']),2);e.talkCd=12;}}e.talkCd-=dt;return;}
   if(e.stand){if(e.faceC)e.a=lerpAng(e.a,Math.atan2(e.faceC.x-e.x,e.faceC.z-e.z),dt*2);else if(Math.random()<dt*.15)e.a+=rand(-1,1);return;}
@@ -3727,8 +3744,9 @@ function updActors(dt){
   attackers=hostiles().filter(a=>!a.npc).sort((a,b)=>dist(a,P)-dist(b,P));
   for(const e of actors.slice()){if(e===P)continue;
     if(e.flying){const f=e.flying;f.t+=dt;const k=Math.min(1,f.t/.7);e.x=f.sx+(f.ex-f.sx)*k;e.z=f.sz+(f.ez-f.sz)*k;e.y=Math.sin(k*Math.PI)*4-(k>=1?0:0);if(k>=1){if(!f.splash){f.splash=1;SFX.splash();burst(e.x,-.6,e.z,24,0x9fd8ff,6,.7,10,.6,true);}e.sink+=dt*1.2;if(e.sink>2.5)removeActor(e);}animHuman(e,dt);continue;}
-    if(e.kx||e.kz){moveEnt(e,e.kx*dt,e.kz*dt,e.r);const k=Math.exp(-6*dt);e.kx*=k;e.kz*=k;if(Math.abs(e.kx)<.05&&Math.abs(e.kz)<.05)e.kx=e.kz=0;}
-    if(e.dead){e.deadT+=dt;e.mv=0;if(e.deadT>3.2){e.sink+=dt*.6;if(e.sink>.6)removeActor(e);}animHuman(e,dt);continue;}
+    if(e.kx||e.kz){moveEnt(e,e.kx*dt,e.kz*dt,e.r);const k=Math.exp(-(e.down?11:6)*dt);// 倒れた体は地面ですぐ止まる
+e.kx*=k;e.kz*=k;if(Math.abs(e.kx)<.05&&Math.abs(e.kz)<.05)e.kx=e.kz=0;}
+    if(e.dead){if(e.koT>0){e.koT-=dt;if(e.koT<=0)e.down=true;}e.deadT+=dt;e.mv=0;if(e.deadT>3.2){e.sink+=dt*.6;if(e.sink>.6)removeActor(e);}animHuman(e,dt);continue;}
     e.atkT=Math.max(0,e.atkT-dt);
     if(e.npc){e.mv=0;if(e.faceP&&dist(e,P)<8)e.a=lerpAng(e.a,Math.atan2(P.x-e.x,P.z-e.z),dt*3);}
     else if(e.hostile)aiFighter(e,dt);
@@ -3780,7 +3798,7 @@ function updCars(dt){const flash=Math.floor(S.t*6)%2;setC(polR,flash?0xff2020:0x
     if(Math.abs(c.v)>3.5){const H=carHalf(c);// はねる範囲は車体の箱（人は車体の外へ押し戻されるので、箱より少し広く取る）
       const inBox=a=>{const dx=a.x-c.x,dz=a.z-c.z;return Math.abs(dx*Math.sin(c.a)+dz*Math.cos(c.a))<H.z+.55&&Math.abs(dx*Math.cos(c.a)-dz*Math.sin(c.a))<H.x+.5;};
       for(const a of actors){if(a===P&&!P.car&&!a.down&&(P.y||0)<1&&(dist(a,c)<2.1||inBox(a))){if(c.driver==='player')continue;hurtPlayer(Math.min(30,Math.abs(c.v)*1.6),c);P.downT=1;continue;}
-      if(a===P||a.down||a.npc||a.flying)continue;if(Math.abs(a.x-c.x)>H.z+1||Math.abs(a.z-c.z)>H.z+1)continue;
+      if(a===P||a.down||a.dead||a.npc||a.flying)continue;if(Math.abs(a.x-c.x)>H.z+1||Math.abs(a.z-c.z)>H.z+1)continue;
       const dx=a.x-c.x,dz=a.z-c.z;const f=dx*Math.sin(c.a)+dz*Math.cos(c.a),l=Math.abs(dx*Math.cos(c.a)-dz*Math.sin(c.a));if(Math.abs(f)<Math.max(c.len||2.4,H.z+.55)&&l<Math.max(c.wid||1.3,H.x+.5)){
         const ang=Math.atan2(dx,dz);SFX.crash();burst(a.x,1,a.z,8,0xffffff,5,.5,8,.3);a.kx=Math.sin(ang)*Math.abs(c.v)*.9;a.kz=Math.cos(ang)*Math.abs(c.v)*.9;
         if(c.driver==='player'){c.v*=.8;if(a.hostile){a.hp-=Math.abs(c.v)*3;if(a.hp<=0)knockOut(a,ang);else{a.down=true;a.downT=1.4;}}else{a.down=true;a.getUp=3;panic(a);a.type==='cop'?addWanted(S.wanted<2?2-S.wanted:1):crimeSeen(1);}}
