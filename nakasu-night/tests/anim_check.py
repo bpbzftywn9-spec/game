@@ -14,7 +14,7 @@ URL='http://localhost:8123/web/index.html'
 SHOTS=os.environ.get('SHOTS','')
 def save(st):return json.dumps({'v':2,'money':100000,'ch':7,'s2':6,'st':st,'subs':{},'maxhp':200})
 def init(st):
-  return ("(()=>{try{localStorage.setItem('nakasu_q','1');if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');localStorage.setItem('nakasu_bar_offer','1');"
+  return ("(()=>{try{localStorage.setItem('nakasu_q','1');if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');localStorage.setItem('nakasu_bar_offer','1');localStorage.setItem('nakasu_starter_offer','1');"
           "localStorage.setItem('nakasu_night_v1',"+json.dumps(save(st))+");}}catch(e){}})();")
 DRIVE='''(()=>{const G=__G;
 if(G.mode==='talk'){G.advance();G.advance();return 'talk';}

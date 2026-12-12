@@ -36,7 +36,7 @@ async def main():
       if await pg.evaluate("__G.mode==='play'||__G.mode==='daily'"):break
       await pg.wait_for_timeout(100)
     await pg.evaluate("__G.R.render=()=>{}")
-    m0=await pg.evaluate("__G.S.money");sepia=set();fails=[]
+    m0=await pg.evaluate("__G.S.money");sepia=set();fails=[];trial=set()
     for n in range(START,END):
       for i in range(60):# 前の章の会話・カードが終わるまで
         st=await pg.evaluate(JS)
@@ -49,6 +49,8 @@ async def main():
         st=await pg.evaluate(JS);last=st
         if await pg.evaluate("!!(__G.mission&&__G.mission.sepia)") and 'sepia' in await pg.evaluate("document.querySelector('canvas').style.filter||''"):sepia.add(n)
         if st.startswith('ending'):print('  ',st,flush=True)
+        if n==17 and await pg.evaluate("__G.cars.some(c=>c.trial&&c.kind==='sports')"):trial.add('car')
+        if n==17 and await pg.evaluate("document.getElementById('chq').textContent.includes('博多レッド')&&__G.mode==='choice'"):trial.add('offer')
         if await pg.evaluate("__G.S.st")>n and await pg.evaluate("!__G.mission"):break
         await pg.wait_for_timeout(110)
       done=await pg.evaluate("__G.S.st")>n
@@ -61,6 +63,14 @@ async def main():
         await pg.evaluate(JS);await pg.wait_for_timeout(100)
       st=await pg.evaluate("[__G.S.st,__G.mode,__G.markers.find(m=>m.id==='st').on,document.querySelector('canvas').style.filter||'']")
       check('第十五部クリア：エンディングのあと自由行動に戻り、黄色い「！」は出ない',st[0]==65 and st[1]=='play' and st[2] is False and st[3]=='',st)
+    if START<=17<END:
+      for i in range(40):
+        await pg.evaluate(JS)
+        if 'offer' in trial:break
+        if await pg.evaluate("__G.mode==='choice'&&document.getElementById('chq').textContent.includes('博多レッド')"):trial.add('offer')
+        await pg.wait_for_timeout(100)
+      st=await pg.evaluate("[__G.S.trialC,!!__G.S.own.c_sports,__G.cars.some(c=>c.trial)]")
+      check('試乗（第六部 第三章）：博多レッドを借りて走り、章のあとに1回だけ「手に入れる？」。買わなければ車は返す',trial=={'car','offer'} and st==[1,False,False],(sorted(trial),st))
     m1=await pg.evaluate("__G.S.money");check('章ごとに報酬が入る',m1>m0,(m0,m1))
     await pg.evaluate("__G.save()" if await pg.evaluate("typeof __G.save==='function'") else "1")
     sv=await pg.evaluate("JSON.parse(localStorage.getItem('nakasu_night_v1')).st")

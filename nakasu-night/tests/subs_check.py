@@ -7,7 +7,7 @@ src=open(os.path.join(HERE,'story_3_15.py'),encoding='utf-8').read().replace('as
 ns={'__file__':os.path.join(HERE,'story_3_15.py')};exec(compile(src,'st','exec'),ns)
 JS=ns['JS'];URL=ns['URL']
 SAVE=json.dumps({'v':2,'money':100000,'ch':3,'subs':{},'maxhp':200})
-INIT=("(()=>{try{localStorage.setItem('nakasu_q','1');if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');localStorage.setItem('nakasu_bar_offer','1');"
+INIT=("(()=>{try{localStorage.setItem('nakasu_q','1');if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');localStorage.setItem('nakasu_bar_offer','1');localStorage.setItem('nakasu_starter_offer','1');"
       "localStorage.setItem('nakasu_night_v1',"+json.dumps(SAVE)+");}}catch(e){}})();")
 NEW=['maigo','yatai2','busker','wallet','bike','aori','sagi','minato']
 R=[]

@@ -34,6 +34,8 @@
 ### Stripe 側で確認しておく設定
 - **Managed Payments**：このアカウントでは既定でオンです（Stripe が販売者（merchant of record）として各国の税金の計算・納付を代行する仕組み）。サーバーは商品に税コード `txcd_10201003`（ストリーミング型ゲームの期限付き利用権）を付けて送ります。税コードの選び方や、Managed Payments を使うかどうか（使わない場合は環境変数 `STRIPE_MANAGED_PAYMENTS=off`）は、税理士に確認してください
 - **支払い方法**：テスト環境では今カード払いだけが有効です。コンビニ払いや PayPay などを使う場合は、Stripe → 設定 → 決済手段 で有効にしてください（サーバー側の変更は不要）
+- **Apple Pay・Google Pay**（2026年12月12日、中洲ナイトの「支払いを楽にする」）：Stripe の決済画面（Checkout）では、Apple Pay は追加の設定なしで、対応する端末（iPhone の Safari など）に出ます。**Google Pay は Stripe → 設定 → 決済手段 で「Google Pay」をオンにしてください**（テスト環境と本番環境の両方。サーバー側の変更は不要）。ゲームの確認画面には「カードのほか、端末によっては Apple Pay・Google Pay も使えます」と出ます
+- **中洲パス（月額・定期支払い）**：サーバーが Checkout を `mode: subscription`（毎月）で作ります。Stripe に商品や価格を登録する作業はいりません。解約はゲームの「中洲パス」から行い、サーバーが Stripe の定期支払いを「次の更新日で終わる」（`cancel_at_period_end`）にします。Managed Payments で定期支払いが使えることを、テスト環境で1回加入・解約して確かめてください
 
 ## 2. Render でサーバーを作る
 1. https://render.com で GitHub アカウントを使って登録する
@@ -58,7 +60,7 @@
 ## 3. Stripe の Webhook をつなぐ
 1. Stripe → 開発者 → Webhook → **エンドポイントを追加**
 2. URL：`https://（手順2のURL）/api/stripe/webhook`
-3. イベント：`checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.async_payment_failed`、`checkout.session.expired`、`charge.refunded` の5つ（`charge.refunded` は紹介者への支払額から返金を引くため。すでに Webhook を作ってある場合は、このイベントを追加する）
+3. イベント：`checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.async_payment_failed`、`checkout.session.expired`、`charge.refunded`、`invoice.paid`、`customer.subscription.created`、`customer.subscription.updated`、`customer.subscription.deleted` の9つ（`charge.refunded` は紹介者への支払額から返金を引くため。`invoice.paid` と `customer.subscription.*` の4つは中洲パス（月額）の毎月の更新・解約・終了のため（2026年12月12日に追加）。すでに Webhook を作ってある場合は、足りないイベントを追加する）
 4. 作成後に表示される **署名シークレット（`whsec_...`）** をコピーする
 5. Render → サービス → Environment → `STRIPE_WEBHOOK_SECRET` に貼り付けて保存（自動で再起動）
 6. `https://（URL）/api/health` を開き、`"salesOpen":true` になっていれば販売が開く（`false` のときは `waitingFor` に足りない設定の名前が出る）

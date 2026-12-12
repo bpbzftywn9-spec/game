@@ -18,7 +18,7 @@ process.env.SELLER_EMAIL = 'shop@example.com';
 process.env.NAKASU_URL = 'https://nakasu.example/';
 process.env.NAKASU_MONTHLY_LIMIT_JPY = '5000';
 process.env.ADMIN_KEY = 'admin-key-for-tests-0123456789';
-const { server, isOnPersistentMount, kinkoCompute } = require('../server');
+const { server, isOnPersistentMount, kinkoCompute, passCompute } = require('../server');
 
 let base;
 test.before(() => new Promise(r => server.listen(0, () => { base = `http://127.0.0.1:${server.address().port}`; r(); })));
@@ -366,6 +366,90 @@ test('組の金庫: 別タブで購入→権利→回数券を使う→二重購
   assert.equal((await call('GET', '/api/kinko', undefined, b)).body.shinogi_x2, false, 'refunded');
   const g = (await call('GET', '/api/grants', undefined, a)).body.grants;
   assert.ok(g.some(x => x.items.kinko === 'taxi_1') && g.every(x => x.orderId));
+});
+
+test('スターターパックと中洲パス：権利の計算', () => {
+  const D = 864e5, t0 = Date.UTC(2026, 11, 20), o = (product, amount, paid_at, refunded = 0) => ({ product, amount, paid_at, refunded });
+  let st = kinkoCompute([o('starter', 500, t0)], [], t0 + D);
+  assert.equal(st.starter, true);
+  assert.equal(st.taxi_tickets, 1, 'the set has one taxi ticket');
+  assert.equal(kinkoCompute([o('starter', 500, t0)], [], t0 + 181 * D).taxi_tickets, 0, 'the ticket ends after 6 months');
+  assert.equal(kinkoCompute([o('starter', 500, t0, 500)], [], t0).starter, false, 'fully refunded');
+  // 支払った月（日本時間）ごとに限定の服。12月31日23時(UTC 14時)は12月、1月1日0時30分(JST)は1月
+  st = kinkoCompute([o('nakasu_pass', 480, Date.UTC(2026, 11, 31, 14)), o('nakasu_pass', 480, Date.UTC(2026, 11, 31, 15, 30)), o('nakasu_pass', 480, t0)], [], t0);
+  assert.deepEqual(st.pass_months, ['2026-12', '2027-01']);
+  assert.deepEqual(kinkoCompute([o('nakasu_pass', 480, t0, 480)], [], t0).pass_months, [], 'refunded months do not count');
+  const row = (status, period_end, cancel_at_end = 0) => ({ status, period_end, cancel_at_end });
+  assert.deepEqual(passCompute([], t0), { pass_active: false, pass_until: null, pass_cancel: false, pass_status: 'none' });
+  assert.deepEqual(passCompute([row('active', t0 + D)], t0), { pass_active: true, pass_until: t0 + D, pass_cancel: false, pass_status: 'active' });
+  assert.equal(passCompute([row('active', t0 + D, 1)], t0).pass_status, 'canceling', 'canceled passes still work until the end');
+  assert.equal(passCompute([row('active', t0 - 1)], t0).pass_active, false, 'period over');
+  assert.equal(passCompute([row('canceled', t0 + D)], t0).pass_active, false);
+  assert.equal(passCompute([row('past_due', t0 + D)], t0).pass_status, 'past_due');
+});
+
+test('スターターパック：1人1回・革ジャンを持っている人は買えない', async () => {
+  const a = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  const pay = async (tok, product) => { const c = await call('POST', '/api/checkout', { product, consent: true, tab: true }, tok);
+    assert.equal(c.status, 200, JSON.stringify(c.body)); await call('POST', '/api/mock/pay', { order: c.body.orderId, tab: true }); return c.body.orderId; };
+  const id = await pay(a, 'starter');
+  const k = (await call('GET', '/api/kinko', undefined, a)).body;
+  assert.equal(k.starter, true); assert.equal(k.taxi_tickets, 1);
+  const g = (await call('GET', '/api/grants', undefined, a)).body.grants.find(x => x.orderId === id);
+  assert.deepEqual(g.items, { kinko: 'starter', own: 'o_leather' });
+  assert.equal((await call('POST', '/api/checkout', { product: 'starter', consent: true, tab: true }, a)).status, 409, 'one per player');
+  const b = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  await pay(b, 'o_leather');
+  const r = await call('POST', '/api/checkout', { product: 'starter', consent: true, tab: true }, b);
+  assert.equal(r.status, 409); assert.match(r.body.error, /1人1回/);
+  const prods = (await call('GET', '/api/products?game=nakasu')).body.products;
+  assert.equal(prods.find(p => p.id === 'nakasu_pass').sub, 'month');
+  assert.match(prods.find(p => p.id === 'nakasu_pass').priceText, /月額¥480/);
+  assert.equal(prods.find(p => p.id === 'starter').sub, undefined);
+});
+
+test('中洲パス：加入→二重加入はできない→解約の予約→取り消し', async () => {
+  const a = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  assert.equal((await call('POST', '/api/pass/cancel', {}, a)).status, 404, 'not a member yet');
+  const c = await call('POST', '/api/checkout', { product: 'nakasu_pass', consent: true, tab: true }, a);
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  await call('POST', '/api/mock/pay', { order: c.body.orderId, tab: true });
+  let k = (await call('GET', '/api/kinko', undefined, a)).body;
+  assert.equal(k.pass_active, true); assert.equal(k.pass_status, 'active');
+  assert.ok(k.pass_until > Date.now() + 29 * 864e5 && k.pass_until < Date.now() + 31 * 864e5);
+  assert.equal(k.pass_months.length, 1);
+  assert.equal((await call('POST', '/api/checkout', { product: 'nakasu_pass', consent: true, tab: true }, a)).status, 409);
+  k = (await call('POST', '/api/pass/cancel', {}, a)).body;
+  assert.equal(k.pass_active, true, 'usable until the renewal date'); assert.equal(k.pass_cancel, true); assert.equal(k.pass_status, 'canceling');
+  k = (await call('POST', '/api/pass/resume', {}, a)).body;
+  assert.equal(k.pass_cancel, false); assert.equal(k.pass_status, 'active');
+  assert.equal((await call('GET', '/api/me', undefined, a)).body.spentThisMonth, 480);
+});
+
+test('中洲パス：Stripe の通知（定期支払いの作成・毎月の更新・終了）', async () => {
+  const s = (await call('POST', '/api/session', { game: 'nakasu' })).body, a = s.token;
+  const hook = async obj => { const raw = JSON.stringify(obj); const r = await call('POST', '/api/stripe/webhook', raw, null, { 'Stripe-Signature': sign(raw) }); assert.equal(r.status, 200); };
+  const end = Math.floor(Date.now() / 1000) + 30 * 86400;
+  const sub = (status, extra = {}) => ({ id: 'sub_test_pass1', status, cancel_at_period_end: false, metadata: { user_id: s.userId, product: 'nakasu_pass' }, items: { data: [{ current_period_end: end }] }, ...extra });
+  await hook({ type: 'customer.subscription.created', data: { object: sub('active') } });
+  let k = (await call('GET', '/api/kinko', undefined, a)).body;
+  assert.equal(k.pass_active, true); assert.equal(k.pass_until, end * 1000);
+  // 2か月目の支払い：注文が1件ふえ、その月の服がもらえる。同じ請求書の再送は数えない
+  const paidAt = Math.floor(Date.UTC(2027, 0, 20) / 1000);
+  const inv = { id: 'in_test_renew1', billing_reason: 'subscription_cycle', amount_paid: 480, currency: 'jpy', status_transitions: { paid_at: paidAt },
+    parent: { subscription_details: { subscription: 'sub_test_pass1', metadata: { user_id: s.userId } } } };
+  await hook({ type: 'invoice.paid', data: { object: inv } });
+  await hook({ type: 'invoice.paid', data: { object: inv } });
+  await hook({ type: 'invoice.paid', data: { object: { ...inv, id: 'in_test_first', billing_reason: 'subscription_create' } } });
+  k = (await call('GET', '/api/kinko', undefined, a)).body;
+  assert.deepEqual(k.pass_months, ['2027-01'], 'one renewal order; the first invoice is counted by checkout instead');
+  await hook({ type: 'customer.subscription.updated', data: { object: sub('active', { cancel_at_period_end: true }) } });
+  assert.equal((await call('GET', '/api/kinko', undefined, a)).body.pass_status, 'canceling');
+  await hook({ type: 'customer.subscription.deleted', data: { object: sub('canceled') } });
+  k = (await call('GET', '/api/kinko', undefined, a)).body;
+  assert.equal(k.pass_active, false); assert.equal(k.pass_status, 'none');
+  // だれのものか分からない通知は無視する
+  await hook({ type: 'customer.subscription.created', data: { object: { ...sub('active'), id: 'sub_test_nobody', metadata: { user_id: 'u_nobody' } } } });
 });
 
 test('進み具合の表示（セーブから）', () => {
