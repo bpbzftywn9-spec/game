@@ -138,6 +138,13 @@ CREATE INDEX IF NOT EXISTS users_ref ON users(ref, ref_at);`);
 // 組の金庫：タクシー回数券を使った記録（残りの枚数は、支払い済みの注文とこの記録から計算する）
 db.exec(`CREATE TABLE IF NOT EXISTS kinko_use(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS kinko_use_user ON kinko_use(user_id, kind, at);`);
+// 中洲パス（月額）：Stripe の定期支払い（subscription）の状態。id は Stripe の sub_...（テスト決済では sub_mock_...）
+db.exec(`CREATE TABLE IF NOT EXISTS subs(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, product TEXT NOT NULL, status TEXT NOT NULL,
+  period_end INTEGER, cancel_at_end INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS subs_user ON subs(user_id, status);`);
+// 2回目からの月額の支払い（請求書ごとに1件の注文。紹介者の手数料と月の購入額に数える）
+addColumn('orders', 'invoice', 'TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS orders_invoice ON orders(invoice)');
 // Secret for each promoter's own read-only page (/ref/view). Older codes get one here.
 addColumn('refcodes', 'view_key', 'TEXT');
 for (const r of db.prepare('SELECT code FROM refcodes WHERE view_key IS NULL').all())
@@ -188,7 +195,16 @@ const q = {
     SUM(CASE WHEN EXISTS(SELECT 1 FROM orders o WHERE o.user_id=u.id AND o.status='paid') THEN 1 ELSE 0 END) AS payers
     FROM users u LEFT JOIN saves s ON s.user_id=u.id WHERE u.game=? GROUP BY u.ref`),
   refCodeOrders: db.prepare("SELECT o.* FROM orders o JOIN users u ON u.id=o.user_id WHERE o.ref=? AND u.game=? AND o.status='paid' AND o.paid_at>=? AND o.paid_at<? ORDER BY o.paid_at DESC LIMIT 1000"),
-  kinkoOrders: db.prepare("SELECT product, amount, refunded, paid_at FROM orders WHERE user_id=? AND status='paid' AND product IN ('shinogi_x2','taxi_1','taxi_10','taxi_unlimited','own_bar','own_yatai') ORDER BY paid_at"),
+  kinkoOrders: db.prepare("SELECT product, amount, refunded, paid_at FROM orders WHERE user_id=? AND status='paid' AND product IN ('shinogi_x2','taxi_1','taxi_10','taxi_unlimited','own_bar','own_yatai','starter','nakasu_pass') ORDER BY paid_at"),
+  ownsPaid: db.prepare("SELECT 1 FROM orders WHERE user_id=? AND product=? AND status='paid' AND refunded<amount LIMIT 1"),
+  subsOf: db.prepare('SELECT * FROM subs WHERE user_id=? ORDER BY COALESCE(period_end,0) DESC'),
+  sub: db.prepare('SELECT * FROM subs WHERE id=?'),
+  insSub: db.prepare('INSERT OR IGNORE INTO subs(id,user_id,product,status,period_end,cancel_at_end,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)'),
+  updSub: db.prepare('UPDATE subs SET status=?, period_end=COALESCE(?,period_end), cancel_at_end=?, updated_at=? WHERE id=?'),
+  setCancel: db.prepare('UPDATE subs SET cancel_at_end=?, updated_at=? WHERE id=?'),
+  orderByInvoice: db.prepare('SELECT * FROM orders WHERE invoice=?'),
+  insRenewal: db.prepare("INSERT OR IGNORE INTO orders(id,user_id,product,amount,status,created_at,paid_at,ref,qty,invoice) VALUES(?,?,?,?,'paid',?,?,?,1,?)"),
+  userById: db.prepare('SELECT * FROM users WHERE id=?'),
   kinkoUses: db.prepare("SELECT at FROM kinko_use WHERE user_id=? AND kind='taxi' ORDER BY at"),
   insKinkoUse: db.prepare('INSERT INTO kinko_use(user_id,kind,at) VALUES(?,?,?)'),
   newRefUsers: db.prepare('SELECT ref, COUNT(*) AS n FROM users WHERE game=? AND ref IS NOT NULL AND ref_at>=? AND ref_at<? GROUP BY ref'),
@@ -210,6 +226,8 @@ function monthStartJST(t = now()) {
   return Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), 1) - 9 * 3600e3;
 }
 const spentThisMonth = uid => q.spent.get(uid, monthStartJST()).s;
+// 'YYYY-MM'（日本時間の月）
+const monthKeyJST = t => { const j = new Date(t + 9 * 3600e3); return j.getUTCFullYear() + '-' + String(j.getUTCMonth() + 1).padStart(2, '0'); };
 // The amount for one order. Products with perPerson (中洲ナイトの「みんなに奢る」) cost per person × people × 0.9, rounded to ¥100,
 // the same as the game's in-game price. Every other product is its fixed price.
 function orderPrice(prod, qty) {
@@ -224,7 +242,8 @@ const grantItems = (p, o) => (p.perPerson ? { ...p.items, n: o.qty || 1 } : p.ch
 const chipSalesOpen = () => CFG.mode !== 'stripe' || process.env.CASINO_CHIPS_APPROVED === '1';
 
 // Idempotent: marks the order paid and records the items to hand over once.
-function fulfill(orderId) {
+// subId: the Stripe subscription (sub_...) for a monthly product; test payments make a 30-day one.
+function fulfill(orderId, subId) {
   const o = q.order.get(orderId);
   if (!o) return false;
   const p = PRODUCTS.find(x => x.id === o.product);
@@ -232,6 +251,8 @@ function fulfill(orderId) {
   db.exec('BEGIN');
   try {
     q.markPaid.run(now(), orderId);
+    // 期間の終わりは Stripe から読み直すまでの仮の値（Stripe：31日後、テスト決済：30日後）
+    if (p.sub) q.insSub.run(subId || 'sub_mock_' + orderId, o.user_id, p.id, 'active', now() + (subId ? 31 : 30) * 864e5, 0, now(), now());
     q.insGrant.run(o.user_id, orderId, JSON.stringify(grantItems(p, o)), now());
     if (CFG.mode !== 'stripe' && o.net === null) q.setMoney.run(0, o.amount, 0, orderId); // test payments: no fee
     db.exec('COMMIT');
@@ -272,13 +293,65 @@ function fulfillFromSession(s) {
   const o = orderId && q.order.get(orderId);
   if (!o) return false;
   if (s.payment_status !== 'paid' || s.currency !== 'jpy' || s.amount_total !== o.amount) return false;
-  const ok = fulfill(orderId);
+  const subId = s.mode === 'subscription' && typeof s.subscription === 'string' ? s.subscription : null;
+  const ok = fulfill(orderId, subId);
+  if (ok && subId) syncSub(subId).catch(e => console.warn('subscription lookup failed:', e.message));
   if (ok && typeof s.payment_intent === 'string') {
     q.setPI.run(s.payment_intent, orderId);
     // Referred sales: note the Stripe fee and refunds so the promoter's share is taken from what really arrived.
     if (o.ref) syncOrderMoney(q.order.get(orderId)).catch(e => console.warn('fee lookup failed:', e.message));
+  } else if (ok && typeof s.invoice === 'string') {
+    // 定期支払いの最初の支払いは、請求書（invoice）から PaymentIntent をたどる（返金・手数料のため）
+    piFromInvoice(s.invoice).then(pi => { if (pi) { q.setPI.run(pi, orderId); if (o.ref) return syncOrderMoney(q.order.get(orderId)); } }).catch(e => console.warn('invoice lookup failed:', e.message));
   }
   return ok;
+}
+// ---------- 中洲パス（Stripe の定期支払い）----------
+// Stripe の Subscription から、状態・今の期間の終わり・解約の予約を写す（2025-03-31.basil 以降は期間が items 側にある）
+function subFromStripe(sub) {
+  if (!sub || !sub.id) return false;
+  const row = q.sub.get(sub.id);
+  const md = sub.metadata || {};
+  const item = sub.items && sub.items.data && sub.items.data[0];
+  const endSec = (item && item.current_period_end) || sub.current_period_end || null;
+  const cancel = sub.cancel_at_period_end || !!sub.cancel_at ? 1 : 0;
+  if (!row) {
+    const u = md.user_id && q.userById.get(md.user_id);
+    if (!u) return false;
+    q.insSub.run(sub.id, u.id, md.product || 'nakasu_pass', sub.status, endSec ? endSec * 1000 : null, cancel, now(), now());
+  } else q.updSub.run(sub.status, endSec ? endSec * 1000 : null, cancel, now(), sub.id);
+  return true;
+}
+async function syncSub(id) {
+  if (CFG.mode !== 'stripe' || !/^sub_[A-Za-z0-9_]+$/.test(id)) return false;
+  return subFromStripe(await stripe('GET', '/subscriptions/' + encodeURIComponent(id)));
+}
+// 請求書の支払い（InvoicePayment）から PaymentIntent の ID を探す
+async function piFromInvoice(invoiceId) {
+  if (CFG.mode !== 'stripe' || !/^in_[A-Za-z0-9_]+$/.test(invoiceId)) return null;
+  const r = await stripe('GET', '/invoice_payments?invoice=' + encodeURIComponent(invoiceId) + '&limit=5');
+  const p = (r.data || []).filter(x => x.status === 'paid').map(x => x.payment).find(x => x && typeof x.payment_intent === 'string');
+  return p ? p.payment_intent : null;
+}
+// 2回目からの月額の支払い（invoice.paid）：注文を1件ふやす（月の購入額・紹介者の手数料に数える）。最初の支払いは Checkout の注文で数える
+function invoicePaid(inv) {
+  const det = inv.parent && inv.parent.subscription_details;
+  const subId = (det && det.subscription) || inv.subscription;
+  if (typeof subId !== 'string') return false;
+  const row = q.sub.get(subId);
+  const userId = (row && row.user_id) || (det && det.metadata && det.metadata.user_id);
+  const u = userId && q.userById.get(userId);
+  if (!u) return false;
+  syncSub(subId).catch(e => console.warn('subscription lookup failed:', e.message));
+  if (inv.billing_reason === 'subscription_create' || !(inv.amount_paid > 0) || inv.currency !== 'jpy') return true;
+  if (q.orderByInvoice.get(inv.id)) return true; /* Stripe の再送 */
+  const product = (row && row.product) || 'nakasu_pass';
+  const paidAt = inv.status_transitions && inv.status_transitions.paid_at ? inv.status_transitions.paid_at * 1000 : now();
+  const orderId = 'o_' + rid(12);
+  q.insRenewal.run(orderId, u.id, product, inv.amount_paid, now(), paidAt, refForOrder(u), inv.id);
+  const o = q.order.get(orderId);
+  if (o) piFromInvoice(inv.id).then(pi => { if (pi) { q.setPI.run(pi, orderId); if (o.ref) return syncOrderMoney(q.order.get(orderId)); } }).catch(e => console.warn('invoice lookup failed:', e.message));
+  return true;
 }
 // Reads the fee, the net amount and refunds of one paid order from Stripe. Only JPY balances are recorded.
 async function syncOrderMoney(o) {
@@ -326,7 +399,7 @@ async function json(req) {
   if (!raw) return {};
   try { return JSON.parse(raw); } catch { throw err(400, 'JSONが不正です'); }
 }
-const publicProduct = p => ({ id: p.id, name: p.name, desc: p.desc, name_en: p.name_en, desc_en: p.desc_en, price: p.price, items: p.items, ...(p.chipPack ? { onSale: chipSalesOpen() } : {}) });
+const publicProduct = p => ({ id: p.id, name: p.name, desc: p.desc, name_en: p.name_en, desc_en: p.desc_en, price: p.price, items: p.items, ...(p.sub ? { sub: p.sub, priceText: p.priceText } : {}), ...(p.chipPack ? { onSale: chipSalesOpen() } : {}) });
 
 // ---------- static ----------
 function gameHtml() {
@@ -350,9 +423,12 @@ const mockPage = order => `<!doctype html><html lang="ja"><meta charset="utf-8">
 const KINKO_ONCE = new Set(['shinogi_x2', 'taxi_unlimited']), KINKO_MAX = { own_bar: 5, own_yatai: 7 }, TICKET_MS = 180 * 864e5;
 // 支払い済みの注文（全額返金を除く）と回数券を使った記録から、今の権利を計算する。回数券は期限の早いものから使う
 function kinkoCompute(orders, uses, t) {
-  const st = { shinogi_x2: false, taxi_unlimited: false, taxi_tickets: 0, taxi_exp: null, bars: 0, yatai: 0 }, batches = [];
+  const st = { shinogi_x2: false, taxi_unlimited: false, taxi_tickets: 0, taxi_exp: null, bars: 0, yatai: 0, starter: false, pass_months: [] }, batches = [];
   for (const o of orders) {
     if ((o.refunded || 0) >= o.amount) continue;
+    // 中洲パス：支払った月（日本時間）ごとに、その月の限定の服がもらえる
+    if (o.product === 'nakasu_pass') { const m = monthKeyJST(o.paid_at); if (!st.pass_months.includes(m)) st.pass_months.push(m); continue; }
+    if (o.product === 'starter') { st.starter = true; batches.push({ n: 1, from: o.paid_at, exp: o.paid_at + TICKET_MS }); continue; }
     if (o.product === 'shinogi_x2') st.shinogi_x2 = true;
     else if (o.product === 'taxi_unlimited') st.taxi_unlimited = true;
     else if (o.product === 'own_bar') st.bars++;
@@ -365,7 +441,16 @@ function kinkoCompute(orders, uses, t) {
   st.bars = Math.min(st.bars, KINKO_MAX.own_bar); st.yatai = Math.min(st.yatai, KINKO_MAX.own_yatai);
   return st;
 }
-const kinkoState = userId => kinkoCompute(q.kinkoOrders.all(userId), q.kinkoUses.all(userId), now());
+// 中洲パスが今使えるか。active／trialing で、期間の終わりがまだ来ていないとき。解約の予約中（cancel_at_end）も期間の終わりまでは使える
+const PASS_OK = new Set(['active', 'trialing']);
+function passCompute(rows, t) {
+  const ok = rows.filter(r => PASS_OK.has(r.status) && (r.period_end || 0) > t).sort((a, b) => b.period_end - a.period_end)[0];
+  if (ok) return { pass_active: true, pass_until: ok.period_end, pass_cancel: !!ok.cancel_at_end, pass_status: ok.cancel_at_end ? 'canceling' : 'active' };
+  const late = rows.find(r => r.status === 'past_due' || r.status === 'unpaid' || r.status === 'incomplete');
+  return { pass_active: false, pass_until: null, pass_cancel: false, pass_status: late ? 'past_due' : 'none' };
+}
+const activeSub = userId => q.subsOf.all(userId).find(r => PASS_OK.has(r.status) && (r.period_end || 0) > now());
+const kinkoState = userId => ({ ...kinkoCompute(q.kinkoOrders.all(userId), q.kinkoUses.all(userId), now()), ...passCompute(q.subsOf.all(userId), now()) });
 // 別のタブで支払ったあとに開くページ（ゲームのタブはそのまま待っている）
 const kinkoPage = (title, msg) => `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <body style="font-family:system-ui,sans-serif;background:#120a1e;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0">
@@ -557,6 +642,9 @@ async function handle(req, res) {
       if (KINKO_ONCE.has(prod.id) && st[prod.id]) throw err(409, 'もう持っています', 'You already own this');
       if (prod.id === 'own_bar' && st.bars >= KINKO_MAX.own_bar) throw err(409, 'これ以上は開店できません（最大5店）', 'You already have the most bars');
       if (prod.id === 'own_yatai' && st.yatai >= KINKO_MAX.own_yatai) throw err(409, 'これ以上は出せません（最大7軒）', 'You already have the most stalls');
+      // スターターパックは1人1回。黒の革ジャンをもう買った人には出さない（中身が重なるため）
+      if (prod.id === 'starter' && (st.starter || q.ownsPaid.get(u.id, 'o_leather'))) throw err(409, 'このセットは1人1回だけです', 'This set is one per player');
+      if (prod.sub && st.pass_active) throw err(409, 'もう中洲パスに入っています', 'You already have the Nakasu Pass');
     }
     const { price, qty } = orderPrice(prod, b.qty);
     if (spentThisMonth(u.id) + price > g.monthlyLimit) throw err(403, `今月の購入上限（¥${g.monthlyLimit.toLocaleString()}）を超えるため購入できません`, `This purchase would go over the monthly limit (¥${g.monthlyLimit.toLocaleString()})`);
@@ -566,10 +654,16 @@ async function handle(req, res) {
     const pname = prod.perPerson ? `${prod.name}（${qty}人）` : prod.name;
     const tab = b.tab === true;// 組の金庫：支払い画面を別のタブで開き、終わったら完了のページへ（ゲームのタブはそのまま）
     if (CFG.mode === 'mock') return send(res, 200, { orderId, url: `${u.game === 'jingi' ? '' : CFG.publicUrl}/mock-checkout?order=${orderId}${tab ? '&tab=1' : ''}` });
+    const md = { order_id: orderId, user_id: u.id, product: prod.id, game: u.game, ...(qty > 1 ? { qty } : {}), ...(ref ? { ref } : {}) };
     const s = await stripe('POST', '/checkout/sessions', {
-      mode: 'payment', locale: b.lang === 'en' ? 'en' : 'ja', client_reference_id: u.id,
-      line_items: { 0: { quantity: 1, price_data: { currency: 'jpy', unit_amount: price, product_data: Object.assign(b.lang === 'en' ? { name: prod.name_en || pname, description: prod.desc_en || prod.desc } : { name: pname, description: prod.desc }, CFG.taxCode ? { tax_code: CFG.taxCode } : {}) } } },
-      metadata: { order_id: orderId, user_id: u.id, product: prod.id, game: u.game, ...(qty > 1 ? { qty } : {}), ...(ref ? { ref } : {}) },
+      mode: prod.sub ? 'subscription' : 'payment', locale: b.lang === 'en' ? 'en' : 'ja', client_reference_id: u.id,
+      line_items: { 0: { quantity: 1, price_data: { currency: 'jpy', unit_amount: price, ...(prod.sub ? { recurring: { interval: prod.sub } } : {}), product_data: Object.assign(b.lang === 'en' ? { name: prod.name_en || pname, description: prod.desc_en || prod.desc } : { name: pname, description: prod.desc }, CFG.taxCode ? { tax_code: CFG.taxCode } : {}) } } },
+      metadata: md,
+      // 定期支払い：更新のたびの請求書・解約の Webhook からも、だれの注文か分かるようにする。支払いボタンの下に更新と解約の説明を出す
+      ...(prod.sub ? {
+        subscription_data: { metadata: md },
+        custom_text: { submit: { message: b.lang === 'en' ? 'Renews every month until you cancel. Cancel any time from "Nakasu Pass" in the game; you keep it until the next renewal date. No refunds for partial months.' : '毎月、同じ日に自動で更新されます。解約はゲームの「中洲パス」からいつでもでき、次の更新日まで使えます。月の途中で解約しても日割りの返金はありません。' } },
+      } : {}),
       ...(CFG.managedPayments === 'off' ? { managed_payments: { enabled: false } } : {}),
       success_url: tab ? `${CFG.publicUrl}/kinko/done?session_id={CHECKOUT_SESSION_ID}` : `${g.url}?purchase=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: tab ? `${CFG.publicUrl}/kinko/cancel` : `${g.url}?purchase=cancel`,
@@ -603,6 +697,17 @@ async function handle(req, res) {
     q.insKinkoUse.run(u.id, 'taxi', now());
     return send(res, 200, kinkoState(u.id));
   }
+  // 中洲パスの解約（次の更新日に終わる。それまでは使える）と、解約の取り消し
+  if (M === 'POST' && (p === '/api/pass/cancel' || p === '/api/pass/resume')) {
+    const u = auth(req);
+    rateLimit('pass:' + u.id, 10, 60e3);
+    const sub = activeSub(u.id);
+    if (!sub) throw err(404, '中洲パスに入っていません', 'You do not have the Nakasu Pass');
+    const end = p === '/api/pass/cancel';
+    if (CFG.mode === 'stripe' && !sub.id.startsWith('sub_mock_')) subFromStripe(await stripe('POST', '/subscriptions/' + encodeURIComponent(sub.id), { cancel_at_period_end: end ? 'true' : 'false' }));
+    else q.setCancel.run(end ? 1 : 0, now(), sub.id);
+    return send(res, 200, kinkoState(u.id));
+  }
   if (M === 'GET' && (p === '/kinko/done' || p === '/kinko/cancel')) {
     if (p === '/kinko/cancel') return send(res, 200, kinkoPage('購入をやめました', '請求はされていません。ゲームの画面（もとのタブ）に戻ってください。'), 'text/html; charset=utf-8');
     const sid = url.searchParams.get('session_id') || '';
@@ -633,7 +738,9 @@ async function handle(req, res) {
     } else if (ev.type === 'charge.refunded') {
       const ch = ev.data.object;
       if (typeof ch.payment_intent === 'string') q.setRefundByPI.run(ch.amount_refunded || 0, ch.payment_intent);
-    }
+    } else if (ev.type === 'customer.subscription.created' || ev.type === 'customer.subscription.updated' || ev.type === 'customer.subscription.deleted') {
+      subFromStripe(ev.data.object);
+    } else if (ev.type === 'invoice.paid') invoicePaid(ev.data.object);
     return send(res, 200, { received: true });
   }
 
@@ -710,4 +817,4 @@ const server = http.createServer((req, res) => {
 if (require.main === module) {
   server.listen(CFG.port, () => console.log(`仁義サンシャイン server: ${CFG.publicUrl} (payment: ${CFG.mode})`));
 }
-module.exports = { progressOf, server, verifyStripeSignature, monthStartJST, isOnPersistentMount, CFG, GAMES, kinkoCompute };
+module.exports = { progressOf, server, verifyStripeSignature, monthStartJST, isOnPersistentMount, CFG, GAMES, kinkoCompute, passCompute };

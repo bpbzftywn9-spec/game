@@ -124,6 +124,37 @@ async def main():
       await pg.evaluate("localStorage.removeItem('nakasu_entitlements_v1')");await pg.reload();await boot(pg)
       e=await pg.evaluate("(()=>{const e=__G.Kinko.ent;return [e.shinogi_x2,e.taxi_tickets,e.bars.length,e.yatai]})()")
       check('この端末の記録を消しても、サーバーの記録から戻る',e==[True,10,2,0],e)
+      # ---- 2026年12月12日：プレミアムショップも別のタブで支払う・スターターパック・中洲パス（別のプレイヤーで確かめる）----
+      ctx2=await b.new_context(viewport={'width':390,'height':844});await ctx2.add_init_script(INIT)
+      p2=await ctx2.new_page();p2.on('pageerror',lambda e:errs.append(str(e)))
+      await p2.goto(GAME+'?api='+API);await boot(p2);tok2=await p2.evaluate("__G.Net.token")
+      await p2.evaluate("localStorage.setItem('nakasu_starter_offer','1')");await play(p2)
+      tab=await start(p2,"__G.Pay.buy('a_sun')");nx=await p2.evaluate("document.getElementById('pcnext').textContent");w=await p2.evaluate("document.getElementById('kwait').style.display")
+      u=await pay(tab);await tab.close();r=await result(p2)
+      st=await p2.evaluate("[__G.S.own.a_sun,__G.S.eq.acc.includes('a_sun'),document.getElementById('kwait').style.display,__G.mode]")
+      check('プレミアムショップ：別のタブで支払い、このタブで受け取る（Apple Pay・Google Pay の案内つき）',r=='done' and w=='flex' and '/kinko/done' in u and 'Apple Pay' in nx and st==[1,True,'none','play'],(r,w,u,st))
+      r,w,u,body=await buy(p2,'starter');k=api('/api/kinko',tok2)
+      st=await p2.evaluate("[__G.Kinko.ent.starter,__G.Kinko.ent.taxi_tickets,__G.Kinko.ent.revive_spare,__G.S.own.o_leather,__G.S.eq.outfit]")
+      check('スターターパック：支払うと、革ジャン・回数券1枚・その場で復活1回分（サーバーにも記録）',r is True and k['starter'] and k['taxi_tickets']==1 and st==[True,1,1,1,'o_leather'],(r,k.get('starter'),st))
+      rq=urllib.request.Request(API+'/api/checkout',data=json.dumps({'product':'starter','consent':True,'tab':True}).encode(),headers={'Authorization':'Bearer '+tok2,'Content-Type':'application/json'})
+      try:urllib.request.urlopen(rq,timeout=10);code=200
+      except urllib.error.HTTPError as e:code=e.code
+      r2=await p2.evaluate("__G.Kinko.buy('starter')")
+      check('スターターパック：2回目はサーバーでも断る',code==409 and r2 is False,(code,r2))
+      r,w,u,body=await buy(p2,'nakasu_pass');k=api('/api/kinko',tok2)
+      mk=await p2.evaluate("__G.jstMonth()");st=await p2.evaluate(f"[__G.passOn(),__G.S.own[__G.passWearId('{mk}')],__G.Ads.noAds(),__G.Daily.pm()]")
+      days=round((k['pass_until']/1000-time.time())/86400) if k.get('pass_until') else None
+      check('中洲パス：支払うと、すぐ特典（サーバーの記録は30日後まで有効）',r is True and k['pass_active'] and days==30 and k['pass_months']==[mk] and st==[True,1,True,2],(r,k,st))
+      await p2.evaluate("(()=>{__G.openPass();window.__c=__G.passCancel(true);return 1})()")
+      for i in range(50):
+        if await p2.evaluate("__G.mode==='choice'"):break
+        await p2.wait_for_timeout(20)
+      await p2.evaluate("document.querySelector('#chl button').click()");await p2.wait_for_timeout(800);k=api('/api/kinko',tok2)
+      st=await p2.evaluate("[__G.passOn(),__G.Kinko.ent.pass_cancel,document.getElementById('passst').textContent]")
+      check('中洲パス：ゲームから解約できる（次の更新日まで使える。サーバーにも記録）',k['pass_cancel'] and k['pass_active'] and st[0] is True and st[1] is True and '解約済み' in st[2],(k,st))
+      await p2.evaluate("(()=>{window.__c=__G.passCancel(false);return 1})()");await p2.wait_for_timeout(800);k=api('/api/kinko',tok2)
+      check('中洲パス：解約をやめられる',k['pass_cancel'] is False and await p2.evaluate("__G.Kinko.ent.pass_cancel") is False,k)
+      await p2.evaluate("document.getElementById('bShopClose').click()");await ctx2.close()
       check('ページのエラーなし',not errs,errs[:3])
       await b.close()
   finally:

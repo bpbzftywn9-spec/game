@@ -3,6 +3,8 @@
 import asyncio, os
 from playwright.async_api import async_playwright
 JS='''(()=>{const G=__G;if(G.mode==='talk'){G.advance();G.advance();return 'talk';}if(G.mode==='daily'){document.getElementById('bDailyOk').click();return 'daily';}
+if(G.mode==='choice'&&G.CHO){document.querySelectorAll('#chl button')[G.CHO.ok].click();return 'choice';}
+if(G.mode==='confirm'){document.getElementById('bPcNo').click();return 'confirm-no';}
 if(G.mode!=='play')return G.mode;
 const h=G.hostiles();if(h.length){const e=h[0];G.P.x=e.x+1.2;G.P.z=e.z;G.P.heat=100;G.knockOut(e,0);return 'ko '+e.name;}
 if(G.S.wanted>0){G.S.wanted=0;return 'unwant';}
