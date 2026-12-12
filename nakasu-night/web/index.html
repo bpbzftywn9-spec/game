@@ -1532,10 +1532,11 @@ Object.assign(ROOMS,{gIzakaya:{n:'居酒屋',cx:1300,cz:340,w:16,d:12,col:0x3a26
 // モールの店。[id, 壁（-1左・1右・0奥）, 位置, 印の文字, 看板, 色]。奥の壁の4店（ラーメン・居酒屋・映画館・アイス）は2026年11月30日に追加（広告を見ると無料でもらえる）
 const MALLB=[['apparel',-1,-5,'服を見る','APPAREL',0x2a3a5a],['acc',-1,5,'アクセサリー','ACCESSORY',0x5a2a4a],['food',1,5,'フードコート','FOOD COURT',0x6a4a1a],['drug',1,-5,'ドラッグストア','DRUG STORE',0x1a5a4a],
   ['katana',1,-9.6,'刀剣','COMING SOON',0x3a2414,4],['ramen',0,-11,'ラーメン','RAMEN',0x8a2418],['izakaya',0,-6,'居酒屋','IZAKAYA',0x5a3418],['ice',0,6,'アイス','ICE CREAM',0xe890b8],['cinema',0,11,'映画館','CINEMA',0x141418]];
-/* 部屋の明かりは共通の1つ（＋ディスコの4つ）を、入った部屋へ動かす（明かりの数を増やさない） */
-const RL=new THREE.PointLight(0xffffff,0,26,1.4);RL.position.set(0,-50,0);scene.add(RL);
-const DISCO=[0,1,2,3].map(()=>{const l=new THREE.PointLight(0xffffff,0,15,1.6);l.position.set(0,-50,0);scene.add(l);return l;});
-function roomLights(r){RL.color.set(r.light);roomBloom(r);RL.intensity=r.style==='chika'?1.05:r.style==='canal'?1.6:r.style==='casino'?1.5:r.style==='dept'?1.15:r.style==='mall'?2.2:r.style==='conv'?1.25:1.5;RL.distance=r.style==='chika'?22:r.style==='canal'?34:r.w>20?46:26;RL.position.set(r.cx,r.style==='dept'?3.4:3.8,r.cz-(r.style==='dept'?5:0));
+/* 部屋の明かりは共通の1つ（＋ディスコの4つ）を、入った部屋へ動かす（明かりの数を増やさない）。
+   発熱対策（2026年12月12日）：前は街の明かり（LPOOL）とは別に5つ置いていて、外でも消えた5つ分の計算を全部の面で毎フレームしていた。
+   いまは部屋の中では街の明かりを借りる（部屋の中では街の明かりは使わない）。initLights が作る */
+let RL=null,DISCO=[];
+function roomLights(r){for(const p of LPOOL){p.src=null;p.tgt=0;p.l.intensity=0;p.l.position.set(0,-50,0);}RL.decay=1.4;DISCO.forEach(l=>{l.decay=1.6;l.distance=15;});RL.color.set(r.light);roomBloom(r);RL.intensity=r.style==='chika'?1.05:r.style==='canal'?1.6:r.style==='casino'?1.5:r.style==='dept'?1.15:r.style==='mall'?2.2:r.style==='conv'?1.25:1.5;RL.distance=r.style==='chika'?22:r.style==='canal'?34:r.w>20?46:26;RL.position.set(r.cx,r.style==='dept'?3.4:3.8,r.cz-(r.style==='dept'?5:0));
   DISCO.forEach((l,i)=>{const c=r.discoC&&r.discoC[i];l.intensity=c?1.4:0;if(c)l.color.set(c);l.position.set(r.cx,3.5,r.cz);});r.disco=r.discoC?DISCO.slice(0,r.discoC.length):null;}
 /* 光のにじみ（bloom）を部屋ごとに変える。明るい大きな部屋（r.bloom＝[しきい値, 強さ]）では白い床や天井がにじんで白くかすまないように。出たら元に戻す */
 function roomBloom(r){if(!bloom)return;if(bloom._t0===undefined){bloom._t0=bloom.threshold;bloom._s0=bloom.strength;}const b=r&&r.bloom;bloom.threshold=b?b[0]:bloom._t0;bloom.strength=b?b[1]:bloom._s0;}
@@ -2883,9 +2884,27 @@ function dressCop(model){const M=copMats();const add=(bn,geo,mat,x,y,z,rx,ry,rz,
   add('Head',new THREE.CylinderGeometry(.103,.103,.034,24),M.black,0,.142,.0,-.1,0,0,1,1,1.05);
   add('Head',new THREE.CylinderGeometry(.1,.1,.008,24,1,false,-Math.PI/2,Math.PI),M.black,0,.128,.035,.28,0,0,1,1,1);
   add('Head',new THREE.CircleGeometry(.022,16),M.gold,0,.168,.118,-.1,0,0);}
-function makeRigged(lk,scale,fo,oo){const L=rigLook(lk);if(fo!==undefined)L.face=fo;if(oo!==undefined)L.pal=Object.assign({},L.pal,{o:oo});const fem=!!L.fem;const tpl=fem?RIG.woman:RIG.man;const model=THREE.SkeletonUtils.clone(tpl);model.rotation.y=Math.PI;
+// 発熱対策（2026年12月12日）：男性のモデルは体・頭・目・歯・服など10個の部品が、それぞれ別の骨格（同じ骨・同じ初期姿勢）を持っていた。
+// three.js は骨格ごとに毎フレーム骨の行列を計算して GPU へ送るので、1人で10倍の計算と転送をしていた（画面の人全員で毎フレーム約250回）。
+// 部品ごとの初期姿勢の行列は、圧縮した形（KHR_mesh_quantization）を戻す拡大・移動 C だけ違う（骨によらず同じ C）。
+// C を部品の bindMatrix に移せば、骨格を1つにまとめても見た目は同じ（骨の行列×初期姿勢×C×bindMatrix）
+const _shM=new THREE.Matrix4(),_shC=new THREE.Matrix4();
+function shareSkeleton(model){let k0=null;model.traverse(o=>{if(!o.isSkinnedMesh)return;const k=o.skeleton;if(!k0){k0=k;return;}if(k===k0)return;
+  if(k.bones.length!==k0.bones.length||!k.bones.every((b,i)=>b===k0.bones[i]))return;
+  _shC.copy(k0.boneInverses[0]).invert().multiply(k.boneInverses[0]);
+  for(let i=1;i<k.bones.length;i++){_shM.copy(k0.boneInverses[i]).invert().multiply(k.boneInverses[i]);const a=_shM.elements,c=_shC.elements;for(let z=0;z<16;z++)if(Math.abs(a[z]-c[z])>1e-4)return;}
+  o.bindMatrix.premultiply(_shC);/* 新しい bindMatrix＝C×元の bindMatrix。bindMatrixInverse はそのまま（attached では毎フレーム matrixWorld の逆が入る） */if(k.boneTexture){k.boneTexture.dispose();k.boneTexture=null;}o.skeleton=k0;});return model;}
+// 発熱対策（2026年12月12日）：頭・目・歯・ひげ（男性）と女性の体は、動くと形が初期姿勢からはみ出して欠けるため、画面の外でも必ず描いていた（frustumCulled=false）。
+// 影の分も合わせて、画面の外の人の頭を毎フレーム描いていた。体全体（倒れた姿勢も入る大きさ）を包む球を部品ごとに持たせ、画面の外なら描かない
+const _rcV=new THREE.Vector3(),_rcI=new THREE.Matrix4(),_rcS=new THREE.Vector3();
+function rigCull(model){model.updateMatrixWorld(true);let box=null;
+  model.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry;if(g.userData.rcull)return;if(!box){box=new THREE.Box3();model.traverse(m=>{if(m.isBone)box.expandByPoint(m.getWorldPosition(_rcV));});}/* 形は圧縮されていて CPU では大きさが読めないので、骨の位置から体の大きさを出す */
+    const c=box.getCenter(new THREE.Vector3()),h=box.getSize(_rcV).y,R=Math.max(h,1)*1.15;/* 立った背の高さ×1.15：倒れても腕を伸ばしても入る */
+    _rcI.copy(o.matrixWorld).invert();const lc=c.clone().applyMatrix4(_rcI);o.matrixWorld.decompose(_rcV,new THREE.Quaternion(),_rcS);const sc=Math.max(_rcS.x,_rcS.y,_rcS.z)||1;
+    g.boundingSphere=new THREE.Sphere(lc,R/sc);g.userData.rcull=1;});}
+function makeRigged(lk,scale,fo,oo){const L=rigLook(lk);if(fo!==undefined)L.face=fo;if(oo!==undefined)L.pal=Object.assign({},L.pal,{o:oo});const fem=!!L.fem;const tpl=fem?RIG.woman:RIG.man;const model=THREE.SkeletonUtils.clone(tpl);model.rotation.y=Math.PI;shareSkeleton(model);
   const p=L.pal;
-  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.frustumCulled=!fem&&!/Head|Eye|Teeth|Beard/.test(o.name);
+  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.frustumCulled=true;/* 体全体を包む球を rigCull で持たせる */
     if(fem){const fs=L.face&&L.face.fskin;if(L.face&&o.isSkinnedMesh){if(L.face.fh&&RIG.wbald)o.geometry=RIG.wbald;else if(L.face.plain&&RIG.wplain)o.geometry=RIG.wplain;}o.material=matFor(RIG.wm,'w'+p.p+(fs?fs.join('_'):'')+(p.o?p.o.id:''),pantsW(p.p,fs,p.o));return;}
     const n=o.name,M=RIG.mm,F=L.face;
     if(F&&o.morphTargetDictionary&&o.morphTargetInfluences){const k=o.morphTargetDictionary.mouthSmile;if(k!==undefined)o.morphTargetInfluences[k]=F.smile||0;}
@@ -2896,6 +2915,7 @@ function makeRigged(lk,scale,fo,oo){const L=rigLook(lk);if(fo!==undefined)L.face
     else if(n==='Wolf3D_Outfit_Footwear')o.material=matFor(M[n],'ft'+p.f,lumTex('foot',p.f,.35));
     else if(n==='Wolf3D_Headwear'){o.visible=!!p.hat;if(p.hat)o.material=matFor(M[n],'hat'+p.hat,null,p.hat);}
     else if(n==='Wolf3D_Beard'){o.visible=!!(p.beard||(L.beard&&!F)||(F&&F.beard==='full'));if(o.visible&&F)o.material=matFor(M[n],'beard'+F.hc,null,F.hc);}});
+  rigCull(model);
   const F=L.face;
   if(!fem&&!p.hat&&!p.bcap&&F){const hd=model.getObjectByName('Head');addHair(hd,F.hair,p.hair??F.hc);}
   else if(!fem&&!p.hat){const hd=model.getObjectByName('Head');if(hd){const hc=p.hair??pk([0x0c0a08,0x0c0a08,0x2a1a10,0x6a5030,0x8a8a8a]);const hm=hairMat(hc);
@@ -5751,7 +5771,7 @@ function load(){try{return JSON.parse(localStorage.getItem('nakasu_night_v1')||'
 function openPause(){mode='pause';$('bKinko').style.display=Kinko.on?'block':'none';$('bPass').style.display=Kinko.on?'block':'none';$('bTaxi').style.display=Kinko.on?'block':'none';$('bMyCar').style.display=S.eq.car&&!P.car&&!S.room&&!mission?'block':'none';$('bMyBike').style.display=S.eq.bike&&!P.car&&!S.room&&!mission?'block':'none';const t=$('objt').textContent,x=$('objx').textContent;$('pobj').innerHTML='';const b=document.createElement('b');b.textContent=t||'現在の目的';$('pobj').append(b,document.createElement('br'),x||'—');$('pause').style.display='flex';Ads.onPause();}
 function closePause(){$('pause').style.display='none';$('bAdRew').style.display='none';mode='play';}
 $('bPause').onclick=()=>{if(mode==='play')openPause();};$('bResume').onclick=closePause;$('bSave').onclick=()=>{save();toast('セーブした',1.4);};$('bPrem').onclick=()=>openPrem();$('bMyCar').onclick=()=>{if(callMyCar('car'))closePause();};$('bMyBike').onclick=()=>{if(callMyCar('bike'))closePause();};
-$('bQ').onclick=()=>{Q=(Q+2)%3;applyQ();toast('画質：'+QN[Q]+(Q===0?'（影・光のにじみ・雨なし）':''),1.6);};
+$('bQ').onclick=()=>{Q=(Q+2)%3;applyQ();toast('画質：'+QN[Q]+(Q===0?'（影・光のにじみ・雨なし）':'')+'・1秒'+(TOUCH&&Q<2?30:60)+'コマ',1.6);};
 const openSpon=()=>{$('spon').style.display='flex';};$('bSpon').onclick=openSpon;$('bSpon2').onclick=openSpon;$('bSponClose').onclick=()=>{$('spon').style.display='none';};
 $('bTitle').onclick=()=>{save();location.reload();};
 $('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast((S.st||0)>=65?'自由行動：仁義の物語は完結。街は自由に歩ける':S.s2>=6?((S.st||0)?'次のストーリーは黄色い「！」へ':'第三部 開幕：天神の黄色い「！」へ'):'第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
@@ -5942,14 +5962,24 @@ let areaT=0;function update(dt){S.t+=dt;
   if(AC&&sirenG){const on=S.wanted>0&&!muted&&mode==='play';sirenG.gain.setTargetAtTime(on?.022:0,AC.currentTime,.1);if(on)sirenO.frequency.setTargetAtTime(Math.sin(S.t*7)>0?960:680,AC.currentTime,.03);}}
 const TLA=new THREE.MeshBasicMaterial({color:0x30ff90}),TLB=new THREE.MeshBasicMaterial({color:0xff3020});let tlT=0,tlS=0;
 const LPOOL=[];let lpT=0;const _lc=new THREE.Color();
-function initLights(){const n=[3,6,8][Q];for(let i=0;i<n;i++){const l=new THREE.PointLight(0xffffff,0,17,2);l.position.set(0,-50,0);scene.add(l);LPOOL.push({l,tgt:0});}}
-function updLights(dt){for(const p of LPOOL)p.l.intensity+=(p.tgt-p.l.intensity)*Math.min(1,dt*5);lpT-=dt;if(lpT>0)return;lpT=.3;
-  if(S.room||!LSRC.length){for(const p of LPOOL)p.tgt=0;return;}const T=(P&&mode!=='title'&&mode!=='loading')?(P.car||P):{x:cam.position.x,z:cam.position.z};
+function initLights(){const n=Math.max(5,[3,6,8][Q]);for(let i=0;i<n;i++){const l=new THREE.PointLight(0xffffff,0,17,2);l.position.set(0,-50,0);scene.add(l);LPOOL.push({l,tgt:0});}
+  RL=LPOOL[0].l;DISCO=LPOOL.slice(1,5).map(p=>p.l);}
+let lpRoom=false;
+function updLights(dt){if(S.room){lpRoom=true;return;}/* 部屋の中は roomLights が明かりを使う */
+  if(lpRoom){lpRoom=false;for(const p of LPOOL){p.src=null;p.tgt=0;p.l.intensity=0;p.l.distance=17;p.l.decay=2;}lpT=0;}
+  for(const p of LPOOL)p.l.intensity+=(p.tgt-p.l.intensity)*Math.min(1,dt*5);lpT-=dt;if(lpT>0)return;lpT=.3;
+  if(!LSRC.length){for(const p of LPOOL)p.tgt=0;return;}const T=(P&&mode!=='title'&&mode!=='loading')?(P.car||P):{x:cam.position.x,z:cam.position.z};
   const near=[];for(const s of LSRC){const d=Math.abs(s.x-T.x)+Math.abs(s.z-T.z);if(d<50)near.push([d,s]);}near.sort((a,b)=>a[0]-b[0]);
   const want=near.slice(0,LPOOL.length).map(n=>n[1]);const free=[];
   for(const p of LPOOL){if(p.src&&want.includes(p.src)){want.splice(want.indexOf(p.src),1);p.tgt=p.src.i*1.4;}else{p.src=null;free.push(p);}}
   for(const p of free){const s=want.shift();if(!s){p.tgt=0;continue;}p.src=s;p.l.position.set(s.x,s.y,s.z);p.l.color.copy(_lc.setHex(s.c).convertSRGBToLinear());p.l.intensity=0;p.tgt=s.i*1.4;}}
-function frame(now){requestAnimationFrame(frame);let rdt=Math.min(.05,(now-last)/1000);last=now;updRain(rdt);updLights(rdt);updWet(rdt);tlT+=rdt;if(tlT>9){tlT=0;tlS^=1;TLA.color.setHex(tlS?0xff3020:0x30ff90);TLB.color.setHex(tlS?0x30ff90:0xff3020);}if(P&&mode!=='title'&&mode!=='loading'){const T=P.car||P;moonL.position.set(T.x-45,95,T.z+35);moonL.target.position.set(T.x,0,T.z);}else{moonL.position.set(-65,95,15);moonL.target.position.set(-20,0,-20);}
+// 発熱対策（2026年12月12日）：画面の書き換えの回数に上限をつける。前は端末の画面の速さのまま描いていた（120Hz の端末では1秒120回）。
+// スマホ・タブレットは軽量・標準で1秒30回、高画質で60回。パソコンは60回。メニューや電話など、街が止まって上に画面が出ているときは1秒15回
+const TOUCH=(()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}})();
+const SLOWM=new Set(['pause','phone','shop','bag','daily','ad','confirm','link','barn','choice','title','dead']);
+const fpsCap=()=>SLOWM.has(mode)?15:(TOUCH&&Q<2?30:60);
+let lastDraw=-1e9,DRAWN=0;
+function frame(now){requestAnimationFrame(frame);const iv=1000/fpsCap();if(now-lastDraw<iv-2)return;lastDraw=now-lastDraw<iv*2?lastDraw+iv:now;DRAWN++;/* 平均がちょうど上限になるように、描いた時刻ではなく予定の時刻を進める */let rdt=Math.min(SLOWM.has(mode)?.1:.05,(now-last)/1000);/* 1秒15回のときも表示の時間（お知らせ・カード）が遅れないように */last=now;updRain(rdt);updLights(rdt);updWet(rdt);tlT+=rdt;if(tlT>9){tlT=0;tlS^=1;TLA.color.setHex(tlS?0xff3020:0x30ff90);TLB.color.setHex(tlS?0x30ff90:0xff3020);}if(P&&mode!=='title'&&mode!=='loading'){const T=P.car||P;moonL.position.set(T.x-45,95,T.z+35);moonL.target.position.set(T.x,0,T.z);}else{moonL.position.set(-65,95,15);moonL.target.position.set(-20,0,-20);}
   if(mode==='play'){let dt=rdt;if(hitstop>0){hitstop-=rdt;dt=0;}updCine(rdt);if(dt>0)update(dt*tScale);}
   else if(mode==='talk'||mode==='shop'||mode==='fade'){for(const a of actors){a.mv=0;animHuman(a,rdt*.3);}}
   if(toastT>0){toastT-=rdt;if(toastT<=0)$('toast').style.display='none';}
@@ -5983,7 +6013,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},casinoFront,FM,CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
+window.__G={CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
 }
 </script>
 </body></html>
