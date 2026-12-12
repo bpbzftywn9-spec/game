@@ -1,5 +1,5 @@
 'use strict';
-// 仁義 中洲ナイト の有料アイテム（日本円・税込）。ゲーム内通貨は売らず、アイテムを直接売る。
+// 仁義 中洲ナイト の有料アイテム（日本円・税込）。基本はアイテムを直接売る（カジノのチップだけは例外。下の CASINO を参照）。
 // id は nakasu-night/web/index.html の PREM と同じ。items.own＝買い切り（服装・武器・車・アクセサリー）、items.drink＝1杯ごとの酒代。
 const own = (id, name, desc, price) => ({ id, name, desc, price, items: { own: id } });
 const drink = (id, name, desc, price) => ({ id, name, desc, price, items: { drink: id } });
@@ -12,6 +12,23 @@ const treat = (id, venue, name, per, maxQty) => ({ id, name, desc: 'ゲーム内
 // 権利の正本はサーバー：server.js の kinkoState が支払い済みの注文（全額返金されたものを除く）から計算する。
 // タクシー回数券は購入日から6か月で期限切れ（オーナーの決定。前払式支払手段の適用除外の形にするため）。自分のバーは最大5店、屋台は最大7軒。
 const kin = (id, name, desc, price) => ({ id, name, desc, price, kinko: true, items: { kinko: id } });
+// カジノ LUNA（2026年12月12日、オーナーの指示「中洲ナイトのゲームを遊んでる途中にカジノ施設に入ってプレイする流れに切り替えて」
+// ／「チップを売って換金できるのはゲーム内のお金にする」）。もとは単体ページ「バーチャル バカラ」の商品（id はそのまま）。
+// チップはカジノの両替所でゲーム内のお金と1枚＝1円で替えられる。現実のお金・景品には換えられず、譲渡もできない。購入日から180日で期限切れ。
+// 販売は CASINO_CHIPS_APPROVED=1 のときだけ（Stripe の確認のあと、オーナーが設定する）。見た目の品は買い切り（勝ち負けに影響しない）。価格・枚数は仮。
+const chips = (id, n, price) => ({ id, name: `カジノチップ ${n.toLocaleString()}枚`, desc: 'カジノ LUNA のチップ（購入日から180日有効。換金はゲーム内のお金だけ・現実のお金や景品には換えられません・譲渡不可）', price, chipPack: true, items: { chips: n } });
+const look = (id, name, desc, price) => ({ id, name, desc: desc + '（買い切り・見た目だけ）', price, items: { own: id } });
+const CASINO = [
+  chips('bx_chips_s', 30000, 160),
+  chips('bx_chips_m', 200000, 980),
+  chips('bx_chips_l', 650000, 2940),
+  look('bx_back_dragon', 'カードの裏「金の龍」', 'カジノのバカラのカードの裏の柄', 480),
+  look('bx_back_sakura', 'カードの裏「夜桜」', 'カジノのバカラのカードの裏の柄', 480),
+  look('bx_felt_royal', 'テーブル「ロイヤルブルー」', 'カジノのバカラのテーブルの色', 600),
+  look('bx_felt_crimson', 'テーブル「クリムゾン」', 'カジノのバカラのテーブルの色', 600),
+  look('bx_felt_black', 'テーブル「ブラック＆ゴールド」', 'カジノのバカラのテーブルの色', 980),
+  look('bx_chip_gold', 'チップの柄「純金」', 'カジノのチップの見た目', 480),
+];
 module.exports = [
   own('o_white', '白スーツ「中洲の帝王」', '服装（買い切り）', 2500),
   own('o_wine', 'ワインレッドのスーツ', '服装（買い切り）', 2500),
@@ -60,4 +77,5 @@ module.exports = [
   treat('t_g_izakaya', 'g_izakaya', '居酒屋 みんなに一杯奢る', 800, 6),
   treat('t_g_bar', 'g_bar', 'バー みんなに一杯奢る', 2000, 5),
   treat('t_g_snack', 'g_snack', 'スナック みんなに一杯奢る', 1500, 4),
+  ...CASINO,
 ];

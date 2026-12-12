@@ -11,7 +11,6 @@ const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const PRODUCTS_JINGI = require('./products');
 const PRODUCTS_NAKASU = require('./products-nakasu');
-const PRODUCTS_BACCARAT = require('./products-baccarat');
 
 // ---------- config ----------
 function loadEnvFile(file) {
@@ -51,16 +50,12 @@ const GAMES = {
   jingi: { name: '仁義サンシャイン', products: PRODUCTS_JINGI, url: CFG.publicUrl + '/', monthlyLimit: CFG.monthlyLimit },
   nakasu: { name: '仁義 中洲ナイト', products: PRODUCTS_NAKASU, url: process.env.NAKASU_URL || '',
     monthlyLimit: Number(process.env.NAKASU_MONTHLY_LIMIT_JPY || 100000) },
-  // バーチャル バカラ（中洲ナイトと同じサイトの /baccarat/ に置く。BACCARAT_URL で変えられる）。見た目の品だけを売る
-  baccarat: { name: 'バーチャル バカラ', products: PRODUCTS_BACCARAT,
-    url: process.env.BACCARAT_URL || (process.env.NAKASU_URL ? process.env.NAKASU_URL.replace(/\/?$/, '/') + 'baccarat/' : ''),
-    monthlyLimit: Number(process.env.BACCARAT_MONTHLY_LIMIT_JPY || 10000) },
 };
 const PRODUCTS = Object.values(GAMES).flatMap(g => g.products);
 if (new Set(PRODUCTS.map(p => p.id)).size !== PRODUCTS.length) throw new Error('product ids must be unique across games');
 const gameOf = u => GAMES[u.game] || GAMES.jingi;
 // Browsers allowed to call the API from another origin (the 中洲ナイト site, plus CORS_ORIGINS for previews).
-const CORS_ORIGINS = new Set([originOf(GAMES.nakasu.url), originOf(GAMES.baccarat.url), ...(process.env.CORS_ORIGINS || '').split(',').map(s => originOf(s.trim()))].filter(Boolean));
+const CORS_ORIGINS = new Set([originOf(GAMES.nakasu.url), ...(process.env.CORS_ORIGINS || '').split(',').map(s => originOf(s.trim()))].filter(Boolean));
 // Seller details for the legal pages (特定商取引法). Kept in env vars, not in the repo.
 const SELLER = {
   SELLER_NAME: process.env.SELLER_NAME || '',
@@ -91,7 +86,6 @@ function salesBlockers(game) {
   if (CFG.mode !== 'stripe') return [];
   const missing = [];
   if (game === GAMES.nakasu && !GAMES.nakasu.url) missing.push('NAKASU_URL');
-  if (game === GAMES.baccarat && !GAMES.baccarat.url) missing.push('BACCARAT_URL or NAKASU_URL');
   if (!CFG.stripeKey) missing.push('STRIPE_SECRET_KEY');
   if (!CFG.webhookSecret) missing.push('STRIPE_WEBHOOK_SECRET');
   if (!SELLER.SELLER_NAME) missing.push('SELLER_NAME');
@@ -223,11 +217,11 @@ function orderPrice(prod, qty) {
   const n = Math.min(prod.maxQty || 1, Math.max(1, Math.floor(Number(qty)) || 1));
   return { price: Math.round(prod.perPerson * n * 0.9 / 100) * 100, qty: n };
 }
-// バカラのチップは購入（支払い）から180日で期限切れ。期限は受け取りの記録に入れる
+// カジノのチップは購入（支払い）から180日で期限切れ。期限は受け取りの記録に入れる
 const CHIP_DAYS = 180;
 const grantItems = (p, o) => (p.perPerson ? { ...p.items, n: o.qty || 1 } : p.chipPack ? { ...p.items, exp: now() + CHIP_DAYS * 864e5 } : p.items);
-// チップの販売は、オーナーが Stripe などに確認したあと BACCARAT_CHIPS_APPROVED=1 にするまで止める（テスト決済では売れる）
-const chipSalesOpen = () => CFG.mode !== 'stripe' || process.env.BACCARAT_CHIPS_APPROVED === '1';
+// チップの販売は、オーナーが Stripe などに確認したあと CASINO_CHIPS_APPROVED=1 にするまで止める（テスト決済では売れる）
+const chipSalesOpen = () => CFG.mode !== 'stripe' || process.env.CASINO_CHIPS_APPROVED === '1';
 
 // Idempotent: marks the order paid and records the items to hand over once.
 function fulfill(orderId) {
@@ -486,9 +480,7 @@ async function handle(req, res) {
       .replace('{{PRODUCT_ROWS}}', PRODUCTS_JINGI.map(x => row(x.name, x.desc, x.price)).join(''))
       .replace('{{PRODUCT_ROWS_EN}}', PRODUCTS_JINGI.map(x => row(x.name_en || x.name, x.desc_en || x.desc, x.price)).join(''))
       .replace('{{NAKASU_ROWS}}', PRODUCTS_NAKASU.map(x => row(x.name, x.desc, x.price, x.priceText)).join(''))
-      .replace('{{NAKASU_URL}}', esc(GAMES.nakasu.url || '#'))
-      .replace('{{BACCARAT_ROWS}}', PRODUCTS_BACCARAT.map(x => row(x.name, x.desc, x.price)).join(''))
-      .replace('{{BACCARAT_URL}}', esc(GAMES.baccarat.url || '#'));
+      .replace('{{NAKASU_URL}}', esc(GAMES.nakasu.url || '#'));
     return send(res, 200, legalHtml(html), 'text/html; charset=utf-8');
   }
   if (M === 'GET' && /^\/legal\/[a-z]+\.html$/.test(p)) {

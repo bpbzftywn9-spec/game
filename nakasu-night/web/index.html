@@ -184,7 +184,55 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
 #cutskip{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:3;padding:8px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.5);color:#fff;font-size:13px;font-weight:800;display:none}
 @media (prefers-reduced-motion:reduce){#cut img{animation:none}}
 @media (prefers-reduced-motion:reduce){#card .t,#heatname,.post{animation:none}}
-/* カジノ（2026年12月11日） */
+/* カジノ（2026年12月11日）。バカラの台は単体版「バーチャル バカラ」の画面（2026年12月12日） */
+.czp.bxw{width:min(98vw,760px);background:linear-gradient(#0b1d13,#06120b);border-color:#d4af37;padding:8px 10px}
+.bxt{position:relative;margin-top:6px;--felt:#0f5a34;--felt2:#073a20;--hi:#1c7a48;background:radial-gradient(ellipse at 50% 0%,var(--hi) 0%,var(--felt) 38%,var(--felt2) 100%);border:5px solid #4a2a12;border-radius:30px 30px 120px 120px/30px 30px 70px 70px;box-shadow:inset 0 0 0 3px #d4af37,inset 0 0 50px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.6);padding:10px 10px 14px}
+.bxt.f-royal{--felt:#163f8c;--felt2:#081c48;--hi:#2a5ab8}.bxt.f-crimson{--felt:#8a1426;--felt2:#3c0610;--hi:#b0283a}.bxt.f-black{--felt:#1c1c1e;--felt2:#060607;--hi:#34322c}
+.bxshoe{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:11px;opacity:.8}
+.bxhands{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.bxhand{border:2px solid rgba(243,217,131,.35);border-radius:14px;padding:4px 4px 6px;background:rgba(0,0,0,.12);transition:box-shadow .25s,border-color .25s}
+.bxhand.win{border-color:#f3d983;box-shadow:0 0 18px rgba(243,217,131,.6)}
+.bxhand h4{margin:0 0 4px;font:900 15px/1 serif;letter-spacing:.08em}#czP h4{color:#8cc0ff}#czB h4{color:#ff9aa6}
+.bxsc{display:inline-block;min-width:32px;margin-left:6px;padding:1px 8px;border-radius:10px;background:#000;color:#fff;font:700 15px/1.3 sans-serif;vertical-align:middle}
+.bxcards{display:flex;justify-content:center;gap:5px;min-height:86px;align-items:center}
+.bxc{position:relative;width:clamp(46px,9vw,60px);aspect-ratio:5/7;border-radius:7px;background:linear-gradient(160deg,#fffdf7,#efe8d6);color:#15151a;box-shadow:0 3px 8px rgba(0,0,0,.55);font-weight:900;animation:bxDeal .35s ease-out both}
+.bxc.red{color:#c8102e}.bxc .c{position:absolute;font-size:13px;line-height:.95;text-align:center}.bxc .tl{top:4px;left:5px}.bxc .br{bottom:4px;right:5px;transform:rotate(180deg)}
+.bxc .m{position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
+.bxc.third{margin-left:6px;box-shadow:0 0 0 2px #f3d983,0 3px 8px rgba(0,0,0,.55)}
+.bxc .bk{position:absolute;inset:0;border-radius:7px;border:3px solid #fff;transition:opacity .25s ease .3s;background:repeating-linear-gradient(45deg,#8a1a24 0 6px,#a8252f 6px 12px)}
+.bxc.open .bk{opacity:0}
+@keyframes bxDeal{from{opacity:0;transform:translate(90px,-70px) rotate(-20deg) scale(.7)}}
+.b-dragon .bxc .bk,.b-dragon .sw.bk{background:radial-gradient(circle at 50% 50%,#f3d983 0 18%,transparent 19%),repeating-radial-gradient(circle at 50% 50%,#0b0b0b 0 5px,#3a2a08 5px 7px);border-color:#d4af37}
+.b-sakura .bxc .bk,.b-sakura .sw.bk{background:radial-gradient(circle at 25% 30%,#ffd1e0 0 9%,transparent 10%),radial-gradient(circle at 70% 65%,#ffd1e0 0 9%,transparent 10%),linear-gradient(#2a1840,#120a24);border-color:#ffd1e0}
+.bxspots{display:grid;grid-template-columns:.8fr 1.25fr .9fr 1.25fr .8fr;gap:6px;margin-top:4px}
+.bxs{position:relative;min-height:74px;border:2px solid rgba(243,217,131,.75);border-radius:14px;background:rgba(0,0,0,.16);color:#fff;display:flex;flex-direction:column;align-items:center;padding:6px 2px 24px}
+.bxs span{font:900 14px/1.1 serif;letter-spacing:.04em}.bxs small{font-size:11px;opacity:.8}
+.bxs.p{border-color:#6aa8ff}.bxs.b{border-color:#ff7a8a}.bxs.t{border-color:#7ae0a0}
+.bxs.won{animation:bxGlow .5s ease-in-out 3}@keyframes bxGlow{50%{background:rgba(243,217,131,.35)}}
+.bxstk{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;font-size:12px;font-weight:900;color:#f3d983;white-space:nowrap}
+.bxstk i{width:18px;height:18px;border-radius:50%;border:3px dashed #fff}
+.bxw .czchip{width:50px;height:50px;font-size:12px;border-width:4px;border-style:dashed}
+.c-gold .czchip,.c-gold .bxstk i{background:radial-gradient(circle at 35% 30%,#fff3c0,#d4af37 45%,#8a6a10)!important;color:#2a1a00}
+.bxw #czDeal{background:linear-gradient(#e43a48,#a8121f);border-color:#ffb3ba;color:#fff}
+.bxlog{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin-top:8px;background:#0b1d13;border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:8px;text-align:left}
+.bxroad{display:grid;grid-template-rows:repeat(6,18px);grid-auto-flow:column;grid-auto-columns:18px;gap:3px;overflow-x:auto;min-height:126px}
+.bxroad i{width:18px;height:18px;border-radius:50%;font:900 10px/18px sans-serif;font-style:normal;text-align:center;color:#fff;position:relative}
+.bxroad .P{background:#2462c8}.bxroad .B{background:#c8202f}.bxroad .T{background:#1f9a52}
+.bxroad i.pp::before,.bxroad i.bp::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;border:1px solid #fff}
+.bxroad i.bp::after{background:#c8202f;right:-1px;bottom:-1px}.bxroad i.pp::before{background:#2462c8;left:-1px;top:-1px}
+.bxstats{font-size:12px;line-height:1.8;white-space:nowrap}.bxstats b{display:inline-block;min-width:30px;text-align:right}
+.czp.cage{background:linear-gradient(#2a1a08,#120a04);border-color:#d4af37;width:min(96vw,640px)}
+.cgbal{display:flex;justify-content:center;gap:18px;margin:6px 0}.cgbal div{font-size:12px}.cgbal b{display:block;font-size:20px;color:#ffe6a0}
+.czp.cage h4{margin:10px 0 2px;font-size:14px;color:#ffe6a0;text-align:left}
+.cgnote{font-size:11px;opacity:.8;line-height:1.6;text-align:left;margin:4px 0}
+.cgitems{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.cgit{border:2px solid rgba(243,217,131,.35);border-radius:12px;padding:6px;background:rgba(0,0,0,.25);display:flex;flex-direction:column;gap:4px;font-size:12px}
+.cgit.eq{border-color:#f3d983;box-shadow:0 0 10px rgba(243,217,131,.45)}.cgit b{font-size:12px;line-height:1.3}
+.cgit .czbtn{padding:6px 8px;font-size:12px}.cgit .czbtn.go{min-width:0;font-size:13px}
+.sw{height:38px;border-radius:8px;margin:0 auto;width:100%}.sw.bk{width:30px;border:3px solid #fff;background:repeating-linear-gradient(45deg,#8a1a24 0 6px,#a8252f 6px 12px)}.sw.ch{width:38px;border-radius:50%;border:4px dashed #fff}.sw.fe{border:2px solid #d4af37}
+@media(max-width:600px){.bxspots{grid-template-columns:repeat(6,minmax(0,1fr))}.bxs.pp{grid-column:1/4;grid-row:2}.bxs.bp{grid-column:4/7;grid-row:2}.bxs.p{grid-column:1/3}.bxs.t{grid-column:3/5}.bxs.b{grid-column:5/7}.bxlog{grid-template-columns:1fr}.bxw .czchip{width:44px;height:44px}}
+@media(max-height:500px){.bxcards{min-height:66px}.bxc{width:44px}.bxs{min-height:56px;padding-bottom:20px}.bxroad{min-height:0;grid-template-rows:repeat(6,14px);grid-auto-columns:14px}.bxroad i{width:14px;height:14px;line-height:14px;font-size:8px}}
+@media(prefers-reduced-motion:reduce){.bxc,.bxs.won{animation:none}}
 #casino{padding:8px;background:rgba(0,0,0,.55)}
 .czp{width:min(96vw,600px);max-height:96vh;overflow-y:auto;touch-action:pan-y;border:2px solid #d4a848;border-radius:16px;padding:10px 12px;color:#fff;box-shadow:0 0 30px rgba(212,168,72,.35);text-align:center}
 .czp.bac{background:radial-gradient(ellipse at 50% 30%,#13724a,#063a24 70%,#04261a)}
@@ -1774,7 +1822,7 @@ function buildCasinoFront(){const D=CASINO_DOOR,nx=Math.sin(D.a),nz=Math.cos(D.a
 function casinoVert(){return canvasTex(128,512,(g,W,H)=>{g.fillStyle='#14060a';g.fillRect(0,0,W,H);g.strokeStyle='#ffd84a';g.lineWidth=6;g.strokeRect(5,5,W-10,H-10);g.textAlign='center';g.textBaseline='middle';
   g.shadowColor='#ff3d8b';g.shadowBlur=18;g.fillStyle='#ffe6f0';g.font='bold 64px sans-serif';['カ','ジ','ノ'].forEach((c,i)=>g.fillText(c,W/2,80+i*92));g.shadowColor='#ffd84a';g.fillStyle='#ffe6a0';g.font='bold 40px serif';g.fillText('LUNA',W/2,H-70);});}
 async function enterCasino(){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const r=ROOMS.casino;r.out={x:CASINO_DOOR.x,z:CASINO_DOOR.z,a:CASINO_DOOR.a};
-  await enterRoom(r);casinoPop(r);card('CASINO LUNA','バカラとスロット。ゲーム内のお金で遊ぶフィクションのカジノです');refreshMarkers();}
+  await enterRoom(r);casinoPop(r);Casino.expire();card('CASINO LUNA',S.chips?'チップ '+cn(S.chips)+' 枚。バカラとスロットで遊べる':'まず奥の両替所で、所持金をチップに替える（1枚＝1円）');refreshMarkers();}
 function buildConv(r){const {cx,cz,w,d}=r,G={};const put=(k,geo)=>(G[k]||(G[k]=[])).push(geo);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
   const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||8);g.translate(cx+x,y,cz+z);put(k,g);};const blk=(x0,x1,z0,z1,h)=>BLD.push({x0:cx+x0,x1:cx+x1,z0:cz+z0,z1:cz+z1,h});
   const PC=['pR','pY','pB','pG','pW','pO','pP','pK'];const pc=i=>PC[((i*2654435761)>>>0)%PC.length];
@@ -2638,7 +2686,7 @@ let mode='loading',tScale=1,hitstop=0,shake=0,camYaw=0,camLookT=0,mission=null,r
 // ロープ（道具。2026年11月30日、オーナーの指示）。2026年12月8日から使い捨て（オーナーの指示）：1回降りると1本なくなる。50本まで持てる（BAGMAX）。S.tools.rope は本数：屋上の端で「ロープで降りる」と、落下のダメージなしで下まで降りる
 const ROPE_ITEM=['ロープ（道具）',3000,'屋上の端で「ロープで降りる」。使い捨て（1回で1本なくなる。50本まで）',()=>{const n=ropeN();if(n>=BAGMAX)return 'ロープは'+BAGMAX+'本まで';S.tools.rope=n+1;setTimeout(()=>toast('ロープ 残り'+ropeN()+'本（屋上の端に立つと「ロープで降りる」が出る。1回で1本使う）',3.2),1500);}];
 const ropeN=()=>Math.max(0,S.tools.rope|0);
-const S={tools:{},bag:{},swords:{},luxc:{},followers:0,posts:[],msgs:{},ms:[],venue:null,clock:20*60,gotGrants:[],own:{},eq:{outfit:null,weapon:null,car:null,bike:null,acc:[]},t:0,money:0,ch:0,subs:{},maxhp:100,atk:1,wanted:0,lostT:0,seen:false,crimeCd:0,room:null,goal:null,goalLabel:'',boss:null,cine:null,nextEnc:60,target:null,targetT:0,news:'天神ビジョン　今夜の博多は晴れ。中洲の屋台は通常営業中。夜のディズニーランド・BAR YAHMANは中洲2丁目で深夜営業中！',flicker:0};
+const S={chips:0,chipLots:[],bx:{back:'',felt:'',chip:''},tools:{},bag:{},swords:{},luxc:{},followers:0,posts:[],msgs:{},ms:[],venue:null,clock:20*60,gotGrants:[],own:{},eq:{outfit:null,weapon:null,car:null,bike:null,acc:[]},t:0,money:0,ch:0,subs:{},maxhp:100,atk:1,wanted:0,lostT:0,seen:false,crimeCd:0,room:null,goal:null,goalLabel:'',boss:null,cine:null,nextEnc:60,target:null,targetT:0,news:'天神ビジョン　今夜の博多は晴れ。中洲の屋台は通常営業中。夜のディズニーランド・BAR YAHMANは中洲2丁目で深夜営業中！',flicker:0};
 function makePlayer(){P=spawnActor('player',POS.start.x,POS.start.z,{look:'player',hp:100});P.a=Math.PI/2;P.heat=0;P.act=null;P.queue=null;P.combo=0;P.comboT=0;P.dodge=0;P.inv=0;P.downT=0;P.car=null;P.dcd=0;P.regenT=0;}
 
 // ================= UI =================
@@ -3266,7 +3314,7 @@ function aiDealer(e,dt){e.mv=0;const d=dist(e,P);
 const MAINLOC=[POS.snack,POS.snack,POS.snack,POS.snack,POS.yahman,POS.yatai,POS.bridge];
 function refreshMarkers(){if(!markers.length){makeMarker('main',POS.snack,'main');makeMarker('sub',POS.sSnatch,'snatch','話す');makeMarker('sub',POS.sDrunk,'drunk','話す');makeMarker('sub',POS.sFight,'fight','話す');
     makeMarker('shop',DEALER.door,'dealer','車を見る');makeMarker('shop',{x:-3.4,z:12+2*9.2+1.6},'yatai','屋台');makeMarker('shop',{x:-3.4,z:12+4*9.2+1.6},'yatai','屋台');makeMarker('shop',POS.shopN,'conv','入る');makeMarker('shop',{x:POS.yahman.x+2.2,z:POS.yahman.z},'yahman','入る');makeMarker('shop',{x:2.4,z:-34},'izakaya','入る');makeMarker('shop',{x:-99.8,z:-52},'club','入る');
-    for(const v in VENUES){const r=ROOMS[VENUES[v].room];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'cnt_'+v,'注文');c.venue=v;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'exit_'+v,'出る');x.venue=v;}makeMarker('shop',POS.shopT,'conv','入る');makeMarker('shop',{x:CASINO_DOOR.x+Math.sin(CASINO_DOOR.a)*.6,z:CASINO_DOOR.z+Math.cos(CASINO_DOOR.a)*.6},'casino','カジノに入る');{const R=ROOMS.casino;CAS_BAC.forEach(([tx,tz],k)=>{const c=makeMarker('shop',{x:R.cx+tx,z:R.cz+tz-2.75},'cz_b'+k,k?'VIP バカラ':'バカラ');c.room='casino';c.cas={g:'bac',k};});[[CAS_ISL[0]-1.95,-2.75,0,'スロット'],[CAS_SLOT1[0]-1.9,2.75,1,'スロット（高額）']].forEach(([x,z,k,l])=>{const c=makeMarker('shop',{x:R.cx+x,z:R.cz+z},'cz_s'+k,l);c.room='casino';c.cas={g:'slot',k};});const x=makeMarker('exit',{x:R.cx-5.5,z:R.cz-R.d/2+1.2},'cz_exit','出る');x.room='casino';}{const R=ROOMS.conv;const c=makeMarker('shop',{x:R.cx+3.6,z:R.cz-1.9},'cv_buy','買う');c.room='conv';const x=makeMarker('exit',{x:R.cx-R.w/2+1.95,z:R.cz-R.d/2+1.3},'cv_exit','出る');x.room='conv';}for(const k in SUBP)makeMarker('sub',subp(k),k,'話す');makeMarker('shop',{x:POS.snack.x,z:POS.snack.z+3},'snack','入る');
+    for(const v in VENUES){const r=ROOMS[VENUES[v].room];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'cnt_'+v,'注文');c.venue=v;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'exit_'+v,'出る');x.venue=v;}makeMarker('shop',POS.shopT,'conv','入る');makeMarker('shop',{x:CASINO_DOOR.x+Math.sin(CASINO_DOOR.a)*.6,z:CASINO_DOOR.z+Math.cos(CASINO_DOOR.a)*.6},'casino','カジノに入る');{const R=ROOMS.casino;CAS_BAC.forEach(([tx,tz],k)=>{const c=makeMarker('shop',{x:R.cx+tx,z:R.cz+tz-2.75},'cz_b'+k,k?'VIP バカラ':'バカラ');c.room='casino';c.cas={g:'bac',k};});[[CAS_ISL[0]-1.95,-2.75,0,'スロット'],[CAS_SLOT1[0]-1.9,2.75,1,'スロット（高額）']].forEach(([x,z,k,l])=>{const c=makeMarker('shop',{x:R.cx+x,z:R.cz+z},'cz_s'+k,l);c.room='casino';c.cas={g:'slot',k};});{const c=makeMarker('shop',{x:R.cx,z:R.cz+R.d/2-3.9},'cz_cash','両替所');c.room='casino';c.cas={g:'cash'};}const x=makeMarker('exit',{x:R.cx-5.5,z:R.cz-R.d/2+1.2},'cz_exit','出る');x.room='casino';}{const R=ROOMS.conv;const c=makeMarker('shop',{x:R.cx+3.6,z:R.cz-1.9},'cv_buy','買う');c.room='conv';const x=makeMarker('exit',{x:R.cx-R.w/2+1.95,z:R.cz-R.d/2+1.3},'cv_exit','出る');x.room='conv';}for(const k in SUBP)makeMarker('sub',subp(k),k,'話す');makeMarker('shop',{x:POS.snack.x,z:POS.snack.z+3},'snack','入る');
     for(const [k,lab] of [['gRamen','注文'],['gCafe','注文'],['gShop','買う'],['gSake','買う']]){const r=ROOMS[k];const c=makeMarker('shop',{x:r.cx,z:r.cz+r.d/2-4.3},'gc_'+k,lab);c.room=k;const x=makeMarker('exit',{x:r.cx-r.w/2+1.3,z:r.cz-r.d/2+1.2},'gx_'+k,'出る');x.room=k;}
     {const M=ROOMS.mall;for(const [id,side,dz,lab] of MALLB){const c=makeMarker('shop',side?{x:M.cx+side*(M.w/2-4.2),z:M.cz+dz}:{x:M.cx+dz,z:M.cz+M.d/2-3.6},'mb_'+id,lab);c.room='mall';c.booth=id;}const x=makeMarker('exit',{x:M.cx-M.w/2+1.3,z:M.cz-M.d/2+1.2},'gx_mall','出る');x.room='mall';}
     {const M=ROOMS.dept;for(const [id] of MALLB){const q=DEPTB[id];const c=makeMarker('shop',{x:M.cx+q[0],z:M.cz+q[1]},'db_'+id,q[2]);c.room='dept';c.booth=id;}const x=makeMarker('exit',{x:M.cx-4.5,z:M.cz-M.d/2+1.1},'gx_dept','出る');x.room='dept';}
@@ -3354,21 +3402,55 @@ function openBooth(id){if(id==='katana'){if(katanaOpen())openKatana();else toast
 // 商業施設の入口（名前はすべて一般的な呼び方。実在の施設名は使わない）
 const MALLDOORS=[{x:150.4,z:48,ry:-Math.PI/2,cat:'mall',nm:'運河沿いのショッピングモール'},{x:228.6,z:5.5,ry:-Math.PI/2,cat:'mall',nm:'博多駅の駅ビル'},{x:-122.6,z:-133,ry:Math.PI/2,cat:'mall',nm:'天神の百貨店'}];
 function nearShopDoor(){let best=null,bd=1.4;const fx=Math.sin(P.a),fz=Math.cos(P.a);for(const d of SHOPDOORS){const dx=d.x-P.x,dz=d.z-P.z;if(Math.abs(dx)>bd||Math.abs(dz)>bd)continue;const dd=Math.hypot(dx,dz);if(dd<bd&&-(fx*Math.sin(d.ry)+fz*Math.cos(d.ry))>.25){bd=dd;best=d;}}return best;}
-/* カジノのゲーム（2026年12月11日）：バカラとスロット。賭けるのはゲーム内のお金だけ（課金で買えるものではない。現実のお金には換えられない）。
+/* カジノのゲーム（2026年12月11日）：バカラとスロット。
+   2026年12月12日（オーナーの指示「中洲ナイトのゲームを遊んでる途中にカジノ施設に入ってプレイする流れに切り替えて」）：
+   単体ページだった「バーチャル バカラ」をカジノに入れた。カジノの中はチップで遊ぶ。チップは奥の両替所で所持金と1枚＝1円で替える（換金もゲーム内のお金だけ）。
+   チップは課金でも買える（PREM の bx_chips_*。購入日から180日で期限切れ。期限の早いものから使う。本番の販売は決済サーバーの CASINO_CHIPS_APPROVED=1 まで止まる）。
+   現実のお金・景品には換えられない。バカラの台の見た目（カードの裏・テーブル・チップの柄）は買い切りの課金アイテム（S.bx）。
    バカラ：8組のカード（残り26枚で切り直し）・ふつうのルール（3枚目の引き方を含む）。配当 PLAYER 1:1／BANKER 0.95:1／TIE 8:1（引き分けは PLAYER・BANKER を返す）／ペア 11:1。
    スロット：3リール1ライン。7・💎・⭐・🔔・🍉・🍋・🍒 の重みは 1〜7。3つそろい ×777・×150・×60・×30・×20・×12・×8、7💎⭐のまぜこぜ ×8、🍒2つ ×2（還元率 約95.5%、当たり 約18.5%）。
-   勝った分は addMoney(…,'casino')（シノギ倍増の対象外）。収支は S.cas に残す */
+   収支（チップ）は S.cas に残す */
 const CAS={bac:[{id:'bac',n:'バカラ',chips:[1000,5000,10000,50000],max:100000},{id:'vip',n:'VIP バカラ',chips:[10000,50000,100000,500000],max:2000000,need:100000}],
   slot:[{id:'lucky',n:'LUCKY SEVEN',bets:[100,500,1000],col:'#ff3d8b'},{id:'high',n:'HIGH LIMIT',bets:[1000,5000,10000],col:'#3de0ff'}]};
+const CHIP_COL=['#2462c8','#7a2ab8','#c8202f','#1f1f22'],CHIP_LIFE=180*864e5;
+const BX_SKINS=['bx_back_dragon','bx_back_sakura','bx_felt_royal','bx_felt_crimson','bx_felt_black','bx_chip_gold'],BX_PACKS=['bx_chips_s','bx_chips_m','bx_chips_l'];
+const cn=n=>Math.floor(n).toLocaleString('ja-JP');
 const SLOTSYM=['7','💎','⭐','🔔','🍉','🍋','🍒'],SLOTW=[1,2,3,4,5,6,7],SLOTPAY=[777,150,60,30,20,12,8],SLOTMIX=8,SLOTCH2=2;
 const Casino={shoe:[],road:[],busy:false,auto:false,
   stat(){return S.cas||(S.cas={net:0,big:0,n:0});},
   open(html,cls){mode='shop';const o=$('casino');o.style.display='flex';const b=$('czBox');b.className='czp '+(cls||'');b.innerHTML=html;return b;},
   close(){if(this.busy&&!this.auto)return;this.auto=false;this.busy=false;$('casino').style.display='none';mode='play';save();},
-  money(){const e=$('czMoney');if(e)e.textContent=fmt(S.money);},
-  head(t,sub){return `<div class="czh"><div><b class="dg">${t}</b><small>${sub}</small></div><div class="czm">所持金 <b id="czMoney">${fmt(S.money)}</b></div><button class="czx" id="czClose">✕</button></div>`;},
-  foot(){const s=this.stat();return `<div class="czf">今日までの収支 <b class="${s.net>=0?'pos':'neg'}">${s.net>=0?'+':'-'}${fmt(Math.abs(s.net))}</b>　ゲーム内のお金で遊ぶフィクションです。現実のお金には換えられません。</div>`;},
-  settle(bet,back){const s=this.stat();if(back>0)addMoney(back,'casino');s.net+=back-bet;s.n++;if(back-bet>s.big)s.big=back-bet;this.money();},
+  // ---------------- チップ ----------------
+  /* 増やす。exp があれば購入したチップ（期限つき） */
+  addChips(n,exp){n=Math.floor(n);if(n<=0)return;S.chips+=n;if(exp)S.chipLots.push({n,exp});},
+  /* 減らす（賭け・換金）。購入したチップの期限の早いものから使う */
+  useChips(n){S.chips=Math.max(0,S.chips-n);S.chipLots.sort((a,b)=>a.exp-b.exp);for(const l of S.chipLots){const k=Math.min(l.n,n);l.n-=k;n-=k;if(!n)break;}S.chipLots=S.chipLots.filter(l=>l.n>0);},
+  /* 期限が過ぎた購入チップを消す（両替所・台を開くとき・セーブを読んだとき） */
+  expire(){if(this.busy)return 0;const t=Date.now();let gone=0;S.chipLots=S.chipLots.filter(l=>{if(l.exp>t)return true;gone+=l.n;return false;});if(gone){gone=Math.min(gone,S.chips);S.chips-=gone;if(gone)toast('期限（購入日から180日）が過ぎた購入チップ '+cn(gone)+' 枚が消えた',3);save();}return gone;},
+  paidLeft(){return Math.min(S.chips,S.chipLots.reduce((a,l)=>a+l.n,0));},
+  money(){const e=$('czMoney');if(e)e.textContent=cn(S.chips-(this.bets&&$('czCur')?this.sum():0));const c=$('czCur');if(c)c.textContent=cn(this.sum());},
+  head(t,sub){return `<div class="czh"><div><b class="dg">${t}</b><small>${sub}</small></div><div class="czm">チップ <b id="czMoney">${cn(S.chips)}</b></div><button class="czx" id="czClose">✕</button></div>`;},
+  foot(){const s=this.stat();return `<div class="czf">これまでの収支 <b class="${s.net>=0?'pos':'neg'}">${s.net>=0?'+':'-'}${cn(Math.abs(s.net))} 枚</b>　チップは両替所でゲーム内のお金に替えられます。現実のお金・景品には換えられません。</div>`;},
+  settle(bet,back){const s=this.stat();if(back>0)S.chips+=back;s.net+=back-bet;s.n++;if(back-bet>s.big)s.big=back-bet;this.money();},
+  /* チップが足りないとき：両替所を開く */
+  needChips(min){toast('チップが足りない。両替所で所持金をチップに替えよう',2.4);this.openCage();},
+  // ---------------- 両替所 ----------------
+  openCage(){this.expire();this.T=null;this.bets=null;
+    const own=id=>S.own[id],pr=id=>Net.prices[id]||PREM[id].yen,off=Pay.mode==='off',pl=this.paidLeft(),e=S.chipLots.length?Math.min(...S.chipLots.map(l=>l.exp)):0;
+    const amt=(v,k)=>`<button class="czbtn" data-${k}="${v}">${v==='all'?'全部':cn(v)}</button>`;
+    const b=this.open(this.head('💱 CASHIER 両替所','チップ 1枚＝1円。カジノの中はチップで遊ぶ')+
+      `<div class="cgbal"><div>所持金<b>${fmt(S.money)}</b></div><div>チップ<b>${cn(S.chips)} 枚</b></div></div>`+(pl?`<div class="cgnote" style="text-align:center">うち購入チップ ${cn(pl)} 枚（期限 ${fmtDate(e)} のものから使う）</div>`:'')+
+      `<h4>所持金 → チップ</h4><div class="czrow">${[10000,100000,1000000,'all'].map(v=>amt(v,'in')).join('')}</div>
+      <h4>チップ → 所持金（換金）</h4><div class="czrow">${[10000,100000,1000000,'all'].map(v=>amt(v,'out')).join('')}</div>
+      <h4>チップを買う</h4><div class="cgitems">${BX_PACKS.map(id=>{const it=PREM[id],ok=!off&&!Net.off[id];return `<div class="cgit"><div class="sw ch" style="background:radial-gradient(circle at 35% 30%,#fff3c0,#d4af37 45%,#8a6a10)"></div><b>${it.n}</b><span>${yenTx(pr(id))}（税込）</span><button class="czbtn go" data-buy="${id}" ${ok?'':'disabled'}>${ok?'購入':'準備中'}</button></div>`;}).join('')}</div>
+      <p class="cgnote">購入したチップは購入日から180日有効（期限が過ぎた分は消えます）。チップはこの両替所でゲーム内のお金に替えられますが、現実のお金・景品には換えられず、人に譲ることもできません。</p>
+      <h4>バカラの台の見た目（買い切り・勝ち負けには影響しません）</h4><div class="cgitems">${BX_SKINS.map(id=>{const it=PREM[id],o=own(id),eq=S.bx[it.k]===id;return `<div class="cgit${eq?' eq':''}">${this.swatch(id)}<b>${it.n}</b>${o?`<button class="czbtn" data-eq="${id}">${eq?'使用中（外す）':'使う'}</button>`:`<span>${yenTx(pr(id))}（税込）</span><button class="czbtn go" data-buy="${id}" ${off?'disabled':''}>${off?'準備中':'購入'}</button>`}</div>`;}).join('')}</div>`+this.foot(),'cage');
+    b.querySelectorAll('[data-in]').forEach(e=>e.onclick=()=>{const v=e.dataset.in==='all'?Math.floor(S.money):+e.dataset.in;if(v<=0||v>S.money){toast('お金が足りない',1.6);return;}S.money-=v;this.addChips(v);SFX.coin();updHUD();save();this.openCage();});
+    b.querySelectorAll('[data-out]').forEach(e=>e.onclick=()=>{const v=e.dataset.out==='all'?S.chips:+e.dataset.out;if(v<=0||v>S.chips){toast('チップが足りない',1.6);return;}this.useChips(v);addMoney(v,'casino');SFX.coin();updHUD();save();this.openCage();});
+    b.querySelectorAll('[data-eq]').forEach(e=>e.onclick=()=>{SFX.ui();equip(e.dataset.eq);this.openCage();});
+    b.querySelectorAll('[data-buy]').forEach(e=>e.onclick=async()=>{const id=e.dataset.buy;if(await Pay.buy(id)){premGrant(id);}this.openCage();});
+    $('czClose').onclick=()=>this.close();},
+  swatch(id){const it=PREM[id];if(it.k==='back')return `<div class="b-${it.v}" style="display:contents"><div class="sw bk"></div></div>`;if(it.k==='felt')return `<div class="sw fe" style="background:${it.c}"></div>`;return `<div class="sw ch" style="background:radial-gradient(circle at 35% 30%,#fff3c0,#d4af37 45%,#8a6a10)"></div>`;},
   // ---------------- バカラ ----------------
   newShoe(){const s=[];for(let d=0;d<8;d++)for(let su=0;su<4;su++)for(let r=1;r<=13;r++)s.push({r,su});for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]];}this.shoe=s;this.road=[];},
   draw(){if(this.shoe.length<1)this.newShoe();return this.shoe.pop();},
@@ -3381,49 +3463,62 @@ const Casino={shoe:[],road:[],busy:false,auto:false,
     if(pt<8&&bt<8){if(pt<=5){p3=this.draw();p.push(p3);}if(this.bankerDraws(bt,p3))b.push(this.draw());}
     pt=this.tot(p);bt=this.tot(b);return {p,b,pt,bt,win:pt>bt?'P':bt>pt?'B':'T',pp:p[0].r===p[1].r,bp:b[0].r===b[1].r};},
   payout(bets,R){let back=0;if(R.win==='P')back+=bets.P*2;if(R.win==='B')back+=Math.floor(bets.B*1.95);if(R.win==='T')back+=bets.T*9+bets.P+bets.B;if(R.pp)back+=bets.PP*12;if(R.bp)back+=bets.BP*12;return back;},
-  cardHTML(c,i){const s='♠♥♦♣'[c.su],red=c.su===1||c.su===2,r={1:'A',11:'J',12:'Q',13:'K'}[c.r]||c.r;return `<div class="czc${red?' red':''}" style="animation-delay:${i*.05}s"><span>${r}</span><i>${s}</i></div>`;},
-  openBac(k){const T=CAS.bac[k];if(T.need&&S.money<T.need){toast('VIP の台は所持金 '+fmt(T.need)+' 以上から',2.4);return;}
-    if(!this.shoe.length)this.newShoe();this.T=T;this.bets={P:0,B:0,T:0,PP:0,BP:0};this.last=this.last||null;this.chip=T.chips[0];
-    const b=this.open(this.head('🂡 '+T.n,'最低 '+fmt(T.chips[0])+'・最高 '+fmt(T.max))+
-      `<div class="czt"><div class="czhand" id="czP"><h4>PLAYER <b id="czPt"></b></h4><div class="czcards" id="czPc"></div></div><div class="czhand" id="czB"><h4>BANKER <b id="czBt"></b></h4><div class="czcards" id="czBc"></div></div></div>
+  cardHTML(c,third){const s='♠♥♦♣'[c.su],red=c.su===1||c.su===2,r={1:'A',11:'J',12:'Q',13:'K'}[c.r]||c.r;return `<div class="bxc${red?' red':''}${third?' third':''}"><div class="c tl">${r}<br>${s}</div><div class="m">${s}</div><div class="c br">${r}<br>${s}</div><div class="bk"></div></div>`;},
+  chipCol(v){const c=this.T.chips;let k=0;c.forEach((x,i)=>{if(v>=x)k=i;});return CHIP_COL[k];},
+  skinCls(){const x=S.bx||{},v=id=>id&&PREM[id]?PREM[id].v:'';return {felt:x.felt?' f-'+v(x.felt):'',body:(x.back?' b-'+v(x.back):'')+(x.chip?' c-'+v(x.chip):'')};},
+  openBac(k){this.expire();const T=CAS.bac[k];if(T.need&&S.chips<T.need){toast('VIP の台はチップ '+cn(T.need)+' 枚以上から',2.4);if(S.chips+S.money>=T.need)this.openCage();return;}
+    if(S.chips<T.chips[0]){this.needChips();return;}
+    if(!this.shoe.length)this.newShoe();this.T=T;this.bets={P:0,B:0,T:0,PP:0,BP:0};this.hist=[];this.res=null;this.last=this.lastK===k?this.last:null;this.lastK=k;this.chip=T.chips[0];const sk=this.skinCls();
+    const b=this.open(`<div class="czh"><div><b class="dg">♠ ${T.n} ♦</b><small>1回 ${cn(T.chips[0])}〜${cn(T.max)} 枚</small></div><div class="czm">チップ <b id="czMoney"></b></div><div class="czm">賭け <b id="czCur">0</b></div><button class="czx" id="czClose">✕</button></div>
+      <div class="bxt${sk.felt}" id="bxT"><div class="bxshoe">シュー <span id="bxLeft"></span> 枚</div>
+      <div class="bxhands"><div class="bxhand" id="czP"><h4>PLAYER<span class="bxsc" id="czPt">–</span></h4><div class="bxcards" id="czPc"></div></div><div class="bxhand" id="czB"><h4>BANKER<span class="bxsc" id="czBt">–</span></h4><div class="bxcards" id="czBc"></div></div></div>
       <div class="czmsg" id="czMsg">チップを選んで、賭ける場所をタップ</div>
-      <div class="czspots">${[['PP','P ペア','11:1'],['P','PLAYER','1:1'],['T','TIE','8:1'],['B','BANKER','0.95:1'],['BP','B ペア','11:1']].map(([id,n,o])=>`<button class="czs s${id}" data-k="${id}"><span>${n}</span><small>${o}</small><b id="czb${id}"></b></button>`).join('')}</div>
-      <div class="czrow"><div class="czchips">${T.chips.map(v=>`<button class="czchip" data-v="${v}">${v>=10000?v/10000+'万':v/1000+'千'}</button>`).join('')}</div>
-      <button class="czbtn" id="czClr">取り消し</button><button class="czbtn" id="czRe">前と同じ</button><button class="czbtn go" id="czDeal">配る</button></div>
-      <div class="czroad" id="czRoad"></div>`+this.foot(),'bac');
+      <div class="bxspots">${[['PP','P ペア','11:1','pp'],['P','PLAYER','1:1','p'],['T','TIE','8:1','t'],['B','BANKER','0.95:1','b'],['BP','B ペア','11:1','bp']].map(([id,n,o,c])=>`<button class="bxs czs ${c}" data-k="${id}"><span>${n}</span><small>${o}</small><div class="bxstk" id="czb${id}"></div></button>`).join('')}</div>
+      <div class="czrow"><div class="czchips">${T.chips.map((v,i)=>`<button class="czchip" data-v="${v}" style="background:${CHIP_COL[i]}">${v>=10000?v/10000+'万':v/1000+'千'}</button>`).join('')}</div>
+      <button class="czbtn" id="czUndo">1つ戻す</button><button class="czbtn" id="czClr">クリア</button><button class="czbtn" id="czRe">前と同じ</button><button class="czbtn go" id="czDeal">DEAL</button></div></div>
+      <div class="bxlog"><div><div class="bxroad" id="czRoad"></div></div><div class="bxstats" id="bxStats"></div></div>`+this.foot(),'bac bxw'+sk.body);
     b.querySelectorAll('.czchip').forEach(e=>e.onclick=()=>{SFX.ui();this.chip=+e.dataset.v;this.drawBac();});
     b.querySelectorAll('.czs').forEach(e=>e.onclick=()=>this.bet(e.dataset.k));
-    $('czClr').onclick=()=>{if(this.busy)return;SFX.ui();for(const k in this.bets)this.bets[k]=0;this.drawBac();};
-    $('czRe').onclick=()=>{if(this.busy||!this.last)return;const s=Object.values(this.last).reduce((a,b)=>a+b,0);if(s>S.money){toast('お金が足りない',1.6);return;}if(s>this.T.max){toast('この台の最高は '+fmt(this.T.max),1.6);return;}SFX.ui();this.bets={...this.last};this.drawBac();};
+    $('czUndo').onclick=()=>{if(this.busy||!this.hist.length)return;SFX.ui();const [k,v]=this.hist.pop();this.bets[k]-=v;this.drawBac();};
+    $('czClr').onclick=()=>{if(this.busy)return;SFX.ui();for(const k in this.bets)this.bets[k]=0;this.hist=[];this.drawBac();};
+    $('czRe').onclick=()=>{if(this.busy||!this.last)return;const s=Object.values(this.last).reduce((a,b)=>a+b,0);if(s>S.chips){toast('チップが足りない',1.6);return;}if(s>this.T.max){toast('この台の最高は '+cn(this.T.max)+' 枚',1.6);return;}SFX.ui();this.clearHands();this.bets={...this.last};this.hist=Object.entries(this.bets).filter(([,v])=>v).map(([k,v])=>[k,v]);this.drawBac();};
     $('czDeal').onclick=()=>this.playBac();$('czClose').onclick=()=>this.close();this.drawBac();},
-  sum(){return Object.values(this.bets).reduce((a,b)=>a+b,0);},
-  bet(k){if(this.busy)return;const s=this.sum()+this.chip;if(s>S.money){toast('お金が足りない',1.6);return;}if(s>this.T.max){toast('この台の最高は '+fmt(this.T.max),1.6);return;}
-    SFX.coin();this.bets[k]+=this.chip;if(this.res){$('czPc').innerHTML=$('czBc').innerHTML='';$('czPt').textContent=$('czBt').textContent='';$('czP').className=$('czB').className='czhand';this.res=null;}this.drawBac();},
+  sum(){return this.bets?Object.values(this.bets).reduce((a,b)=>a+b,0):0;},
+  clearHands(){if(!this.res)return;$('czPc').innerHTML=$('czBc').innerHTML='';$('czPt').textContent=$('czBt').textContent='–';$('czP').className=$('czB').className='bxhand';document.querySelectorAll('#czBox .bxs.won').forEach(e=>e.classList.remove('won'));this.res=null;},
+  bet(k){if(this.busy)return;const s=this.sum()+this.chip;if(s>S.chips){toast('チップが足りない（両替所で替えられる）',1.8);return;}if(s>this.T.max){toast('この台の最高は '+cn(this.T.max)+' 枚',1.6);return;}
+    SFX.coin();this.clearHands();this.bets[k]+=this.chip;this.hist.push([k,this.chip]);$('czMsg').textContent='DEAL で配ります';this.drawBac();},
   drawBac(){document.querySelectorAll('#czBox .czchip').forEach(e=>e.classList.toggle('on',+e.dataset.v===this.chip));
-    for(const k in this.bets){const e=$('czb'+k);if(e)e.textContent=this.bets[k]?fmt(this.bets[k]):'';}
-    const s=this.sum();$('czDeal').disabled=this.busy||!s;$('czDeal').textContent=s?'配る '+fmt(s):'配る';
-    $('czRoad').innerHTML=this.road.slice(-36).map(w=>`<i class="r${w}">${w==='T'?'T':w==='P'?'P':'B'}</i>`).join('')||'<small>この台の結果がここに並ぶ（カードの残り '+this.shoe.length+' 枚）</small>';this.money();},
-  async playBac(){const bet=this.sum();if(this.busy||!bet)return;if(bet>S.money){toast('お金が足りない',1.6);return;}
-    this.busy=true;S.money-=bet;this.money();this.last={...this.bets};this.drawBac();const R=this.deal();this.res=R;
-    const pc=$('czPc'),bc=$('czBc'),msg=$('czMsg');pc.innerHTML=bc.innerHTML='';$('czPt').textContent=$('czBt').textContent='';$('czP').className=$('czB').className='czhand';msg.textContent='カードを配ります…';
-    const show=async(el,c,tEl,h)=>{el.insertAdjacentHTML('beforeend',this.cardHTML(c,0));tone(520,.05,'triangle',.06);tEl.textContent=this.tot(h);await czWait(380);};
+    for(const k in this.bets){const e=$('czb'+k);if(e)e.innerHTML=this.bets[k]?`<i style="background:${this.chipCol(this.bets[k])}"></i>${cn(this.bets[k])}`:'';}
+    const s=this.sum();$('czDeal').disabled=this.busy||!s;$('czUndo').disabled=this.busy||!this.hist.length;$('czClr').disabled=this.busy||!s;$('czRe').disabled=this.busy||!this.last||s>0;$('bxLeft').textContent=this.shoe.length;
+    const R=$('czRoad');R.innerHTML=this.road.slice(-72).map(x=>`<i class="${x[0]}${x.includes('p')?' pp':''}${x.includes('b')?' bp':''}">${x[0]}</i>`).join('');R.scrollLeft=1e6;
+    const n=this.road.length||1,c=k=>this.road.filter(x=>x[0]===k).length;
+    $('bxStats').innerHTML=`このシュー<br>PLAYER <b>${c('P')}</b> (${Math.round(c('P')/n*100)}%)<br>BANKER <b>${c('B')}</b> (${Math.round(c('B')/n*100)}%)<br>TIE <b>${c('T')}</b> (${Math.round(c('T')/n*100)}%)`;this.money();},
+  async playBac(){const bet=this.sum();if(this.busy||!bet)return;if(bet>S.chips){toast('チップが足りない',1.6);return;}
+    this.busy=true;this.useChips(bet);this.last={...this.bets};this.hist=[];const bets={...this.bets};for(const k in this.bets)this.bets[k]=0;this.drawBac();
+    for(const k in bets){const e=$('czb'+k);if(e)e.innerHTML=bets[k]?`<i style="background:${this.chipCol(bets[k])}"></i>${cn(bets[k])}`:'';}$('czCur').textContent=cn(bet);
+    const msg=$('czMsg');if(this.shoe.length<26){msg.textContent='シューを切り直します…';this.newShoe();this.drawBac();await czWait(600);}
+    const R=this.deal();this.res=R;
+    const pc=$('czPc'),bc=$('czBc');pc.innerHTML=bc.innerHTML='';$('czPt').textContent=$('czBt').textContent='–';$('czP').className=$('czB').className='bxhand';msg.textContent='カードを配ります…';
+    const show=async(el,c,tEl,h,third)=>{el.insertAdjacentHTML('beforeend',this.cardHTML(c,third));const cd=el.lastElementChild;tone(520,.05,'triangle',.06);setTimeout(()=>cd.classList.add('open'),40);await czWait(300);tEl.textContent=this.tot(h);$('bxLeft').textContent=this.shoe.length;await czWait(380);};
     const P=[],B=[];for(let i=0;i<2;i++){P.push(R.p[i]);await show(pc,R.p[i],$('czPt'),P);B.push(R.b[i]);await show(bc,R.b[i],$('czBt'),B);}
-    if(R.p.length>2){msg.textContent='PLAYER が3枚目を引く';await czWait(350);P.push(R.p[2]);await show(pc,R.p[2],$('czPt'),P);}
-    if(R.b.length>2){msg.textContent='BANKER が3枚目を引く';await czWait(350);B.push(R.b[2]);await show(bc,R.b[2],$('czBt'),B);}
-    const back=this.payout(this.bets,R);this.settle(bet,back);this.road.push(R.win);
-    $('czP').className='czhand'+(R.win==='P'?' win':'');$('czB').className='czhand'+(R.win==='B'?' win':'');
-    const nm={P:'PLAYER の勝ち',B:'BANKER の勝ち',T:'引き分け（TIE）'}[R.win]+(R.pp?'・P ペア':'')+(R.bp?'・B ペア':'');
-    msg.innerHTML=`${nm}　${R.pt} 対 ${R.bt}　<b class="${back>=bet?'pos':'neg'}">${back>bet?'+'+fmt(back-bet):back===bet?'±0':'-'+fmt(bet-back)}</b>`;
-    if(back>bet){SFX.coin();if(back-bet>=50000)czFanfare();}else tone(180,.25,'sawtooth',.05,120);
-    for(const k in this.bets)this.bets[k]=0;this.busy=false;this.drawBac();save();},
+    if(R.p.length>2){msg.textContent='PLAYER が3枚目を引く';await czWait(300);P.push(R.p[2]);await show(pc,R.p[2],$('czPt'),P,1);}
+    if(R.b.length>2){msg.textContent='BANKER が3枚目を引く';await czWait(300);B.push(R.b[2]);await show(bc,R.b[2],$('czBt'),B,1);}
+    const back=this.payout(bets,R);this.settle(bet,back);this.road.push(R.win+(R.pp?'p':'')+(R.bp?'b':''));
+    $('czP').classList.toggle('win',R.win==='P');$('czB').classList.toggle('win',R.win==='B');
+    const nm={P:'PLAYER の勝ち',B:'BANKER の勝ち',T:'引き分け（TIE）'}[R.win]+(R.pp?'・P ペア':'')+(R.bp?'・B ペア':''),d=back-bet;
+    msg.innerHTML=`${nm}　${R.pt} 対 ${R.bt}　<b class="${d>0?'pos':d<0?'neg':''}">${d>0?'+'+cn(d):d<0?'−'+cn(-d):'±0'} 枚</b>`;
+    if(d>0){SFX.coin();if(d>=50000)czFanfare();}else if(d<0)tone(180,.25,'sawtooth',.05,120);
+    this.busy=false;this.drawBac();[R.win,R.pp&&'PP',R.bp&&'BP'].filter(Boolean).forEach(k=>document.querySelector(`#czBox .bxs[data-k="${k}"]`)?.classList.add('won'));
+    for(const k in bets){const e=$('czb'+k);if(e)e.innerHTML='';}save();
+    if(S.chips<this.T.chips[0])msg.innerHTML+='<br><small>チップがなくなった。両替所で所持金をチップに替えられる</small>';},
   // ---------------- スロット ----------------
   spinRes(){const T=SLOTW.reduce((a,b)=>a+b,0);const one=()=>{let r=Math.random()*T;for(let i=0;i<7;i++){r-=SLOTW[i];if(r<0)return i;}return 6;};return [one(),one(),one()];},
   slotWin(s){const [a,b,c]=s;if(a===b&&b===c)return SLOTPAY[a];if(a<3&&b<3&&c<3)return SLOTMIX;if((a===6)+(b===6)+(c===6)===2)return SLOTCH2;return 0;},
-  openSlot(k){const M=CAS.slot[k];this.M=M;this.sbet=this.sbet&&M.bets.includes(this.sbet)?this.sbet:M.bets[0];this.auto=false;this.cur=this.cur||[[0,6,3],[1,5,2],[2,4,6]];
-    const b=this.open(this.head('🎰 '+M.n,'1回 '+M.bets.map(fmt).join('・'))+
+  openSlot(k){this.expire();const M=CAS.slot[k];if(S.chips<M.bets[0]){this.needChips();return;}this.M=M;this.T=null;this.bets=null;this.sbet=this.sbet&&M.bets.includes(this.sbet)?this.sbet:M.bets[0];this.auto=false;this.cur=this.cur||[[0,6,3],[1,5,2],[2,4,6]];
+    const b=this.open(this.head('🎰 '+M.n,'1回 '+M.bets.map(cn).join('・')+' 枚')+
       `<div class="czreels" style="--sc:${M.col}">${[0,1,2].map(i=>`<div class="czreel"><div class="czstrip" id="czR${i}"></div></div>`).join('')}<div class="czline"></div></div>
       <div class="czmsg" id="czMsg">ボタンを押して回す</div>
-      <div class="czrow"><div class="czchips">${M.bets.map(v=>`<button class="czchip" data-v="${v}">${fmt(v)}</button>`).join('')}</div>
+      <div class="czrow"><div class="czchips">${M.bets.map(v=>`<button class="czchip" data-v="${v}">${cn(v)}</button>`).join('')}</div>
       <button class="czbtn" id="czAuto">オート</button><button class="czbtn go" id="czSpin">回す</button></div>
       <div class="czpay">${SLOTSYM.map((s,i)=>`<span><em>${s}${s}${s}</em>×${SLOTPAY[i]}</span>`).join('')}<span><em>7💎⭐ まぜて</em>×${SLOTMIX}</span><span><em>🍒🍒</em>×${SLOTCH2}</span></div>`+this.foot(),'slot');
     b.querySelectorAll('.czchip').forEach(e=>e.onclick=()=>{if(this.busy)return;SFX.ui();this.sbet=+e.dataset.v;this.drawSlot();});
@@ -3431,8 +3526,8 @@ const Casino={shoe:[],road:[],busy:false,auto:false,
     for(let i=0;i<3;i++)$('czR'+i).innerHTML=this.cur[i].map(s=>this.symHTML(s)).join('');this.drawSlot();},
   symHTML(s){return `<div class="czsym${s===0?' seven':''}">${SLOTSYM[s]}</div>`;},
   drawSlot(){document.querySelectorAll('#czBox .czchip').forEach(e=>e.classList.toggle('on',+e.dataset.v===this.sbet));const a=$('czAuto');if(a)a.classList.toggle('on',this.auto);const s=$('czSpin');if(s)s.disabled=this.busy;this.money();},
-  async spin(){if(this.busy)return;const bet=this.sbet;if(bet>S.money){this.auto=false;this.drawSlot();toast('お金が足りない',1.6);return;}
-    this.busy=true;S.money-=bet;this.drawSlot();const res=this.spinRes(),msg=$('czMsg');msg.textContent='……';$('czBox').classList.remove('big');
+  async spin(){if(this.busy)return;const bet=this.sbet;if(bet>S.chips){this.auto=false;this.drawSlot();toast('チップが足りない（両替所で替えられる）',1.8);return;}
+    this.busy=true;this.useChips(bet);this.drawSlot();const res=this.spinRes(),msg=$('czMsg');msg.textContent='……';$('czBox').classList.remove('big');
     const T=SLOTW.reduce((a,b)=>a+b,0),rnd=()=>{let r=Math.random()*T;for(let i=0;i<7;i++){r-=SLOTW[i];if(r<0)return i;}return 6;};
     const H=$('czR0').firstElementChild?$('czR0').firstElementChild.getBoundingClientRect().height||56:56;
     const jobs=[0,1,2].map(i=>{const el=$('czR'+i),n=14+i*6,strip=[...this.cur[i]];for(let k=0;k<n;k++)strip.push(rnd());strip.push(rnd(),res[i],rnd());
@@ -3441,9 +3536,9 @@ const Casino={shoe:[],road:[],busy:false,auto:false,
       return czWait(dur*1000+60).then(()=>{tone(300+i*80,.08,'square',.06);this.cur[i]=strip.slice(-3);el.style.transition='none';el.style.transform='translateY(0)';el.innerHTML=this.cur[i].map(s=>this.symHTML(s)).join('');});});
     const tick=setInterval(()=>tone(900,.02,'square',.025),90);await Promise.all(jobs);clearInterval(tick);
     const x=this.slotWin(res),back=bet*x;this.settle(bet,back);
-    if(x){msg.innerHTML=`${x>=SLOTPAY[2]?'大当たり！ ':''}×${x}　<b class="pos">+${fmt(back-bet)}</b>`;SFX.coin();if(x>=SLOTPAY[2]){$('czBox').classList.add('big');czFanfare();}}else msg.textContent='はずれ';
+    if(x){msg.innerHTML=`${x>=SLOTPAY[2]?'大当たり！ ':''}×${x}　<b class="pos">+${cn(back-bet)} 枚</b>`;SFX.coin();if(x>=SLOTPAY[2]){$('czBox').classList.add('big');czFanfare();}}else msg.textContent='はずれ';
     this.busy=false;this.drawSlot();
-    if(this.auto){if(x>=SLOTPAY[2]||this.sbet>S.money||$('casino').style.display==='none'){this.auto=false;this.drawSlot();save();return;}await czWait(450);if(this.auto&&$('casino').style.display!=='none')this.spin();}else save();}};
+    if(this.auto){if(x>=SLOTPAY[2]||this.sbet>S.chips||$('casino').style.display==='none'){this.auto=false;this.drawSlot();save();return;}await czWait(450);if(this.auto&&$('casino').style.display!=='none')this.spin();}else save();}};
 function czWait(ms){return new Promise(r=>setTimeout(r,ms));}
 function czFanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'square',.07,0,AC&&AC.currentTime+i*.12));}
 async function enterConv(m){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const r=ROOMS.conv,tj=m.p.x<0;
@@ -3463,7 +3558,7 @@ const lsGet=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lsSe
 // 手元（localhost）での確認用：?api=http://localhost:8787 で決済サーバーを指定できる（この端末に記憶）。
 const DEV_API=IS_LOCAL?(()=>{const q=new URLSearchParams(location.search).get('api');if(q!==null){if(q)lsSet('nakasu_dev_api',q);else{try{localStorage.removeItem('nakasu_dev_api');}catch(e){}}}return lsGet('nakasu_dev_api')||'';})():'';
 // 手元（localhost）では本番のサーバーにつながない（?api= で指定したときだけつなぐ）。
-const Net={api:(DEV_API||(IS_LOCAL?'':NAKASU_API_URL)).replace(/\/$/,''),ready:false,token:null,me:null,prices:{},
+const Net={api:(DEV_API||(IS_LOCAL?'':NAKASU_API_URL)).replace(/\/$/,''),ready:false,token:null,me:null,prices:{},off:{},
   async req(m,p,body){const h={'Content-Type':'application/json'};if(this.token)h.Authorization='Bearer '+this.token;
     const r=await fetch(this.api+p,{method:m,headers:h,body:body===undefined?undefined:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
     if(!r.ok)throw Object.assign(new Error(j.error||'通信エラー（'+r.status+'）'),{status:r.status});return j;},
@@ -3471,7 +3566,7 @@ const Net={api:(DEV_API||(IS_LOCAL?'':NAKASU_API_URL)).replace(/\/$/,''),ready:f
       this.token=lsGet('nakasu_token');
       if(this.token){try{this.me=await this.req('GET','/api/me');}catch(e){this.token=null;}}
       if(!this.token){const s=await this.req('POST','/api/session',{game:'nakasu'});this.token=s.token;lsSet('nakasu_token',s.token);this.me=await this.req('GET','/api/me');}
-      for(const p of (await this.req('GET','/api/products?game=nakasu')).products)this.prices[p.id]=p.price;
+      for(const p of (await this.req('GET','/api/products?game=nakasu')).products){this.prices[p.id]=p.price;if(p.onSale===false)this.off[p.id]=1;}
       const sv=await this.req('GET','/api/save'),local=load();
       if(sv.data&&(!local||(sv.data.savedAt||0)>(local.savedAt||0)))lsSet('nakasu_night_v1',JSON.stringify(sv.data));
       else if(local&&(!sv.data||(local.savedAt||0)>(sv.data.savedAt||0)))this.req('PUT','/api/save',{data:local}).catch(()=>{});
@@ -3490,6 +3585,7 @@ const Net={api:(DEV_API||(IS_LOCAL?'':NAKASU_API_URL)).replace(/\/$/,''),ready:f
       const{grants}=await this.req('GET','/api/grants');if(!grants.length)return;const names=[],fx=[];
       for(const g of grants){if(S.gotGrants.includes(g.id))continue;S.gotGrants.push(g.id);const it=g.items||{};
         if(it.own&&PREM[it.own]){S.own[it.own]=1;equip(it.own,true);names.push(PREM[it.own].n);}
+        if(it.chips>0){const exp=it.exp||Date.now()+CHIP_LIFE;if(exp>Date.now()){Casino.addChips(it.chips,exp);names.push('カジノチップ '+cn(it.chips)+' 枚');}}
         if(it.drink&&PREM[it.drink]){names.push(PREM[it.drink].n);const d=it.drink;fx.push(()=>applyDrink(d));}
         if(it.kinko&&KINKO_ITEMS[it.kinko]){names.push(KINKO_ITEMS[it.kinko].n);got.push(g.orderId);Kinko.gotOrders.add(g.orderId);if(it.kinko==='revive_1'&&g.orderId!==Kinko.waitOrder){Kinko.ent.revive_spare=(Kinko.ent.revive_spare|0)+1;Kinko.save();}}
         if(it.treat&&VENUES[it.treat]){const V=VENUES[it.treat],n=it.n||V.cust[0];names.push(V.n+'でみんなに奢る');fx.push(()=>treatEffect(V,n,S.venue===it.treat));}}
@@ -3576,8 +3672,20 @@ const PREM={
   d_shochu:{cat:'drink',fol:20,n:'焼酎ボトル',d:'体力・ヒートゲージ 全回復',yen:2500,fx:()=>{P.hp=S.maxhp;P.heat=100;}},
   d_mama:{cat:'drink',fol:50,n:'ママにも一杯',d:'千鶴ママと乾杯。全回復＋最大体力 +5（上限200）',yen:2500,fx:()=>{S.maxhp=Math.min(200,S.maxhp+5);P.hp=S.maxhp;P.heat=100;setTimeout(()=>toast(pick(['千鶴ママ「あら、ありがと。テツも無理せんとよ」','千鶴ママ「乾杯！ 中洲の夜はこれからたい」','千鶴ママ「ほんと、変わらんね。あんたは」']),3),300);}},
 };
+// カジノ LUNA（2026年12月12日）：チップ（cat:'chips'・購入日から180日有効）と、バカラの台の見た目（cat:'casino'・買い切り。S.bx に使う品を入れる）。
+// id と価格の正本は決済サーバーの server/products-nakasu.js。チップの本番の販売は CASINO_CHIPS_APPROVED=1 まで止まる（Net.off）
+Object.assign(PREM,{
+  bx_chips_s:{cat:'chips',n:'カジノチップ 30,000枚',d:'カジノ LUNA のチップ。購入日から180日有効。両替所でゲーム内のお金に替えられる（現実のお金・景品には換えられない）。',yen:160,chips:30000},
+  bx_chips_m:{cat:'chips',n:'カジノチップ 200,000枚',d:'カジノ LUNA のチップ。購入日から180日有効。両替所でゲーム内のお金に替えられる（現実のお金・景品には換えられない）。',yen:980,chips:200000},
+  bx_chips_l:{cat:'chips',n:'カジノチップ 650,000枚',d:'カジノ LUNA のチップ。購入日から180日有効。両替所でゲーム内のお金に替えられる（現実のお金・景品には換えられない）。',yen:2940,chips:650000},
+  bx_back_dragon:{cat:'casino',k:'back',v:'dragon',n:'カードの裏「金の龍」',d:'カジノのバカラのカードの裏の柄（見た目だけ）。',yen:480},
+  bx_back_sakura:{cat:'casino',k:'back',v:'sakura',n:'カードの裏「夜桜」',d:'カジノのバカラのカードの裏の柄（見た目だけ）。',yen:480},
+  bx_felt_royal:{cat:'casino',k:'felt',v:'royal',c:'#163f8c',n:'テーブル「ロイヤルブルー」',d:'カジノのバカラのテーブルの色（見た目だけ）。',yen:600},
+  bx_felt_crimson:{cat:'casino',k:'felt',v:'crimson',c:'#8a1426',n:'テーブル「クリムゾン」',d:'カジノのバカラのテーブルの色（見た目だけ）。',yen:600},
+  bx_felt_black:{cat:'casino',k:'felt',v:'black',c:'#1c1c1e',n:'テーブル「ブラック＆ゴールド」',d:'カジノのバカラのテーブルの色（見た目だけ）。',yen:980},
+  bx_chip_gold:{cat:'casino',k:'chip',v:'gold',n:'チップの柄「純金」',d:'カジノのチップの見た目（見た目だけ）。',yen:480}});
 PREM.noads={cat:'other',n:'広告なし',d:'区切りに出る広告が、ずっと出なくなります（買い切り。機種変更の引き継ぎでも消えません）。見たいときだけ見る「ごほうび広告」は、これまでどおり選べます。',yen:800};
-const PCAT=[['outfit','服装'],['weapon','武器'],['car','車'],['bike','バイク'],['acc','アクセサリー'],['other','広告なし']];
+const PCAT=[['outfit','服装'],['weapon','武器'],['car','車'],['bike','バイク'],['acc','アクセサリー'],['casino','カジノ'],['other','広告なし']];
 const yenTx=n=>n.toLocaleString('ja-JP')+'円';
 // 決済：仁義サンシャインの決済サーバー（Render・Stripe）を共用する。
 //   live …… サーバーで販売中 → Stripe の決済画面へ移動
@@ -3586,10 +3694,10 @@ const yenTx=n=>n.toLocaleString('ja-JP')+'円';
 //   off ……… サーバー未接続・販売準備中 → 「準備中」で買えない
 const Pay={get mode(){if(Net.ready)return Net.me&&Net.me.paymentMode==='mock'?'srvtest':Net.me&&Net.me.salesOpen?'live':'off';return IS_LOCAL&&!Net.api?'test':'off';},
   price(id){return Net.prices[id]||PREM[id].yen;},
-  async buy(id){const it=PREM[id],m=this.mode;if(m==='off'){toast('プレミアムアイテムは準備中です',2);return false;}
+  async buy(id){const it=PREM[id],m=this.mode;if(m==='off'||Net.off[id]){toast(Net.off[id]?'チップの販売は準備中です':'プレミアムアイテムは準備中です',2);return false;}
     const ok=await premConfirm(it,id);if(!ok)return false;
     if(m==='test')return true;
-    try{save();await Net.saveNow();try{sessionStorage.setItem('nakasu_ret',JSON.stringify({x:P.x,z:P.z}));}catch(e){}
+    try{save();await Net.saveNow();try{sessionStorage.setItem('nakasu_ret',JSON.stringify(retPos()));}catch(e){}
       const{url}=await Net.req('POST','/api/checkout',{product:id,consent:true,lang:'ja'});toast('決済画面へ移動します…',3);location.href=url;}
     catch(e){toast(e.message,4);}
     return false;}};
@@ -3629,7 +3737,7 @@ const MockPay={name:'mock',
 const StripePay={name:'stripe',win:null,
   async purchase(id){const w=this.win;this.win=null;const tab=!!(w&&!w.closed);
     if(!tab&&id==='revive_1')return {ok:false,error:'別のタブが開けませんでした。ポップアップを許可してから、もう一度お試しください'};
-    if(!tab){save();try{await Net.saveNow();}catch(_){}try{sessionStorage.setItem('nakasu_ret',JSON.stringify({x:P.x,z:P.z}));}catch(_){}}
+    if(!tab){save();try{await Net.saveNow();}catch(_){}try{sessionStorage.setItem('nakasu_ret',JSON.stringify(retPos()));}catch(_){}}
     let r;try{r=await Net.req('POST','/api/checkout',{product:id,consent:true,lang:'ja',tab});}catch(e){try{w&&w.close();}catch(_){}return {ok:false,error:e.message};}
     if(!tab){toast('決済画面へ移動します…',3);location.href=r.url;return {ok:false,redirect:true};}// 支払いが終わるとゲームに戻り、「つづきから」で受け取れる
     try{w.location.href=r.url;}catch(_){}return await kinkoWait(r.orderId);},
@@ -3691,6 +3799,8 @@ function kinkoWait(orderId){return new Promise(res=>{Kinko.waitOrder=orderId;con
 // 所持金が増えるのはここだけ。シノギ倍増を持っていれば、稼いだお金（報酬・倒した相手の金・報奨金・自分のバーの売上）を2倍にする。
 // ログインボーナス・広告のごほうび・協賛金は「稼ぎ」ではないので2倍にしない。減る動き（治療費・買い物）はここを通らない
 const MONEY_X2=new Set(['mission','enemy','bounty','bar']);
+// 決済画面から戻ったときに立つ場所（店やカジノの中なら、その入口の外）
+function retPos(){const o=S.room&&S.room.out;return o&&!o.y?{x:o.x,z:o.z}:{x:P.x,z:P.z};}
 function addMoney(m,src){m=Math.round(m*(MONEY_X2.has(src)&&Kinko.on&&Kinko.has('shinogi_x2')?2:1));S.money+=m;return m;}
 let shopRet=null,kinkoT=0,reviveFor=null,reviveN=0;
 const fmtDate=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
@@ -3796,10 +3906,12 @@ function applyKinko(){if(!Kinko.on){$('bKinko2').style.display='none';return;}$(
   if(markers.length)refreshMarkers();if(P)updHUD();}
 $('bKinko2').style.display=Kinko.on?'block':'none';
 $('bKinko').onclick=()=>openKinko();$('bKinko2').onclick=()=>openKinko();$('bTaxi').onclick=()=>{closePause();openTaxi();};
-function premGrant(id){const it=PREM[id];if(!it)return;
+function premGrant(id,exp){const it=PREM[id];if(!it)return;
+  if(it.cat==='chips'){Casino.addChips(it.chips,exp||Date.now()+CHIP_LIFE);SFX.coin();toast(it.n+' を受け取った（購入日から180日有効）',2.6);save();return;}
   if(it.cat==='drink'){SFX.coin();toast(it.n+' をいただいた',1.6);const r=applyDrink(id);updHUD();save();return r;}
   S.own[id]=1;SFX.coin();toast(it.n+' を手に入れた',2);equip(id,true);}
 function equip(id,on){const it=PREM[id];if(!it||!S.own[id])return;const c=it.cat;if(c==='other')return;
+  if(c==='casino'){const cur=S.bx[it.k]===id;if(on===undefined)on=!cur;S.bx[it.k]=on?id:'';save();return;}
   if(c==='acc'){const a=S.eq.acc;const i=a.indexOf(id);if(on===undefined)on=i<0;if(on&&i<0)a.push(id);if(!on&&i>=0)a.splice(i,1);}
   else{if(on===undefined)on=S.eq[c]!==id;S.eq[c]=on?id:null;}
   if(c!=='car'&&c!=='bike')restylePlayer();else if(!on&&myVeh[c]){removeCar(myVeh[c]);myVeh[c]=null;}
@@ -3823,10 +3935,10 @@ const myVeh={car:null,bike:null};
 function callMyCar(cat='car'){const it=S.eq[cat]&&(PREM[S.eq[cat]]||LUXC[S.eq[cat]]);if(!it)return false;if(P.car||S.room||mission){toast('今は呼べない',1.6);return false;}
   if(myVeh[cat])removeCar(myVeh[cat]);let pt=null;for(const q of ring(P,8,3,6))if(walkable(q.x,q.z)){pt=q;break;}if(!pt)pt={x:P.x+3,z:P.z};
   const c=spawnCar(pt.x,pt.z,P.a,it.kind,{parked:true});if(it.vmax)c.vmax=it.vmax;if(it.hp)c.hp=it.hp;if(it.acc)c.acc=it.acc;if(it.hand)c.hand=it.hand;c.fame=!!it.fame;c.keep=true;c.mine=true;myVeh[cat]=c;toast(it.n+' が来た（近づいて「乗る」）',2.4);return c;}
-function premRow(box,id,onBuy){const it=PREM[id];const b=document.createElement('button');b.className='item';const own=it.cat!=='drink'&&S.own[id];
+function premRow(box,id,onBuy){const it=PREM[id];const b=document.createElement('button');b.className='item';const own=it.cat!=='drink'&&it.cat!=='chips'&&S.own[id];
   const isEq=own&&(it.cat==='acc'?S.eq.acc.includes(id):S.eq[it.cat]===id);if(isEq)b.classList.add('eq');
   const l=document.createElement('div');l.textContent=it.n;const sm=document.createElement('small');sm.textContent=it.d;l.append(sm);
-  const r=document.createElement('span');r.className=own?'own':'yen';r.textContent=own?(it.cat==='other'?'✓ 購入済み':isEq?'✓ 装備中':'装備する'):(Pay.mode==='off'?'準備中':yenTx(Pay.price(id)));b.append(l,r);
+  const r=document.createElement('span');r.className=own?'own':'yen';const isEq2=isEq||it.cat==='casino'&&S.bx[it.k]===id;if(isEq2)b.classList.add('eq');r.textContent=own?(it.cat==='other'?'✓ 購入済み':isEq2?'✓ 使用中':it.cat==='casino'?'使う':'装備する'):(Pay.mode==='off'||Net.off[id]?'準備中':yenTx(Pay.price(id)));b.append(l,r);
   b.onclick=async()=>{if(own){equip(id);onBuy();return;}if(await Pay.buy(id)){await premGrant(id);onBuy();}};box.append(b);}
 function premList(box,ids,keep){if(!keep)box.innerHTML='';const s=document.createElement('div');s.className='pnote';s.textContent=(Pay.mode==='test'||Pay.mode==='srvtest'?'💎 テスト購入モード（実際には請求されません）':Pay.mode==='off'?'💎 準備中です':'💎 店の飲食は1杯ごとのお支払いです（税込）')+'。お酒のアイテムは20歳以上の方のみ購入できます。';box.append(s);
   for(const id of ids)premRow(box,id,()=>{if($('shop').style.display!=='none'){if(S.venue)openVenueMenu(S.venue);else premList(box,ids);}});}
@@ -3835,7 +3947,7 @@ function openPrem(cat){if(cat)premCat=cat;const m=Pay.mode,me=Net.me;
   $('premsub').textContent=(m==='test'||m==='srvtest'?'テスト購入モード：実際には請求されません':m==='off'?'準備中です。近日公開予定。':'')+(Net.ready&&me?`　今月の購入額 ${yenTx(me.spentThisMonth)}／上限 ${yenTx(me.monthlyLimit)}`:'');
   $('premnet').style.display=Net.ready?'block':'none';if(Net.ready)Net.req('GET','/api/me').then(r=>{Net.me=r;}).catch(()=>{});
   const tb=$('premtabs');tb.innerHTML='';if(premCat==='other'&&Ads.mode==='off'&&!S.own.noads)premCat='outfit';for(const [k,n] of PCAT){if(k==='other'&&Ads.mode==='off'&&!S.own.noads)continue;const t=document.createElement('button');t.className='ptab'+(k===premCat?' on':'');t.textContent=n;t.onclick=()=>openPrem(k);tb.append(t);}
-  const box=$('premitems');box.innerHTML='';for(const id in PREM)if(PREM[id].cat===premCat)premRow(box,id,()=>openPrem());
+  const box=$('premitems');box.innerHTML='';for(const id in PREM)if(PREM[id].cat===premCat||premCat==='casino'&&PREM[id].cat==='chips')premRow(box,id,()=>openPrem());
   if((premCat==='car'||premCat==='bike')&&S.eq[premCat]){const cat=premCat;const b=document.createElement('button');b.className='mbtn';b.textContent=cat==='car'?'🚗 マイカーを呼ぶ':'🏍 バイクを呼ぶ';b.onclick=()=>{if(callMyCar(cat)){$('prem').style.display='none';closePause();}};box.append(b);}
   $('prem').style.display='flex';}
 $('bPremClose').onclick=()=>{$('prem').style.display='none';if(premFromShop){premFromShop=false;mode='play';}};
@@ -3937,7 +4049,7 @@ async function treatAllPaid(){const v=S.venue,V=VENUES[v];if(!V)return;const n=g
   if(m==='off'){toast('準備中です',2);return;}
   const ok=await premConfirm({n:`${V.n}：みんなに一杯奢る（${n}人）`,d:'店じゅうで乾杯して、ヨルスナに投稿。フォロワーが増える',cat:'drink'},id,cost);if(!ok)return;
   if(m==='test'){treatEffect(V,n,true);return;}
-  try{save();await Net.saveNow();try{sessionStorage.setItem('nakasu_ret',JSON.stringify({x:P.x,z:P.z}));}catch(e){}
+  try{save();await Net.saveNow();try{sessionStorage.setItem('nakasu_ret',JSON.stringify(retPos()));}catch(e){}
     const{url}=await Net.req('POST','/api/checkout',{product:id,qty:n,consent:true,lang:'ja'});toast('決済画面へ移動します…',3);location.href=url;}catch(e){toast(e.message,4);}}
 function cheerAll(){for(const e of guests()){e.treated=true;e.a=Math.atan2(P.x-e.x,P.z-e.z);burst(e.x,2,e.z,10,pick([0xffd84a,0xff3d8b,0x3de0ff]),3,.4,-1,.9);}
   SFX.coin();setTimeout(()=>SFX.coin(),180);toast(pick(['客たち「カンパーイ！！」','客たち「ごちそうさまでーす！！」','客たち「鉄二さん、最高！！」']),2.6);}
@@ -4613,7 +4725,7 @@ function tryDoor(d){if(S2TRY[d.i]||mission||S.room)return;if(hostiles().some(h=>
   else toast(pick(['ガチャ……鍵がかかっている。ここではなさそうだ','ただの倉庫の扉だった。次を探そう','鍵がかかっている。中から物音もしない']),2);}
 let nsT=0,nsC=null;
 function nearStairs(){if(S.t<nsT&&nsC)return nsC;nsT=S.t+1;let best=null,bd=1e9;const open=new Set();for(const d of DOORS2)if(!S2TRY[d.i])open.add(d.si);for(const si of open){const b=STAIRB[si];if(!b)continue;const dd=Math.hypot(b.x-P.x,b.z-P.z);if(dd<bd){bd=dd;best=b;}}nsC=best;return best;}
-function useMarker(m){if(m.kin){kinkoUse(m);return;}if(m.id==='conv'){enterConv(m);return;}if(m.id==='casino'){enterCasino();return;}if(m.cas){if(m.cas.g==='bac')Casino.openBac(m.cas.k);else Casino.openSlot(m.cas.k);return;}if(m.room==='conv'){if(m.k==='exit'){S.shopIn=null;exitRoom();}else openShop('conv');return;}if(m.id==='dealer'){openDealer();return;}if(m.door){enterShopDoor(m.door);return;}if(m.room){if(m.k==='exit'){S.shopIn=null;exitRoom();return;}if(m.booth){openBooth(m.booth);return;}const d=S.shopIn;openGenMenu(m.room==='gSake'?'sake':d?d.cat:'shop',d?d.nm:ROOMS[m.room].n);return;}
+function useMarker(m){if(m.kin){kinkoUse(m);return;}if(m.id==='conv'){enterConv(m);return;}if(m.id==='casino'){enterCasino();return;}if(m.cas){if(m.cas.g==='cash')Casino.openCage();else if(m.cas.g==='bac')Casino.openBac(m.cas.k);else Casino.openSlot(m.cas.k);return;}if(m.room==='conv'){if(m.k==='exit'){S.shopIn=null;exitRoom();}else openShop('conv');return;}if(m.id==='dealer'){openDealer();return;}if(m.door){enterShopDoor(m.door);return;}if(m.room){if(m.k==='exit'){S.shopIn=null;exitRoom();return;}if(m.booth){openBooth(m.booth);return;}const d=S.shopIn;openGenMenu(m.room==='gSake'?'sake':d?d.cat:'shop',d?d.nm:ROOMS[m.room].n);return;}
   if(m.id==='st'){runMission(stDef());return;}
   if(m.id==='s2'){runMission(!S.s2?S2.a:S.s2===1?S2.b:S2['c'+S.s2]);return;}if(m.venue){if(m.k==='exit')leaveVenue();else openVenueMenu(m.venue);return;}if(VENUES[m.id]){enterVenue(m.id);return;}if(m.k==='shop'){openShop(m.id);return;}if(S.wanted>0&&m.k!=='shop'){toast('警察に追われている！ まず振り切れ',2);return;}
   if(m.id==='main')runMission(MAINS[S.ch]);else runMission(SUBS[m.id]);}
@@ -4852,7 +4964,7 @@ function cleanupMission(){runToken++;stCleanup();mission=null;waiters.length=0;f
 $('bRevive').onclick=()=>{$('dead').style.display='none';cleanupMission();S.venue=null;if(P.car)exitCar(true);S.room=null;scene.fog.near=40;scene.fog.far=200;S.wanted=0;
   for(const c of cars.slice())if(c.police)removeCar(c);if(Ads.freeHosp)Ads.freeHosp=false;else S.money=Math.floor(S.money*.9);$('bAdHosp').style.display='none';P.hp=S.maxhp;P.down=false;P.downT=0;P.x=POS.hosp.x;P.z=POS.hosp.z;P.a=Math.PI/2;camYaw=P.a;mode='play';refreshMarkers();save();
   post('博多中央病院から、ガラの悪い人が退院していった','@天神OL日記');Ads.soon('hospital');};
-function save(){const d={v:2,tools:S.tools,bag:S.bag,swords:S.swords,luxc:S.luxc,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',cas:S.cas||null,s2:S.s2||0,s2n:S.s2n||0,st:S.st||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
+function save(){const d={v:2,tools:S.tools,bag:S.bag,swords:S.swords,luxc:S.luxc,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',cas:S.cas||null,chips:S.chips|0,chipLots:S.chipLots||[],bx:S.bx,s2:S.s2||0,s2n:S.s2n||0,st:S.st||0,raids:S.raids||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
 function load(){try{return JSON.parse(localStorage.getItem('nakasu_night_v1')||'null');}catch(e){return null;}}
 
 // ================= MENUS =================
@@ -4863,10 +4975,13 @@ $('bQ').onclick=()=>{Q=(Q+2)%3;applyQ();toast('画質：'+QN[Q]+(Q===0?'（影�
 const openSpon=()=>{$('spon').style.display='flex';};$('bSpon').onclick=openSpon;$('bSpon2').onclick=openSpon;$('bSponClose').onclick=()=>{$('spon').style.display='none';};
 $('bTitle').onclick=()=>{save();location.reload();};
 $('bEndOk').onclick=()=>{$('ending').style.display='none';cutHide();(window._yk||[]).forEach(removeActor);window._yk=null;mode='play';refreshMarkers();toast((S.st||0)>=65?'自由行動：仁義の物語は完結。街は自由に歩ける':S.s2>=6?((S.st||0)?'次のストーリーは黄色い「！」へ':'第三部 開幕：天神の黄色い「！」へ'):'第二部 開幕：千鶴ママのスナック（黄色い「！」）へ',3.5);;if(S.room)exitRoom();};
+const GO=(()=>{const u=new URLSearchParams(location.search),g=u.get('go');if(g!==null){u.delete('go');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:'')+location.hash);}return g;})();
 function begin(data){setTimeout(()=>{applyKinko();kinkoTick();},0);initAudio();Ads.start=Ads.now();document.body.classList.remove('ttl');$('title').style.display='none';mode='play';
-  if(data){S.money=data.money||0;S.cas=data.cas||null;S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.st=data.st||0;S.cineDay=data.cineDay||'';S.tools=data.tools||{};S.bag=data.bag||{};S.swords=data.swords||{};S.luxc=data.luxc||{};S.dailyDay=data.dailyDay||'';S.dailyPend=data.dailyPend||null;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
+  if(data){S.money=data.money||0;S.cas=data.cas||null;S.chips=data.chips|0;S.chipLots=Array.isArray(data.chipLots)?data.chipLots:[];S.bx=Object.assign({back:'',felt:'',chip:''},data.bx||{});S.ch=data.v===2?(data.ch||0):({0:0,1:1,2:2,3:4,4:6,5:7}[data.ch||0]??0);S.subs=data.subs||{};S.maxhp=data.maxhp||100;S.atk=data.atk||1;S.own=data.own||{};S.followers=data.fol||0;S.treatDay=data.treatDay||'';S.treatN=data.treatN||0;S.s2=data.s2||0;S.st=data.st||0;S.cineDay=data.cineDay||'';S.tools=data.tools||{};S.bag=data.bag||{};S.swords=data.swords||{};S.luxc=data.luxc||{};S.dailyDay=data.dailyDay||'';S.dailyPend=data.dailyPend||null;S.s2n=data.s2n||0;S.raids=data.raids||0;S.posts=data.posts||[];S.ms=data.ms||[];S.msgs=data.msgs||null;if(!S.msgs){S.msgs={};addMsg('mama',INTRO_MSG,true);for(let c=1;c<=S.ch;c++)chMsgs(c,true);}updBadge();S.gotGrants=data.gotGrants||[];S.eq=Object.assign({outfit:null,weapon:null,car:null,bike:null,acc:[]},data.eq||{});P.hp=S.maxhp;restylePlayer();}
   P.x=POS.start.x;P.z=POS.start.z;P.a=Math.PI/2;
   if(data){try{const r=JSON.parse(sessionStorage.getItem('nakasu_ret')||'null');sessionStorage.removeItem('nakasu_ret');if(r&&walkable(r.x,r.z)){P.x=r.x;P.z=r.z;}}catch(e){}}
+  // nakasu-night.com/baccarat/ から来たとき（?go=casino）：カジノ LUNA の入口の前から始める（2026年12月12日）
+  if(GO==='casino'){const d=CASINO_DOOR,x=d.x+Math.sin(d.a)*2.6,z=d.z+Math.cos(d.a)*2.6;if(walkable(x,z)){P.x=x;P.z=z;P.a=d.a+Math.PI;}setTimeout(()=>toast('カジノ LUNA の前。入口の「カジノに入る」から入れる',4.5),data?1200:12000);}
   camYaw=P.a;refreshMarkers();S.nextEnc=S.t+25;setTimeout(()=>Net.pullGrants(),1500);
   if(!data){playVideo('v0').then(()=>still('c0',[['','五年。博多を離れ、遠い街で用心棒をしてきた。'],['','久しぶりの天神は、記憶よりずっと眩しかった。'],['鉄二','……変わったな、博多も。'],['','だがネオンの陰で、何かがこの街を汚し始めていた。']])).then(()=>{card('序章 帰ってきた男','—— 天神・中洲 ——');S.ch=0;addMsg('mama',INTRO_MSG);save();setTimeout(()=>toast('画面の黄色い◆と、ミニマップの黄色い線をたどれば目的地に着く',4.5),3200);});}
   else{card('おかえり',S.ch>=7?'自由行動':'第'+(S.ch+1)+'章から');}}
@@ -5022,7 +5137,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>

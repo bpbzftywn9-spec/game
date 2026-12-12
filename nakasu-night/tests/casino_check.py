@@ -2,15 +2,18 @@
 # オーナーの指示「ウェブ版でカジノ施設にいてバカラとスロットのゲームを作って」。
 # - 中洲の入口から入れて、中にはバカラ2台・スロット2か所・出口の印だけが出る
 # - バカラのルール（3枚目の引き方）と配当、スロットの配当と還元率
-# - 画面で賭けて配る・回すと、所持金が配当どおりに増減し、閉じると遊べる状態に戻る
-# - 所持金より多くは賭けられない。VIP の台は所持金 ¥100,000 以上から
+# - 2026年12月12日（オーナーの指示「中洲ナイトのゲームを遊んでる途中にカジノ施設に入ってプレイする流れに切り替えて」）：
+#   カジノの中はチップで遊ぶ。奥の両替所で所持金⇔チップ（1枚＝1円）。チップは課金でも買える（購入日から180日・期限の早いものから使う）。
+#   バカラの台は単体版「バーチャル バカラ」の画面（伏せて配ってめくる・ビーズロード・台の見た目の課金）。/baccarat/ は ?go=casino でゲームのカジノの前へ
+# - 画面で賭けて配る・回すと、チップが配当どおりに増減し、閉じると遊べる状態に戻る
+# - チップより多くは賭けられない。VIP の台はチップ 100,000 枚以上から
 # - 主人公はバカラの台やスロットの列を通り抜けられない。出口から入口の前へ出る。もう一度入っても人が増えない
 # - 収支がセーブに残る。スクリーンショット（横長 900×560・縦長 390×780）を shots/ に保存する
 import asyncio, os, json, sys
 from playwright.async_api import async_playwright
-URL='http://localhost:8123/web/index.html'
+URL='http://localhost:8123/web/index.html?go=casino'
 SHOTS=os.environ.get('SHOTS','')
-SAVE=json.dumps({'v':2,'money':500000,'ch':7,'subs':{},'tools':{}})
+SAVE=json.dumps({'v':2,'money':500000,'ch':7,'subs':{},'tools':{},'chips':0})
 INIT=("(()=>{let vt=1000;let q=[];performance.now=()=>vt;window.requestAnimationFrame=cb=>{q.push(cb);return q.length;};"
       "window.__step=ms=>{vt+=ms;const c=q;q=[];for(const f of c){try{f(vt);}catch(e){console.error(e);window.__ferr=(window.__ferr||[]).concat(String(e));}}};"
       "try{localStorage.setItem('nakasu_q','1');if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');localStorage.setItem('nakasu_bar_offer','1');localStorage.setItem('nakasu_night_v1',"+json.dumps(SAVE)+");}}catch(e){}})();")
@@ -39,6 +42,8 @@ async def main():
     for i in range(200):
       await E('__step(33)')
       if await E("__G.mode==='daily'"):await E("document.getElementById('bDailyOk').click()")
+    r=await E("[__G.GO,location.search,Math.hypot(__G.P.x-__G.CASINO_DOOR.x,__G.P.z-__G.CASINO_DOOR.z)]")
+    check('/baccarat/ から来た（?go=casino）ときはカジノの入口の前から始まり、URL から消える',r[0]=='casino' and r[1]=='' and r[2]<3.5,r)
     await E("(()=>{const G=__G;for(const a of G.actors.slice())if(a!==G.P&&(a.hostile||a.type==='cop'))G.rm(a);G.S.nextEnc=1e9;G.S.wanted=0;return 1})()")
     # --- 1. 入口
     r=await E("""(()=>{const G=__G,D=G.CASINO_DOOR,m=G.markers.find(m=>m.id==='casino');G.P.x=D.x+Math.sin(D.a)*3;G.P.z=D.z+Math.cos(D.a)*3;G.P.a=D.a+Math.PI;G.setYaw(D.a+Math.PI);
@@ -49,10 +54,10 @@ async def main():
       await E("(()=>{const G=__G,m=G.markers.find(m=>m.id==='casino');G.P.x=m.p.x;G.P.z=m.p.z;G.useMarker(m);return 1})()");await step(40,40)
     await enter()
     r=await E("[__G.S.room&&__G.S.room.style,__G.markers.filter(m=>m.on).map(m=>m.id).sort()]")
-    check('入るとカジノの部屋で、バカラ2台・スロット2か所・出口の印だけが出る',r[0]=='casino' and r[1]==sorted(['cz_b0','cz_b1','cz_s0','cz_s1','cz_exit']),r)
+    check('入るとカジノの部屋で、両替所・バカラ2台・スロット2か所・出口の印だけが出る',r[0]=='casino' and r[1]==sorted(['cz_cash','cz_b0','cz_b1','cz_s0','cz_s1','cz_exit']),r)
     await E("(()=>{const G=__G,r=G.S.room,P=G.P;P.x=r.cx;P.z=r.cz-r.d/2+1.6;P.a=0;G.setYaw(0);return 1})()");await step(20);await shot('casino_in.png')
     # --- 2. 印に近づける・台は通り抜けられない
-    r=await E("""(()=>{const G=__G,r=G.S.room;const ids=['cz_b0','cz_b1','cz_s0','cz_s1','cz_exit'];
+    r=await E("""(()=>{const G=__G,r=G.S.room;const ids=['cz_cash','cz_b0','cz_b1','cz_s0','cz_s1','cz_exit'];
       return ids.map(id=>{const m=G.markers.find(m=>m.id===id);return [id,!G.BLD.some(b=>m.p.x>b.x0-.42&&m.p.x<b.x1+.42&&m.p.z>b.z0-.42&&m.p.z<b.z1+.42)]})})()""")
     check('どの印も台や柱に埋まっていない',all(x[1] for x in r),r)
     r=await E("""(()=>{const G=__G,P=G.P,r=G.S.room,[tx,tz]=G.CAS_BAC[0];P.x=r.cx+tx;P.z=r.cz+tz-3.2;P._lx=P.x;P._lz=P.z;P.a=0;G.setYaw(0);G.stick.x=0;G.stick.y=1;
@@ -81,26 +86,45 @@ async def main():
       return {rtp:+(w/n).toFixed(3),hit:+(h/n).toFixed(3),t:[C.slotWin([0,0,0]),C.slotWin([6,6,6]),C.slotWin([0,1,2]),C.slotWin([6,6,3]),C.slotWin([6,3,4]),C.slotWin([0,0,3])]}})()""")
     check('スロット：配当表どおり（777 ×777・🍒🍒🍒 ×8・7💎⭐ ×8・🍒2つ ×2・🍒1つ 0・77と別 0）',r['t']==[777,8,8,2,0,0],r)
     check('スロット：還元率 約95%・当たり 約18%',0.85<r['rtp']<1.05 and 0.16<r['hit']<0.21,r)
-    # --- 5. バカラの画面で賭けて配る
+    # --- 5. チップがないと台で遊べない・両替所で替える
+    r=await E("""(()=>{const G=__G;G.useMarker(G.markers.find(m=>m.id==='cz_b0'));const o={cage:document.getElementById('czBox').className};
+      const m0=G.S.money;document.querySelector('#czBox [data-in="100000"]').click();o.d1=[m0-G.S.money,G.S.chips];
+      document.querySelector('#czBox [data-out="10000"]').click();o.d2=[m0-G.S.money,G.S.chips];
+      G.S.money=5000;document.querySelector('#czBox [data-in="10000"]').click();o.d3=G.S.chips;G.S.money=m0-90000;
+      o.packs=document.querySelectorAll('#czBox [data-buy^="bx_chips"]').length;o.skins=document.querySelectorAll('#czBox .cgit').length;return o})()""")
+    check('チップがないと台を開けず両替所が開く・所持金⇔チップは1枚＝1円・足りなければ替えられない',('cage' in r['cage']) and r['d1']==[100000,100000] and r['d2']==[90000,90000] and r['d3']==90000 and r['packs']==3 and r['skins']==9,r)
+    await shot('casino_cage.png')
+    # 購入（テスト購入モード）：チップは期限つき・見た目は買い切りで台に出る
+    r=await E("""(async()=>{const G=__G,C=G.Casino;const o={mode:G.Pay.mode};const c0=G.S.chips;
+      document.querySelector('#czBox [data-buy="bx_chips_s"]').click();await new Promise(r=>setTimeout(r,50));document.getElementById('pcok').click();document.getElementById('bPcBuy').click();await new Promise(r=>setTimeout(r,100));
+      o.chips=G.S.chips-c0;o.lots=G.S.chipLots.map(l=>[l.n,Math.round((l.exp-Date.now())/864e5)]);o.paid=C.paidLeft();
+      document.querySelector('#czBox [data-buy="bx_felt_crimson"]').click();await new Promise(r=>setTimeout(r,50));document.getElementById('pcok').click();document.getElementById('bPcBuy').click();await new Promise(r=>setTimeout(r,100));
+      o.felt=G.S.bx.felt;o.own=!!G.S.own.bx_felt_crimson;
+      C.useChips(10000);o.after=[G.S.chips-c0,C.paidLeft()];
+      G.S.chipLots.push({n:5000,exp:Date.now()-1});const before=G.S.chips;C.expire();o.exp=before-G.S.chips;
+      document.getElementById('czClose').click();return o})()""")
+    check('チップを買うと180日の期限つきで増え、賭けると購入チップから減る・期限切れは消える・テーブルの色を買うと使用中になる',
+      r['mode']=='test' and r['chips']==30000 and r['lots']==[[30000,180]] and r['after']==[20000,20000] and r['exp']==5000 and r['felt']=='bx_felt_crimson' and r['own'],r)
+    # --- 6. バカラの画面で賭けて配る
     r=await E("""(async()=>{const G=__G,m=G.markers.find(m=>m.id==='cz_b0');G.useMarker(m);const o={mode:G.mode,vis:document.getElementById('casino').style.display};
-      const m0=G.S.money;document.querySelector('#czBox .czchip[data-v="5000"]').click();document.querySelector('#czBox .czs[data-k="B"]').click();document.querySelector('#czBox .czs[data-k="B"]').click();
-      o.bet=G.Casino.sum();document.getElementById('czDeal').click();o.mid=m0-G.S.money;
-      for(let i=0;i<60&&G.Casino.busy;i++)await new Promise(r=>setTimeout(r,100));const R=G.Casino.res;o.win=R.win;o.cards=document.querySelectorAll('#czBox .czc').length;o.n=R.p.length+R.b.length;
-      o.delta=G.S.money-m0;o.want=(R.win==='B'?Math.floor(10000*1.95):R.win==='T'?10000:0)-10000;o.msg=document.getElementById('czMsg').textContent;return o})()""")
-    check('バカラ：賭けて配ると、配ったカードが出て所持金が配当どおりに変わる',r['mode']=='shop' and r['vis']=='flex' and r['bet']==10000 and r['mid']==10000 and r['cards']==r['n'] and r['delta']==r['want'],r)
+      o.felt=document.getElementById('bxT').className;const m0=G.S.chips;document.querySelector('#czBox .czchip[data-v="5000"]').click();document.querySelector('#czBox .czs[data-k="B"]').click();document.querySelector('#czBox .czs[data-k="B"]').click();
+      o.bet=G.Casino.sum();o.shown=document.getElementById('czCur').textContent;document.getElementById('czDeal').click();o.mid=m0-G.S.chips;o.money=G.S.money;
+      for(let i=0;i<60&&G.Casino.busy;i++)await new Promise(r=>setTimeout(r,100));const R=G.Casino.res;o.win=R.win;o.cards=document.querySelectorAll('#czBox .bxc.open').length;o.road=document.querySelectorAll('#czRoad i').length;o.n=R.p.length+R.b.length;
+      o.delta=G.S.chips-m0;o.want=(R.win==='B'?Math.floor(10000*1.95):R.win==='T'?10000:0)-10000;o.msg=document.getElementById('czMsg').textContent;return o})()""")
+    check('バカラ：単体版の画面（買ったテーブルの色）で、賭けて配るとカードがめくれ、罫線に残り、チップが配当どおりに変わる（所持金は変わらない）',r['mode']=='shop' and r['vis']=='flex' and 'f-crimson' in r['felt'] and r['bet']==10000 and r['shown']=='10,000' and r['mid']==10000 and r['cards']==r['n'] and r['road']>=1 and r['delta']==r['want'] and r['money']==410000,r)
     await shot('casino_baccarat.png')
-    r=await E("""(()=>{const G=__G,C=G.Casino,m0=G.S.money;G.S.money=3000;document.querySelector('#czBox .czchip[data-v="5000"]').click();document.querySelector('#czBox .czs[data-k="P"]').click();
-      const o=[C.sum()];G.S.money=m0;document.getElementById('czClose').click();o.push(G.mode,document.getElementById('casino').style.display);return o})()""")
-    check('バカラ：所持金より多くは賭けられない・閉じると遊べる状態に戻る',r==[0,'play','none'],r)
-    r=await E("""(()=>{const G=__G,m0=G.S.money;G.S.money=50000;G.useMarker(G.markers.find(m=>m.id==='cz_b1'));const a=[G.mode];G.S.money=m0;G.useMarker(G.markers.find(m=>m.id==='cz_b1'));a.push(G.mode);document.getElementById('czClose').click();a.push(G.mode);return a})()""")
-    check('VIP バカラは所持金 ¥100,000 以上から',r==['play','shop','play'],r)
+    r=await E("""(()=>{const G=__G,C=G.Casino,m0=G.S.chips;G.S.chips=3000;document.querySelector('#czBox .czchip[data-v="5000"]').click();document.querySelector('#czBox .czs[data-k="P"]').click();
+      const o=[C.sum()];G.S.chips=m0;document.getElementById('czClose').click();o.push(G.mode,document.getElementById('casino').style.display);return o})()""")
+    check('バカラ：チップより多くは賭けられない・閉じると遊べる状態に戻る',r==[0,'play','none'],r)
+    r=await E("""(()=>{const G=__G,m0=G.S.chips,y0=G.S.money;G.S.chips=50000;G.S.money=0;G.useMarker(G.markers.find(m=>m.id==='cz_b1'));const a=[G.mode];G.S.chips=150000;G.useMarker(G.markers.find(m=>m.id==='cz_b1'));a.push(G.mode,document.getElementById('czBox').className.includes('bxw'));document.getElementById('czClose').click();a.push(G.mode);G.S.chips=m0;G.S.money=y0;return a})()""")
+    check('VIP バカラはチップ 100,000 枚以上から',r==['play','shop',True,'play'],r)
     # --- 6. スロットの画面で回す
-    r=await E("""(async()=>{const G=__G,C=G.Casino;G.useMarker(G.markers.find(m=>m.id==='cz_s0'));const m0=G.S.money;let spent=0,won=0;
+    r=await E("""(async()=>{const G=__G,C=G.Casino;G.useMarker(G.markers.find(m=>m.id==='cz_s0'));const m0=G.S.chips;let spent=0,won=0;
       document.querySelector('#czBox .czchip[data-v="500"]').click();
       for(let k=0;k<4;k++){const s=C.stat().net;document.getElementById('czSpin').click();for(let i=0;i<60&&C.busy;i++)await new Promise(r=>setTimeout(r,100));
         const x=C.slotWin(C.cur.map(c=>c[1]));won+=500*x;spent+=500;}
-      const vis=C.cur.map(c=>c.length);return {delta:G.S.money-m0,want:won-spent,vis,syms:document.querySelectorAll('#czR0 .czsym').length,mode:G.mode}})()""")
-    check('スロット：回すと3つのリールが止まり、真ん中の列の配当どおりに所持金が変わる',r['delta']==r['want'] and r['vis']==[3,3,3] and r['syms']==3 and r['mode']=='shop',r)
+      const vis=C.cur.map(c=>c.length);return {delta:G.S.chips-m0,want:won-spent,vis,syms:document.querySelectorAll('#czR0 .czsym').length,mode:G.mode}})()""")
+    check('スロット：回すと3つのリールが止まり、真ん中の列の配当どおりにチップが変わる',r['delta']==r['want'] and r['vis']==[3,3,3] and r['syms']==3 and r['mode']=='shop',r)
     await shot('casino_slot.png')
     r=await E("""(async()=>{const G=__G,C=G.Casino;document.getElementById('czAuto').click();await new Promise(r=>setTimeout(r,4500));const a=C.auto;document.getElementById('czAuto').click();
       for(let i=0;i<60&&C.busy;i++)await new Promise(r=>setTimeout(r,100));document.getElementById('czClose').click();return [a||C.stat().n>0,C.auto,G.mode]})()""")
@@ -116,7 +140,7 @@ async def main():
     await shot('casino_slot_portrait.png')
     await E("document.getElementById('czClose').click()")
     await pg.set_viewport_size({'width':900,'height':560})
-    r3=await E("""(()=>{const G=__G;G.useMarker(G.markers.find(m=>m.id==='cz_b0'));const d=document.getElementById('czDeal').getBoundingClientRect(),b=document.getElementById('czBox');const o=[d.bottom<=560,b.scrollHeight<=b.clientHeight+2];document.getElementById('czClose').click();return o})()""")
+    r3=await E("""(()=>{const G=__G;G.useMarker(G.markers.find(m=>m.id==='cz_b0'));const d=document.getElementById('czDeal').getBoundingClientRect(),b=document.getElementById('czBox');const o=[d.bottom<=560,b.scrollWidth<=b.clientWidth+2];document.getElementById('czClose').click();return o})()""")
     check('縦長（390×780）・横長（900×560）の画面で、台の画面と「配る」「回す」が画面に収まる',all(r) and all(r2) and r3[0],(r,r2,r3))
     # --- 8. 重さ
     rnd=await E("""(()=>{const G=__G,r=G.S.room,P=G.P;P.x=r.cx;P.z=r.cz-r.d/2+1.6;P.a=0;G.setYaw(0);const I=G.R.info;I.autoReset=false;__step(33);__step(33);I.reset();__step(33);const o={calls:I.render.calls,tris:I.render.triangles};I.autoReset=true;return o})()""")
@@ -129,8 +153,8 @@ async def main():
     await enter();await step(10)
     n2=await E("(()=>{const r=__G.S.room;return __G.actors.filter(a=>Math.abs(a.x-r.cx)<r.w/2&&Math.abs(a.z-r.cz)<r.d/2).length})()")
     check('ディーラーとお客さんがいて、もう一度入っても増えない',n1>=12 and n2<=n1,(n1,n2))
-    r=await E("(()=>{const G=__G;G.S.wanted=0;const s=JSON.parse(localStorage.getItem('nakasu_night_v1'));return [s.cas,G.S.cas,s.money===G.S.money]})()")
-    check('収支がセーブに残る',r[0] and r[0]['n']==r[1]['n'] and r[0]['n']>=5 and r[2],r)
+    r=await E("(()=>{const G=__G;G.S.wanted=0;const s=JSON.parse(localStorage.getItem('nakasu_night_v1'));return [s.cas,G.S.cas,s.money===G.S.money,s.chips===G.S.chips&&s.chips>0,JSON.stringify(s.chipLots)===JSON.stringify(G.S.chipLots),s.bx.felt]})()")
+    check('収支・チップ・購入チップの期限・台の見た目がセーブに残る',r[0] and r[0]['n']==r[1]['n'] and r[0]['n']>=5 and all(r[2:5]) and r[5]=='bx_felt_crimson',r)
     fe=await E("window.__ferr||[]")
     check('ページのエラーなし',not errs and not fe,(errs[:3],fe[:3]))
     await b.close()
