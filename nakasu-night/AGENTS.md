@@ -95,7 +95,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `sepActors`, `sepPush`, `sepFixed` | 人どうしの当たり（2026年12月11日）。毎フレーム `updActors` のあとに、近い人どうしを押し分ける。主人公とほかの人は0.6m（敵とは0.64m）、通行人どうしは0.52mより近づかない。座っている人と店・話の相手（`npc`）は動かさず、相手の方を押し戻す。主人公が正面からぶつかった通行人は前へ押されず横へよける。歩いている通行人は、主人公が2.4m以内で前にいると向きを変えてよける（`aiPed`）。車・ロープの最中の主人公、倒れている人・飛ばされている人は対象外 |
 | `RAILS`, `addRail`, `railHit`, `roadPt`, `drivePolice` | ガードレールの当たり（2026年12月11日）。`streetFurniture` のガードレールを `addRail` で16m四方の区画に登録し、`carPhys` で車の向きのついた箱とレールの箱（厚さ0.14m）が重なったら押し戻して速度を落とす（正面ほど大きく落ちる）。すべての車（パトカー・ふつうの車・主人公の車とバイク）に効く。主人公の車が速い（7m/s超）と当たった音・火花とダメージ。歩く人はこれまでどおりレールを通れる。パトカーは歩道の主人公には `roadPt`（いちばん近い道路の上の点）へ向かって止まり、警官を降ろす |
 | `ROOMS.dept`, `buildDept`, `deptPop`, `deptWalk`, `DEPTB`, `DEPT_ISL`, `DEPT_WP`, `DEPT_NB`, `DEPT_BRANDS` | 天神の百貨店の1階（2026年12月11日）。天神の百貨店だけ専用の部屋（ほかの2つの商業施設は `ROOMS.mall` のまま）。大理石の市松の床・格天井とダウンライト・シャンデリア・クリスマスツリー・化粧品カウンター4つ（ブランド名は架空：LUNEA・SHIZUKU・VELLIS・ORIEN）・上りと下りのエスカレーター・エレベーター4基・壁ぞいの店5つ（服・バッグと時計・コスメとくすり・スイーツとデリ・刀剣）・フロアガイド・インフォメーション。売り場の印（`DEPTB`、`db_`＋モールと同じ売り場のID）はモールと同じメニューを開く。店の人（ビューティーアドバイザー4人・案内係・客2人）は立ったまま、買い物客8人は通路の点（`DEPT_WP`）を歩く。形は材質ごとに1つにまとめて描く回数を少なくした |
-| `ROOMS.casino`, `buildCasino`, `buildCasinoFront`, `casinoPop`, `CASINO_DOOR`, `CAS_BAC`, `CAS_SLOT1`, `CAS_ISL`, `enterCasino`, `Casino`（`openCage` 両替所・`addChips`/`useChips`/`expire` チップ）, `CAS`, `SLOTW`, `SLOTPAY`, `BX_SKINS`, `BX_PACKS`, `GO` | カジノ「CASINO LUNA」（2026年12月11日）。入口は中洲中央通りの西側のビルの壁（`CASINO_DOOR`、赤いじゅうたん・金の枠・縦の看板）。中は赤いじゅうたん・金の柱・シャンデリア、左にバカラ2台（ふつう・VIP）、右にスロット（島＝LUCKY SEVEN、壁ぞい＝HIGH LIMIT）、奥に両替所、手前右にバー。ディーラー・お客さんは `casinoPop`。ゲームの画面は `#casino`（`Casino.openBac`・`Casino.openSlot`）。賭けるのはゲーム内のお金だけ、勝った分は `addMoney(…,'casino')`（シノギ倍増の対象外）、収支はセーブの `cas` |
+| `ROOMS.casino`, `buildCasino`, `buildCasinoFront`, `casinoPop`, `CASINO_DOOR`, `CAS_BAC`, `CAS_SLOT1`, `CAS_ISL`, `enterCasino`, `Casino`（`openCage` 両替所・`addChips`/`useChips`/`expire` チップ）, `CAS`, `SLOTW`, `SLOTPAY`, `BX_SKINS`, `BX_PACKS`, `GO`, 全体マップ `FM`/`openFullMap`/`drawFullMap`/`mapLayers` | カジノ「CASINO LUNA」（2026年12月11日）。入口は中洲中央通りの西側のビルの壁（`CASINO_DOOR`、赤いじゅうたん・金の枠・縦の看板）。中は赤いじゅうたん・金の柱・シャンデリア、左にバカラ2台（ふつう・VIP）、右にスロット（島＝LUCKY SEVEN、壁ぞい＝HIGH LIMIT）、奥に両替所、手前右にバー。ディーラー・お客さんは `casinoPop`。ゲームの画面は `#casino`（`Casino.openBac`・`Casino.openSlot`）。賭けるのはゲーム内のお金だけ、勝った分は `addMoney(…,'casino')`（シノギ倍増の対象外）、収支はセーブの `cas` |
 | `openPhone`, `phoneApp`, `CONTACTS`, `CHMSG`, `addMsg`, `addPost`, `snap` | スマホ（📱 / Pキー）：連絡アプリ（章が進むとメッセージが届く）、写真SNS「ヨルスナ」、カメラ。`snap` は画面を正方形に切り取って投稿の写真にする（写真はセーブしない） |
 | `save`, `load` | セーブ（localStorage `nakasu_night_v1`、`v:2`。購入品は `own`、装備は `eq`） |
 
@@ -322,3 +322,8 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - `web/baccarat/index.html` は `/?go=casino` へ移るだけのページ。`?go=casino` で開くと、カジノの入口の前から始まる（`GO`）。決済サーバーの `GAMES.baccarat` と `products-baccarat.js` は消した（本番の販売は止まっていたので、移す購入記録はない）。単体版のブラウザに残っていた無料チップは引き継がない。
   - 決済画面から戻ったときは、店やカジノの中にいたら入口の前に立つ（`retPos`）。
   - テスト：`tests/casino_check.py`（?go=casino・両替所・テスト購入でチップと見た目・期限・単体版の画面でチップが合う、など）。`server/test/api.test.js` の2件を中洲ナイトの商品に書き直した。
+- 全体マップを足した（2026年12月12日、オーナーの指示「右上のマップをタップしたら街全体のマップが表示されてどこに何があるのかわかるようにゲームを修正して」）。
+  - 右上のミニマップをタップ（PC は M キー）で開く。開いている間はゲームが止まる（`mode='shop'`）。✕・Esc・M で閉じる。北が上。ドラッグで動かし、ピンチ・ホイール・＋−で拡大縮小、「現在地」で戻る。
+  - 地面はミニマップと同じ `mapLayers`。エリア名（`fmAreas`、陸の点の平均）、名所・施設（`fmLandmarks`。カジノ LUNA は金色で目立たせる）、いま出ている印（ストーリー・サブ・店・タクシー・自分の店）、目的地とルート、街の店（拡大したとき）。文字は大事なものから置き、重なるものは位置をずらすか出さない。
+  - 店やカジノの中から開くと、自分はその入口の場所に出る（`fmWhere`）。
+  - テスト：`tests/fullmap_check.py`（12項目）。

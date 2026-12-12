@@ -64,6 +64,7 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#wp .wd,#obj.new{animation:none}}
 #mapw{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));z-index:5;pointer-events:none;text-align:center}
 #map{width:124px;height:124px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-shadow:0 0 14px rgba(255,61,139,.5);background:#0a0c1e;display:block}
+#map{pointer-events:auto;cursor:pointer;touch-action:none}
 #arealb{margin-top:3px;font-size:11px;font-weight:800;color:#ffe9b0;text-shadow:0 1px 2px #000;letter-spacing:.08em}
 #areaname{position:fixed;left:calc(16px + env(safe-area-inset-left));bottom:calc(30% + env(safe-area-inset-bottom));z-index:6;pointer-events:none;opacity:0;transition:opacity .6s}#areaname.on{opacity:1}#areaname .a{font-size:clamp(26px,7vw,40px);color:#fff;text-shadow:0 0 14px rgba(255,61,139,.8),3px 3px 0 #000}#areaname .e{font-size:12px;letter-spacing:.4em;color:var(--cyan);font-weight:800;text-shadow:0 1px 2px #000}
 #wanted{margin-top:4px;font-size:17px;letter-spacing:1px;text-shadow:0 0 4px #000}
@@ -184,6 +185,16 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
 #cutskip{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:3;padding:8px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.5);color:#fff;font-size:13px;font-weight:800;display:none}
 @media (prefers-reduced-motion:reduce){#cut img{animation:none}}
 @media (prefers-reduced-motion:reduce){#card .t,#heatname,.post{animation:none}}
+/* 全体マップ（2026年12月12日）：右上のミニマップをタップすると開く */
+#fmap{padding:0;background:#0a0c1e}
+#fmc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#fmhd{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));background:linear-gradient(rgba(10,12,30,.92),rgba(10,12,30,0));pointer-events:none}
+#fmhd b{font-size:18px;color:#ffe6a0;letter-spacing:.05em;text-shadow:0 1px 3px #000}#fmhd small{font-size:12px;opacity:.8;text-shadow:0 1px 3px #000}
+#fmhd .sp{flex:1}#fmhd button{pointer-events:auto}
+.fmb{min-width:44px;height:44px;border-radius:22px;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:18px;font-weight:900;padding:0 12px}
+#fmzm{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#fmleg{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 10px;max-width:min(70vw,560px);padding:6px 10px;border-radius:12px;background:rgba(0,0,0,.6);font-size:12px;text-align:left}
+#fmleg span{white-space:nowrap}#fmleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 /* カジノ（2026年12月11日）。バカラの台は単体版「バーチャル バカラ」の画面（2026年12月12日） */
 .czp.bxw{width:min(98vw,760px);background:linear-gradient(#0b1d13,#06120b);border-color:#d4af37;padding:8px 10px}
 .bxt{position:relative;margin-top:6px;--felt:#0f5a34;--felt2:#073a20;--hi:#1c7a48;background:radial-gradient(ellipse at 50% 0%,var(--hi) 0%,var(--felt) 38%,var(--felt2) 100%);border:5px solid #4a2a12;border-radius:30px 30px 120px 120px/30px 30px 70px 70px;box-shadow:inset 0 0 0 3px #d4af37,inset 0 0 50px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.6);padding:10px 10px 14px}
@@ -332,6 +343,9 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
 <div class="ov" id="kwait" style="z-index:40;background:rgba(0,0,0,.8)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#ffd84a">支払いを待っています</h3><p class="pnote" style="text-align:center">別のタブで支払い画面（Stripe）を開きました。支払いが終わると、ここに反映されます。</p><button class="mbtn" id="bKwaitNo">待つのをやめる</button></div></div>
 <div class="ov" id="barn" style="z-index:39;background:rgba(0,0,0,.78)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#ffd84a">自分のバーの名前</h3><p class="pnote" style="text-align:center">12文字まで。空のままなら「BAR 鉄二」。</p><input id="barnin" maxlength="12" autocomplete="off" placeholder="BAR 鉄二" style="width:100%;font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff;background:#0008;color:#fff;text-align:center"><div id="barnst" class="pnote" style="text-align:center;color:#ff8a8a;min-height:1.4em"></div><button class="mbtn pri" id="bBarnOk">この名前で開店する</button></div></div>
 <div class="ov" id="casino"><div class="czp" id="czBox"></div></div>
+<div class="ov" id="fmap"><canvas id="fmc"></canvas><div id="fmhd"><div><b>🗺 街のマップ</b><br><small>ドラッグで動かす・ピンチやボタンで拡大</small></div><span class="sp"></span><button class="fmb" id="fmx" aria-label="閉じる">✕</button></div>
+<div id="fmzm"><button class="fmb" id="fmIn" aria-label="拡大">＋</button><button class="fmb" id="fmOut" aria-label="縮小">−</button><button class="fmb" id="fmMe" style="font-size:13px">現在地</button></div>
+<div id="fmleg"><span>➤ 自分</span><span><i style="background:#ffd84a"></i>ストーリー・目的地</span><span><i style="background:#3de0ff"></i>サブストーリー</span><span><i style="background:#8dff7a"></i>入れる店</span><span><i style="background:#ffcf3a"></i>タクシー</span><span><i style="background:#ff9a3d"></i>自分の店</span><span><i style="background:#9aa0b8"></i>街の店</span></div></div>
 <div class="ov" id="shop"><div class="panel"><h3 class="dg" id="shoph">屋台</h3><div class="sub" id="shopsub"></div><div id="shopitems"></div><button class="mbtn" id="bShopClose">店を出る</button></div></div>
 <div class="ov" id="prem" style="z-index:34;background:rgba(0,0,0,.6)"><div class="panel"><h3 class="dg" style="color:#ffd84a">💎 プレミアムショップ</h3><div class="sub" id="premsub"></div>
   <div id="premtabs"></div><div id="premitems"></div>
@@ -4993,9 +5007,8 @@ function updHUD(){$('hpb').style.width=(P.hp/S.maxhp*100)+'%';$('htb').style.wid
   const st=$('wanted').children;for(let i=1;i<=5;i++)st[i].className=i<=S.wanted?'on':'';$('wanted').classList.toggle('seen',S.seen);
   if(S.boss)$('bossb').style.width=Math.max(0,S.boss.hp/S.boss.maxhp*100)+'%';
   const t=S.target;if(t&&!S.boss&&S.targetT>0&&actors.includes(t)){$('ebar').style.display='block';$('ebarn').textContent=t.name||(t.type==='cop'?'警官':'通行人');$('ebarb').style.width=Math.max(0,t.hp/t.maxhp*100)+'%';}else $('ebar').style.display='none';}
-function drawMap(){const c=mctx,Wm=248,cx=124,cy=124,s=.9;c.setTransform(1,0,0,1,0,0);c.fillStyle='#14142a';c.fillRect(0,0,Wm,Wm);
-  if(S.room){c.fillStyle='#ff3d8b';c.font='bold 28px sans-serif';c.textAlign='center';c.fillText('店内',cx,cy+10);return;}
-  const sn=Math.sin(camYaw),cs=Math.cos(camYaw);const a=-s*cs,b=-s*sn,cc=s*sn,d=-s*cs;c.setTransform(a,b,cc,d,cx-(a*P.x+cc*P.z),cy-(b*P.x+d*P.z));
+/* 地図の地面（道・川・公園・海）。ワールド座標のまま描く。ミニマップと全体マップで使う */
+function mapLayers(c){
   c.fillStyle='#2a2838';for(const r of [...LANES])c.fillRect(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);
   c.fillStyle='#1e4a2a';c.fillRect(KEGO.x0,KEGO.z0,KEGO.x1-KEGO.x0,KEGO.z1-KEGO.z0);c.fillRect(MAIZURU.x0,MAIZURU.z0,MAIZURU.x1-MAIZURU.x0,MAIZURU.z1-MAIZURU.z0);c.fillRect(NISHI.x0,NISHI.z0,NISHI.x1-NISHI.x0,NISHI.z1-NISHI.z0);
   c.beginPath();c.ellipse(POND.x,POND.z,POND.rx+12,POND.rz+12,0,0,TAU);c.fill();c.fillStyle='#1f5aa8';c.beginPath();c.ellipse(POND.x,POND.z,POND.rx,POND.rz,0,0,TAU);c.fill();
@@ -5004,6 +5017,11 @@ function drawMap(){const c=mctx,Wm=248,cx=124,cy=124,s=.9;c.setTransform(1,0,0,1
   c.fillStyle='#55556a';for(const r of ROADS)c.fillRect(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);c.fillStyle='#9a8a6a';c.fillRect(-151.5,34,3,ZMAX-34);
   c.fillStyle='#1f5aa8';for(const r of RIVERS)c.fillRect(r.x0,r.z0,r.x1-r.x0,r.z1-r.z0);
   c.fillStyle='#7a7a8a';for(const b of BRIDGES)c.fillRect(b.x0,b.z-b.w/2,b.x1-b.x0,b.z+b.w/2-(b.z-b.w/2));
+}
+function drawMap(){const c=mctx,Wm=248,cx=124,cy=124,s=.9;c.setTransform(1,0,0,1,0,0);c.fillStyle='#14142a';c.fillRect(0,0,Wm,Wm);
+  if(S.room){c.fillStyle='#ff3d8b';c.font='bold 28px sans-serif';c.textAlign='center';c.fillText('店内',cx,cy+10);return;}
+  const sn=Math.sin(camYaw),cs=Math.cos(camYaw);const a=-s*cs,b=-s*sn,cc=s*sn,d=-s*cs;c.setTransform(a,b,cc,d,cx-(a*P.x+cc*P.z),cy-(b*P.x+d*P.z));
+  mapLayers(c);
   if(S.route&&S.route.length>1){c.lineJoin='round';c.lineCap='round';c.beginPath();const T=P.car||P;c.moveTo(T.x,T.z);for(let i=1;i<S.route.length;i++)c.lineTo(S.route[i][0],S.route[i][1]);c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=9;c.stroke();c.strokeStyle='#ffd84a';c.lineWidth=5;c.stroke();}
   c.setTransform(1,0,0,1,0,0);
   const proj=(x,z)=>{const dx=x-P.x,dz=z-P.z;return [cx+s*(-cs*dx+sn*dz),cy-s*(sn*dx+cs*dz)];};
@@ -5015,6 +5033,66 @@ function drawMap(){const c=mctx,Wm=248,cx=124,cy=124,s=.9;c.setTransform(1,0,0,1
   if(S.goal){const pul=7+Math.sin(S.t*6)*2;dot(S.goal.x,S.goal.z,'#ffd84a',pul,true);}
   c.save();c.translate(cx,cy);c.rotate(angDiff(camYaw,(P.car||P).a)*-1);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-11);c.lineTo(8,8);c.lineTo(0,4);c.lineTo(-8,8);c.closePath();c.fill();c.restore();
   c.fillStyle='rgba(255,255,255,.75)';c.font='bold 18px sans-serif';c.textAlign='center';const [nx,ny]=proj(P.x,P.z-1000);const nd=Math.hypot(nx-cx,ny-cy);c.fillText('N',cx+(nx-cx)/nd*100,cy+(ny-cy)/nd*100+6);}
+// ================= 全体マップ（2026年12月12日、オーナーの指示「右上のマップをタップしたら街全体のマップが表示されてどこに何があるのかわかるようにゲームを修正して」） =================
+// 北が上（z が小さいほど上）。ドラッグで動かす・ピンチ／ホイール／ボタンで拡大縮小。開いている間はゲームが止まる（mode='shop'）
+const FM={k:1,cx:0,cz:0,pts:new Map(),prev:'play',open:false,areas:null};
+const FM_K=[.35,6];
+function fmLandmarks(){const L=[['🎰','カジノ LUNA',CASINO_DOOR,2],['🍸','BAR YAHMAN',POS.yahman,1],['🌙','スナック 月光',POS.snack,1],['🏮','屋台通り',{x:-3.4,z:30},1],['🍺','居酒屋 ほたる',{x:2.4,z:-34},0],['🎵','CLUB LUMINAS',{x:-99.8,z:-52},0],
+    ['🏪','ヨカマート 中洲店',POS.shopN,0],['🏪','ヨカマート 天神店',POS.shopT,0],['🏥','中央病院',POS.hosp,1],['🚗','車の店',DEALER.door,1],['🌳','警固公園',{x:(KEGO.x0+KEGO.x1)/2,z:(KEGO.z0+KEGO.z1)/2},0],
+    ['🌳','舞鶴公園',{x:(MAIZURU.x0+MAIZURU.x1)/2,z:(MAIZURU.z0+MAIZURU.z1)/2},0]];
+  for(const d of MALLDOORS)L.push(['🛍',d.nm,d,1]);for(const b of BRIDGES)if(b.n)L.push(['🌉',b.n,{x:(b.x0+b.x1)/2,z:b.z},0]);return L;}
+/* エリア名を置く場所：エリアごとに陸の点の平均（1回だけ計算） */
+function fmAreas(){if(FM.areas)return FM.areas;const acc={};for(let x=XMIN;x<=XMAX;x+=16)for(let z=ZMIN;z<=ZMAX;z+=16){if(isWater(x,z))continue;const a=AREAS.find(a=>a.test(x,z));if(!a)continue;const o=acc[a.n]||(acc[a.n]={n:a.n,x:0,z:0,c:0});o.x+=x;o.z+=z;o.c++;}
+  return FM.areas=Object.values(acc).filter(o=>o.c>3).map(o=>({n:o.n.replace('エリア',''),x:o.x/o.c,z:o.z/o.c}));}
+function fmWhere(){const o=S.room&&S.room.out;return o?{x:o.x,z:o.z,a:o.a}:{x:(P.car||P).x,z:(P.car||P).z,a:(P.car||P).a};}
+function openFullMap(){if(mode!=='play'||FM.open)return;FM.prev=mode;mode='shop';FM.open=true;const w=fmWhere();FM.cx=w.x;FM.cz=w.z;FM.k=Math.min(innerWidth,innerHeight)/420;$('fmap').style.display='flex';fmSize();SFX.ui();}
+function closeFullMap(){if(!FM.open)return;FM.open=false;FM.pts.clear();$('fmap').style.display='none';mode=FM.prev==='shop'?'play':FM.prev;}
+function fmSize(){const c=$('fmc'),r=devicePixelRatio>1?Math.min(2,devicePixelRatio):1;c.width=Math.round(innerWidth*r);c.height=Math.round(innerHeight*r);FM.dpr=r;drawFullMap();}
+function fmClamp(){FM.k=Math.max(FM_K[0],Math.min(FM_K[1],FM.k));FM.cx=Math.max(XMIN,Math.min(XMAX,FM.cx));FM.cz=Math.max(ZMIN,Math.min(ZMAX,FM.cz));}
+function fmZoom(f,sx,sy){const W=innerWidth,H=innerHeight;if(sx===undefined){sx=W/2;sy=H/2;}const wx=FM.cx+(sx-W/2)/FM.k,wz=FM.cz+(sy-H/2)/FM.k;FM.k*=f;fmClamp();FM.cx=wx-(sx-W/2)/FM.k;FM.cz=wz-(sy-H/2)/FM.k;fmClamp();drawFullMap();}
+function drawFullMap(){if(!FM.open)return;const cv=$('fmc'),c=cv.getContext('2d'),r=FM.dpr||1,W=innerWidth,H=innerHeight,k=FM.k;
+  c.setTransform(r,0,0,r,0,0);c.fillStyle='#14142a';c.fillRect(0,0,W,H);
+  c.setTransform(r*k,0,0,r*k,r*(W/2-k*FM.cx),r*(H/2-k*FM.cz));mapLayers(c);
+  if(S.route&&S.route.length>1){const w=fmWhere();c.lineJoin='round';c.lineCap='round';c.beginPath();c.moveTo(w.x,w.z);for(let i=1;i<S.route.length;i++)c.lineTo(S.route[i][0],S.route[i][1]);c.strokeStyle='#ffd84a';c.lineWidth=4/k;c.stroke();}
+  c.setTransform(r,0,0,r,0,0);const pr=(x,z)=>[W/2+k*(x-FM.cx),H/2+k*(z-FM.cz)];const vis=(x,y,m=40)=>x>-m&&x<W+m&&y>-m&&y<H+m;
+  const text=(t,x,y,sz,col,bold)=>{c.font=(bold?'900 ':'700 ')+sz+'px "Noto Sans JP",sans-serif';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.85)';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);};
+  c.textAlign='center';c.textBaseline='middle';
+  /* 文字は重なりを避けて、大事なもの（pri が小さい）から置く。重なる文字は出さない（印やアイコンは出す） */
+  const Q=[],lab=(t,x,y,sz,col,bold,pri,ax,ay)=>Q.push({t,x,y,sz,col,bold,pri,ax:ax??x,ay:ay??y});
+  // エリア名・川の名前
+  for(const a of fmAreas()){const [x,y]=pr(a.x,a.z);if(vis(x,y,120))text(a.n,x,y,Math.max(13,Math.min(30,k*16)),'rgba(255,233,176,.55)',1);}
+  for(const rv of RIVERS){const [x,y]=pr((rv.x0+rv.x1)/2,Math.max(rv.z0,Math.min(rv.z1,FM.cz+60/k)));if(vis(x,y))text(rv.n,x,y,12,'#9ad0ff');}
+  // 街の店（拡大したとき）
+  if(k>=1.6)for(const d of SHOPDOORS){const [x,y]=pr(d.x,d.z);if(!vis(x,y))continue;c.fillStyle='#9aa0b8';c.beginPath();c.arc(x,y,3,0,TAU);c.fill();if(k>=2.4)lab(d.nm,x,y-10,11,'#d8dcf0',0,6);}
+  // 名所・施設
+  for(const [ic,n,p,big] of fmLandmarks()){if(!big&&k<.9)continue;const [x,y]=pr(p.x,p.z);if(!vis(x,y))continue;c.font=(big===2?'24px':'18px')+' sans-serif';c.fillText(ic,x,y);if(big===2||k>=.6)lab(n,x,y+(big===2?20:17),big===2?15:big?13:12,big===2?'#ffd84a':'#fff',big,big===2?1:big?3:5,x,y);}
+  // 印（ストーリー・サブ・タクシー・店・自分の店）
+  const col={main:'#ffd84a',sub:'#3de0ff',taxi:'#ffcf3a',own:'#ff9a3d',shop:'#8dff7a'};
+  for(const m of markers){if(m.room||m.venue||!col[m.k])continue;const on=S.room?(m.k==='shop'||m.k==='own'||m.k==='taxi')&&(!m.kin||Kinko.on&&kinkoMarkOn(m)):m.on;if(!on)continue;const [x,y]=pr(m.p.x,m.p.z);if(!vis(x,y))continue;
+    c.fillStyle='#000';c.beginPath();c.arc(x,y,m.k==='main'||m.k==='sub'?9:7,0,TAU);c.fill();c.fillStyle=col[m.k];c.beginPath();c.arc(x,y,m.k==='main'||m.k==='sub'?7:5,0,TAU);c.fill();
+    if(m.k==='main'||m.k==='sub')lab(m.k==='main'?'ストーリー':'サブ',x,y-16,12,col[m.k],1,m.k==='main'?2:4);else if(m.k==='taxi'&&k>=.9)lab('🚕',x,y-14,13,'#fff',0,4);}
+  if(S.goal){const [x,y]=pr(S.goal.x,S.goal.z);c.strokeStyle='#ffd84a';c.lineWidth=3;c.beginPath();c.arc(x,y,12,0,TAU);c.stroke();lab('目的地',x,y-22,13,'#ffd84a',1,0);}
+  // 自分（白い矢印。北が上なので向き a はそのまま回す）
+  const w=fmWhere(),[px,py]=pr(w.x,w.z);c.save();c.translate(px,py);c.rotate(Math.PI-w.a);c.fillStyle='#fff';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.moveTo(0,-13);c.lineTo(9,10);c.lineTo(0,5);c.lineTo(-9,10);c.closePath();c.stroke();c.fill();c.restore();
+  if(S.room)lab('（'+S.room.n+' の中）',px,py+22,12,'#ff9ac8',1,0);
+  const placed=[[px-11,py-13,px+11,py+11]];Q.sort((a,b)=>a.pri-b.pri);
+  for(const q of Q){c.font=(q.bold?'900 ':'700 ')+q.sz+'px "Noto Sans JP",sans-serif';const w=c.measureText(q.t).width/2+2,h=q.sz/2+1,dy=q.y-q.ay,
+      // 置ける場所の候補：決めた場所・反対側（上下）・右・左
+      C=[[q.x,q.y],[q.x,q.ay-dy],[q.ax+w+12,q.ay],[q.ax-w-12,q.ay]];
+    for(const [x,y] of C){const R=[x-w,y-h,x+w,y+h];if(placed.some(o=>R[0]<o[2]&&R[2]>o[0]&&R[1]<o[3]&&R[3]>o[1]))continue;placed.push(R);text(q.t,x,y,q.sz,q.col,q.bold);break;}}
+  // 方位と縮尺
+  text('N ↑',W-36,96,16,'#fff',1);const m100=100*k;c.fillStyle='#fff';c.fillRect(16,H-70,m100,3);c.textAlign='left';text('100m',16,H-82,11,'#fff');}
+{const cv=$('fmc');
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);FM.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+  cv.addEventListener('pointermove',e=>{const q=FM.pts.get(e.pointerId);if(!q)return;if(FM.pts.size===1){FM.cx-=(e.clientX-q.x)/FM.k;FM.cz-=(e.clientY-q.y)/FM.k;fmClamp();q.x=e.clientX;q.y=e.clientY;drawFullMap();return;}
+    const [a,b]=[...FM.pts.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);q.x=e.clientX;q.y=e.clientY;const d1=Math.hypot(a.x-b.x,a.y-b.y);if(d0>10)fmZoom(d1/d0,(a.x+b.x)/2,(a.y+b.y)/2);});
+  const up=e=>FM.pts.delete(e.pointerId);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();fmZoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY);},{passive:false});
+  $('map').addEventListener('pointerdown',e=>{e.stopPropagation();});$('map').addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
+  $('map').addEventListener('click',e=>{e.stopPropagation();openFullMap();});
+  $('fmx').onclick=closeFullMap;$('fmIn').onclick=()=>fmZoom(1.5);$('fmOut').onclick=()=>fmZoom(1/1.5);$('fmMe').onclick=()=>{const w=fmWhere();FM.cx=w.x;FM.cz=w.z;drawFullMap();};
+  addEventListener('resize',()=>{if(FM.open)fmSize();});
+  addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){if(FM.open)closeFullMap();else openFullMap();}else if(e.code==='Escape'&&FM.open)closeFullMap();});}
 let visT=0,visX=0;
 /* 天神ビジョンの自社広告（オーナーの会社「AIVESTA」。2026年11月30日、オーナーの指示）：1分のうち15秒、ニュースの代わりに広告の画像を出す。
    右上に「PR」を付ける（広告だとわかるように）。画像は web/promo/ に置く（2:1、1024×512）。広告を増やすときは VADS に足す（順番に出る） */
@@ -5137,7 +5215,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
+window.__G={FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor};
 }
 </script>
 </body></html>
