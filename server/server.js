@@ -235,7 +235,11 @@ function orderPrice(prod, qty) {
   const n = Math.min(prod.maxQty || 1, Math.max(1, Math.floor(Number(qty)) || 1));
   return { price: Math.round(prod.perPerson * n * 0.9 / 100) * 100, qty: n };
 }
-const grantItems = (p, o) => (p.perPerson ? { ...p.items, n: o.qty || 1 } : p.items);
+// カジノのチップは購入（支払い）から180日で期限切れ。期限は受け取りの記録に入れる
+const CHIP_DAYS = 180;
+const grantItems = (p, o) => (p.perPerson ? { ...p.items, n: o.qty || 1 } : p.chipPack ? { ...p.items, exp: now() + CHIP_DAYS * 864e5 } : p.items);
+// チップの販売は、オーナーが Stripe などに確認したあと CASINO_CHIPS_APPROVED=1 にするまで止める（テスト決済では売れる）
+const chipSalesOpen = () => CFG.mode !== 'stripe' || process.env.CASINO_CHIPS_APPROVED === '1';
 
 // Idempotent: marks the order paid and records the items to hand over once.
 // subId: the Stripe subscription (sub_...) for a monthly product; test payments make a 30-day one.
@@ -395,7 +399,7 @@ async function json(req) {
   if (!raw) return {};
   try { return JSON.parse(raw); } catch { throw err(400, 'JSONが不正です'); }
 }
-const publicProduct = p => ({ id: p.id, name: p.name, desc: p.desc, name_en: p.name_en, desc_en: p.desc_en, price: p.price, items: p.items, ...(p.sub ? { sub: p.sub, priceText: p.priceText } : {}) });
+const publicProduct = p => ({ id: p.id, name: p.name, desc: p.desc, name_en: p.name_en, desc_en: p.desc_en, price: p.price, items: p.items, ...(p.sub ? { sub: p.sub, priceText: p.priceText } : {}), ...(p.chipPack ? { onSale: chipSalesOpen() } : {}) });
 
 // ---------- static ----------
 function gameHtml() {
@@ -631,6 +635,7 @@ async function handle(req, res) {
     const prod = g.products.find(x => x.id === b.product);
     if (!prod) throw err(400, '商品が見つかりません');
     if (salesBlockers(g).length) throw err(503, '現在、販売の準備中です', 'The shop is not open yet');
+    if (prod.chipPack && !chipSalesOpen()) throw err(503, 'チップの販売は準備中です', 'Chips are not on sale yet');
     if (b.consent !== true) throw err(400, '購入前の確認にチェックしてください');
     if (prod.kinko) {
       const st = kinkoState(u.id);

@@ -463,3 +463,50 @@ test('進み具合の表示（セーブから）', () => {
   assert.equal(progressOf({ v: 2, ch: 7, s2: 6, st: 65 }), '第十五部 クリア');
   assert.equal(progressOf('{bad'), '');
 });
+
+test('カジノ（中洲ナイト）: チップと見た目の品は中洲ナイトの商品・戻り先はゲーム・単体のバカラは無くなった', async () => {
+  const tok = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  const prods = (await call('GET', '/api/products?game=nakasu')).body.products;
+  const bx = prods.filter(p => p.id.startsWith('bx_'));
+  assert.equal(bx.length, 9);
+  assert.equal((await call('GET', '/api/products?game=baccarat')).body.products?.some(p => p.id.startsWith('bx_')) || false, false);
+  const c = await call('POST', '/api/checkout', { product: 'bx_felt_royal', consent: true }, tok);
+  assert.equal(c.status, 200);
+  const pay = await call('POST', '/api/mock/pay', { order: new URL(c.body.url).searchParams.get('order') });
+  assert.equal(pay.body.redirect, 'https://nakasu.example/?purchase=success&session_id=mock');
+  const g = (await call('GET', '/api/grants', undefined, tok)).body.grants;
+  assert.deepEqual(g[0].items, { own: 'bx_felt_royal' });
+  const about = await (await fetch(base + '/about')).text();
+  assert.match(about, /テーブル「ロイヤルブルー」/);
+  assert.doesNotMatch(about, /バーチャル バカラ/);
+});
+
+test('カジノのチップ: 180日の期限つきで受け取る・換金はゲーム内のお金だけ・本番は承認の設定まで売らない', async () => {
+  const tok = (await call('POST', '/api/session', { game: 'nakasu' })).body.token;
+  const prods = (await call('GET', '/api/products?game=nakasu')).body.products;
+  const pk = prods.filter(p => p.items.chips);
+  assert.ok(pk.length >= 3 && pk.every(p => p.onSale === true && /換金はゲーム内のお金だけ/.test(p.desc)), 'test payments sell chips');
+  const t0 = Date.now();
+  const c = await call('POST', '/api/checkout', { product: 'bx_chips_s', consent: true }, tok);
+  assert.equal(c.status, 200);
+  await call('POST', '/api/mock/pay', { order: new URL(c.body.url).searchParams.get('order') });
+  const g = (await call('GET', '/api/grants', undefined, tok)).body.grants[0].items;
+  assert.equal(g.chips, 30000);
+  assert.ok(Math.abs(g.exp - (t0 + 180 * 864e5)) < 60e3, 'expires 180 days after payment');
+
+  const { spawn } = require('node:child_process');
+  const port = 19000 + Math.floor(Math.random() * 1000);
+  const env = { ...process.env, PORT: String(port), PAYMENT_MODE: 'stripe', NODE_ENV: 'production', DB_PATH: path.join(tmp, 'prod2.db'),
+    STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', SELLER_NAME: 'x', SELLER_EMAIL: 'x@example.com', SALES_DISABLED: '', CASINO_CHIPS_APPROVED: '' };
+  const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'server.js')], { env, stdio: 'ignore' });
+  try {
+    const url = `http://127.0.0.1:${port}`;
+    for (let i = 0; i < 50; i++) { try { await fetch(url + '/api/health'); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
+    const ps = (await (await fetch(url + '/api/products?game=nakasu')).json()).products;
+    assert.ok(ps.filter(p => p.items.chips).every(p => p.onSale === false));
+    const tk = (await (await fetch(url + '/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: 'nakasu' }) })).json()).token;
+    const r = await fetch(url + '/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ product: 'bx_chips_s', consent: true }) });
+    assert.equal(r.status, 503);
+    assert.equal((await r.json()).error, 'チップの販売は準備中です');
+  } finally { child.kill(); }
+});

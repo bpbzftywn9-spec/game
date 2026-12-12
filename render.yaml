@@ -27,6 +27,8 @@ services:
         value: "10000"
       - key: NAKASU_URL               # 仁義 中洲ナイトのURL（Cloudflare Pages。例: https://nakasu-night.pages.dev/）
         sync: false
+      - key: CASINO_CHIPS_APPROVED  # 中洲ナイトのカジノのチップの販売。Stripe の確認のあと "1" にする（それまで売らない）
+        value: "0"
       - key: NAKASU_MONTHLY_LIMIT_JPY # 中洲ナイトの月間購入上限（円）
         value: "100000"
       - key: ADMIN_KEY                # 紹介コードの集計ページ（/admin/referrals）のパスワード。Render が自動で作る
