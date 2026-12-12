@@ -107,11 +107,11 @@ async def main():
       r['mode']=='test' and r['chips']==30000 and r['lots']==[[30000,180]] and r['after']==[20000,20000] and r['exp']==5000 and r['felt']=='bx_felt_crimson' and r['own'],r)
     # --- 6. バカラの画面で賭けて配る
     r=await E("""(async()=>{const G=__G,m=G.markers.find(m=>m.id==='cz_b0');G.useMarker(m);const o={mode:G.mode,vis:document.getElementById('casino').style.display};
-      o.felt=document.getElementById('bxT').className;const m0=G.S.chips;document.querySelector('#czBox .czchip[data-v="5000"]').click();document.querySelector('#czBox .czs[data-k="B"]').click();document.querySelector('#czBox .czs[data-k="B"]').click();
-      o.bet=G.Casino.sum();o.shown=document.getElementById('czCur').textContent;document.getElementById('czDeal').click();o.mid=m0-G.S.chips;o.money=G.S.money;
+      o.felt=document.getElementById('bxT').className;const m0=G.S.chips,y0=G.S.money;document.querySelector('#czBox .czchip[data-v="5000"]').click();document.querySelector('#czBox .czs[data-k="B"]').click();document.querySelector('#czBox .czs[data-k="B"]').click();
+      o.bet=G.Casino.sum();o.shown=document.getElementById('czCur').textContent;document.getElementById('czDeal').click();o.mid=m0-G.S.chips;o.money=G.S.money-y0;
       for(let i=0;i<60&&G.Casino.busy;i++)await new Promise(r=>setTimeout(r,100));const R=G.Casino.res;o.win=R.win;o.cards=document.querySelectorAll('#czBox .bxc.open').length;o.road=document.querySelectorAll('#czRoad i').length;o.n=R.p.length+R.b.length;
       o.delta=G.S.chips-m0;o.want=(R.win==='B'?Math.floor(10000*1.95):R.win==='T'?10000:0)-10000;o.msg=document.getElementById('czMsg').textContent;return o})()""")
-    check('バカラ：単体版の画面（買ったテーブルの色）で、賭けて配るとカードがめくれ、罫線に残り、チップが配当どおりに変わる（所持金は変わらない）',r['mode']=='shop' and r['vis']=='flex' and 'f-crimson' in r['felt'] and r['bet']==10000 and r['shown']=='10,000' and r['mid']==10000 and r['cards']==r['n'] and r['road']>=1 and r['delta']==r['want'] and r['money']==410000,r)
+    check('バカラ：単体版の画面（買ったテーブルの色）で、賭けて配るとカードがめくれ、罫線に残り、チップが配当どおりに変わる（所持金は変わらない）',r['mode']=='shop' and r['vis']=='flex' and 'f-crimson' in r['felt'] and r['bet']==10000 and r['shown']=='10,000' and r['mid']==10000 and r['cards']==r['n'] and r['road']>=1 and r['delta']==r['want'] and r['money']==0,r)
     await shot('casino_baccarat.png')
     r=await E("""(()=>{const G=__G,C=G.Casino,m0=G.S.chips;G.S.chips=3000;document.querySelector('#czBox .czchip[data-v="5000"]').click();document.querySelector('#czBox .czs[data-k="P"]').click();
       const o=[C.sum()];G.S.chips=m0;document.getElementById('czClose').click();o.push(G.mode,document.getElementById('casino').style.display);return o})()""")
@@ -155,6 +155,12 @@ async def main():
     check('ディーラーとお客さんがいて、もう一度入っても増えない',n1>=12 and n2<=n1,(n1,n2))
     r=await E("(()=>{const G=__G;G.S.wanted=0;const s=JSON.parse(localStorage.getItem('nakasu_night_v1'));return [s.cas,G.S.cas,s.money===G.S.money,s.chips===G.S.chips&&s.chips>0,JSON.stringify(s.chipLots)===JSON.stringify(G.S.chipLots),s.bx.felt]})()")
     check('収支・チップ・購入チップの期限・台の見た目がセーブに残る',r[0] and r[0]['n']==r[1]['n'] and r[0]['n']>=5 and all(r[2:5]) and r[5]=='bx_felt_crimson',r)
+    # --- 10. タクシーでカジノへ（2026年12月12日、オーナーの指示「タクシーの行き先にカジノを追加して」）
+    await E("(()=>{const G=__G;G.useMarker(G.markers.find(m=>m.id==='cz_exit'));return 1})()");await step(40,40)
+    r=await E("""(async()=>{const G=__G,K=G.Kinko;K.ent.taxi_unlimited=true;G.P.x=-150;G.P.z=20;const L=G.taxiDests(),d=L.find(d=>d.n.startsWith('カジノ'));
+      const ok=await G.taxiGo(d);for(let i=0;i<60;i++)__step(40);const m=G.markers.find(m=>m.id==='casino');
+      return {names:L.map(d=>d.n).slice(0,4),ok,dist:+Math.hypot(G.P.x-m.p.x,G.P.z-m.p.z).toFixed(2),walk:G.walkable(G.P.x,G.P.z),ctx:G.ctxLabel,mode:G.mode}})()""")
+    check('タクシーの行き先に「カジノ LUNA」があり、乗ると入口の前で降りて「カジノに入る」が出る',r['ok'] and 'カジノ LUNA（中洲）' in r['names'] and r['dist']<3 and r['walk'] and r['ctx']=='カジノに入る' and r['mode']=='play',r)
     fe=await E("window.__ferr||[]")
     check('ページのエラーなし',not errs and not fe,(errs[:3],fe[:3]))
     await b.close()
