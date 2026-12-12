@@ -1526,7 +1526,7 @@ Object.assign(ROOMS,{gIzakaya:{n:'居酒屋',cx:1300,cz:340,w:16,d:12,col:0x3a26
   gSake:{n:'地酒の店 いろは',cx:1300,cz:900,w:14,d:12,col:0xe6dcc6,floor:0x2a1c12,light:0xffd2a0,style:'sake',noBar:1,out:OUT0},
   casino:{n:'CASINO LUNA',cx:1900,cz:0,w:30,d:24,col:0x2a0a12,floor:0x1a0a0e,light:0xffd8a0,style:'casino',noBar:1,out:OUT0},
   /* 運河沿いのモール（5階建て。2026年12月12日）。fh は1階分の高さ、fog は霧の近さ・遠さ */
-  canal:{n:'運河沿いのショッピングモール',cx:2700,cz:0,w:48,d:36,col:0xd8d0c4,floor:0xb8ae9e,light:0xfff2dc,style:'canal',noBar:1,out:OUT0,fh:5.2,fog:[18,95],bloom:[.93,.32]},
+  canal:{n:'運河沿いのショッピングモール',cx:2700,cz:0,w:48,d:36,col:0xd8d0c4,floor:0xb8ae9e,light:0xfff2dc,style:'canal',noBar:1,out:OUT0,fh:5.2,fog:[18,95],bloom:[.93,.32],noShadow:1},
   /* 天神地下街（2026年12月12日）。部屋の x ＝ 街の x ＋ 110、z は街と同じ。fogD・fogC は霧の濃さと色 */
   chika:{n:'天神地下街',cx:2300,cz:0,w:26,d:246,col:0x3a2a1e,floor:0x4a443e,light:0xffe2b8,style:'chika',noBar:1,out:OUT0,fogD:.026,fogC:0x140e0a,bloom:[.92,.3],noShadow:1}});
 // モールの店。[id, 壁（-1左・1右・0奥）, 位置, 印の文字, 看板, 色]。奥の壁の4店（ラーメン・居酒屋・映画館・アイス）は2026年11月30日に追加（広告を見ると無料でもらえる）
@@ -2359,7 +2359,7 @@ function buildChikaEntrances(){const G={gran:[],bron:[],glass:[],sign:[],stair:[
     e.door={x:fx-s*1.0,z:dz,ry};e.out={x:fx-s*1.45,z:dz,a:ry};e.inWall=1;};
   list.forEach((e,i)=>{const {wx:x,wz:z}=e;
     if(!e.nw){const own=BLD.find(b=>Math.abs((b.x0+b.x1)/2-x)<.2&&Math.abs((b.z0+b.z1)/2-z)<.2&&b.x1-b.x0<3);if(!own){const b=blk(x-1.4,x+1.4,z-2.4,z+2.4);if(b)face(e,i,b);}return;}
-    {const b=blk(x-1.35,x+1.35,z-2.35,z+2.35);if(b){face(e,i,b);return;}}
+    {const oo=e.ry===0?1:-1,b=blk(x-1.35,x+1.35,z-(oo<0?3.8:2.35),z+(oo>0?3.8:2.35));if(b){face(e,i,b);return;}}/* 箱だけでなく、開いた側の扉と出たところ（2.6〜3.3m先）もビルにかからないか見る */
     const o=e.ry===0?1:-1,B=(k,W,H,D,px,py,pz)=>G[k].push(boxGeo(W,H,D,x+px,py,z+pz));
     for(const s of [-1,1]){B('gran',.16,.95,4.4,s*1.12,.475,0);B('glass',.04,1.55,4.2,s*1.12,1.75,0);for(const dz of [-2.1,-.7,.7,2.1])B('bron',.1,1.6,.1,s*1.12,1.75,dz);B('bron',.12,.1,4.4,s*1.12,2.55,0);}
     B('gran',2.4,.95,.16,0,.475,-o*2.12);B('glass',2.2,1.55,.04,0,1.75,-o*2.12);B('bron',2.6,.2,4.8,0,2.7,0);B('bron',2.5,.05,4.7,0,2.82,0);

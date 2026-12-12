@@ -49,10 +49,10 @@ async def play(pg):
     await pg.evaluate('__step(33)')
     if await pg.evaluate("__G.mode==='daily'"):await pg.evaluate("document.getElementById('bDailyOk').click()")
   await pg.evaluate("(()=>{const G=__G;for(const a of G.actors.slice())if(a!==G.P)G.rm(a);G.S.nextEnc=1e9;G.S.wanted=0;})()")
-# パンチを連打するだけのボット。体力の減りを足し上げる（戦の合間の回復は数えない）
-BOT="""(n)=>{const G=__G,P=G.P;let lost=0;for(let k=0;k<n;k++){if(!G.hostiles().some(e=>!e.dead))return lost;if(G.mode==='talk'){G.advance();}
+# パンチを連打するだけのボット（2026年12月12日：敵が打ったあと下がる・回り込むようになったので、遠い相手には歩いて近づく）。体力の減りを足し上げる（戦の合間の回復は数えない）
+BOT="""(n)=>{const G=__G,P=G.P;let lost=0;for(let k=0;k<n;k++){if(!G.actors.some(e=>e.hostile&&!e.dead&&e!==P))return lost;if(G.mode==='talk'){G.advance();}
   const h=G.hostiles().filter(e=>!e.dead&&!e.down);if(h.length){let b=h[0],bd=1e9;for(const e of h){const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<bd){bd=d;b=e;}}
-    P.a=Math.atan2(b.x-P.x,b.z-P.z);G.setYaw(P.a);if(bd<2.1&&k%3===0)G.btnA();}
+    P.a=Math.atan2(b.x-P.x,b.z-P.z);G.setYaw(P.a);if(bd<2.1&&k%3===0)G.btnA();else if(bd>=2.1&&!P.act){const v=Math.min(.16,bd-1.6)/bd;P.x+=(b.x-P.x)*v;P.z+=(b.z-P.z)*v;}}
   const hp=P.hp;__step(33);if(P.hp<hp)lost+=hp-P.hp;if(P.hp<200)P.hp=9999;}return lost;}"""
 async def main():
   bad=scan_comments()
@@ -80,7 +80,8 @@ async def main():
         if n>=5:break
       info=await pg.evaluate("(()=>{const h=__G.hostiles().filter(e=>!e.dead);return [h.length,h.map(e=>e.name),h.map(e=>e.maxhp),h.map(e=>e.dmg)]})()")
       lost=0;t=0
-      while await pg.evaluate("__G.hostiles().filter(e=>!e.dead).length")>0 and t<6000:
+      # 尻もちをついている敵（down）は hostiles() に入らないので、倒し切ったかは dead で見る（2026年12月12日）
+      while await pg.evaluate("__G.actors.filter(e=>e.hostile&&!e.dead&&e!==__G.P).length")>0 and t<6000:
         lost+=await pg.evaluate(BOT,300);t+=300
       # 戦の合間の回復：体力を最大の半分にしておき、回復を見る
       await pg.evaluate("(()=>{__G.P.hp=100;return 1})()")
