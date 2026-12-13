@@ -2707,13 +2707,13 @@ function rigRelease(g){if(!g||!g.userData||g.userData.rigRel||!g.userData.rigKey
   for(const k of g.userData.rigKeys){if(--RIG_REF[k]<=0){RIG_REF[k]=0;idleAdd(k);}}
   const sk=new Set();g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton&&!sk.has(o.skeleton)){sk.add(o.skeleton);o.skeleton.dispose();}});/* 骨の表（GPU の絵）も消す */
   let n=RIG_IDLE.size;while((RIG_STAT.idleB>RIG_IDLE_MB*1048576||RIG_IDLE.size>RIG_IDLE_MAX)&&n-->0){const k=RIG_IDLE.keys().next().value;idleDel(k);if(!rigEvict(k))idleAdd(k);}}
-/* 1つ捨てる。絵を使う材料がまだ誰かに使われていたら捨てない（false）。絵を捨てる時は、その絵を使う使われていない材料もいっしょに捨てる */
+/* 1つ捨てる。絵を使う材料がまだ誰かに使われていたら捨てない（false）。絵を捨てる時は、その絵を使う使われていない材料もキャッシュから外す。
+   材料は dispose() しない（three.js では、その描き方を使う最後の材料を dispose すると描き方も消え、次に人が出た時に作り直す。1分に約2回の作り直しになっていた）。外した材料はブラウザが片づける */
 function rigEvict(k){const T=RIG.tex;if(k.startsWith('mk:')){const kk=k.slice(3),gm=MKC.get(kk);if(gm){gm.dispose();MKC.delete(kk);}delete RIG_REF[k];RIG_STAT.evicted++;return true;}
   const v=T[k];if(!v){delete RIG_REF[k];return true;}
   if(v.isTexture){for(const kk in T){const m=T[kk];if(m&&m.isMaterial&&m.map===v&&RIG_REF[kk]>0)return false;}
-    for(const kk in T){const m=T[kk];if(m&&m.isMaterial&&m.map===v){m.dispose();delete T[kk];delete RIG_REF[kk];idleDel(kk);}}
+    for(const kk in T){const m=T[kk];if(m&&m.isMaterial&&m.map===v){delete T[kk];delete RIG_REF[kk];idleDel(kk);}}
     v.dispose();if(v.image&&v.image.getContext){v.image.width=v.image.height=1;}}
-  else if(v.isMaterial)v.dispose();
   delete T[k];delete RIG_REF[k];RIG_STAT.evicted++;return true;}
 const RIG={ok:false,man:null,woman:null,clips:{},tex:rigTrack({})};
 const pk=a=>a[Math.floor(Math.random()*a.length)];
