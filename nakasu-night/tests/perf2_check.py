@@ -6,6 +6,7 @@
 # - 天神ビジョンは遠い所にいる時は描き直さない
 # - 画面の数字（お金・体力）は変わった時だけ書き換えるが、ちゃんと変わる
 # - 街で描く回数・三角形の数が前より少ない。部屋に入って出てもエラーがない
+# - 地下街・運河のモールに入っても、描き方（シェーダー）を一度にたくさん作り直さない（スマホでブラウザが落ちていた）
 import asyncio, os, json, sys
 from playwright.async_api import async_playwright
 URL=os.environ.get('URL','http://localhost:8123/web/index.html')
@@ -68,13 +69,27 @@ async def main():
       I.autoReset=false;__step(33);L=[];__step(33);R.render=rr;I.autoReset=true;return {calls:L.reduce((a,b)=>a+b[0],0),tris:L.reduce((a,b)=>a+b[1],0),actors:G.actors.length}})()""")
     check('街で描く回数900回以下・三角形240万以下（この変更の前は約1000回・約250万）',r['calls']<=900 and r['tris']<=2400000,r)
     await nodaily()
-    # --- 5. 部屋に入って出る
+    # --- 5. 部屋に入って出る。地下街・運河のモールに入っても、描き方（シェーダー）を一度にたくさん作り直さない
+    #     （月の影を切っていた時は、入るたびに約19個を一度に作り直し、スマホではブラウザが落ちていた。2026年12月13日）
+    PK="__G.R.info.programs.map(p=>p.cacheKey)"
+    NEWP="(k0=>{const s=new Set(k0);return __G.R.info.programs.filter(p=>!s.has(p.cacheKey)).length})(%s)"
+    k0=await E(PK)
     await E("(()=>{const G=__G,d=G.SHOPDOORS.find(d=>d.cat==='chika'&&d.ex.nm==='西3');G.P.x=d.x;G.P.z=d.z;G.enterShopDoor(d);return 1})()")
     await step(10,40);await pg.wait_for_timeout(900);await step(10)
-    rn=await E("__G.S.room&&__G.S.room.n")
+    rn=await E("__G.S.room&&__G.S.room.n");np=await E(NEWP%json.dumps(k0))
+    sh=await E("[__G.moonL.castShadow,__G.R.shadowMap.autoUpdate]")
     check('天神地下街に入れる（中の人の頭の飾りもまとまる）',rn=='天神地下街',rn)
+    check('地下街に入っても描き方の作り直しは5個以下（月の影は切らず、描き直しだけ止める）',np<=5 and sh==[True,False],(np,sh))
     await E("__G.exitRoom()");await step(10,40);await pg.wait_for_timeout(900);await step(10)
     await nodaily()
+    sh2=await E("[__G.moonL.castShadow,__G.R.shadowMap.autoUpdate]")
+    k1=await E(PK)
+    await E("(()=>{const G=__G,d=G.MALLDOORS.find(d=>d.nm==='運河沿いのショッピングモール');G.P.x=d.x;G.P.z=d.z;G.enterShopDoor(d);return 1})()")
+    await step(10,40);await pg.wait_for_timeout(900);await step(10)
+    rn2=await E("__G.S.room&&__G.S.room.style");np2=await E(NEWP%json.dumps(k1))
+    await E("__G.exitRoom()");await step(10,40);await pg.wait_for_timeout(900);await step(10)
+    await nodaily()
+    check('外に出ると月の影が戻る。運河のモールでも作り直しは5個以下',sh2==[True,True] and rn2=='canal' and np2<=5,(sh2,rn2,np2))
     st=await E("[__G.S.room,__G.mode]");fe=await E("window.__ferr||[]")
     check('ページのエラーなし',st[0] is None and st[1]=='play' and not errs and not fe,(st,errs[:3],fe[:3]))
     await b.close()
