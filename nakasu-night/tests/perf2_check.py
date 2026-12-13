@@ -7,6 +7,7 @@
 # - 画面の数字（お金・体力）は変わった時だけ書き換えるが、ちゃんと変わる
 # - 街で描く回数・三角形の数が前より少ない。部屋に入って出てもエラーがない
 # - 地下街・運河のモールに入っても、描き方（シェーダー）を一度にたくさん作り直さない（スマホでブラウザが落ちていた）
+# - 人・警官・車が出て消えるのを繰り返しても、GPUの絵と形が増え続けない（遊ぶほどメモリが増えて途中で落ちていた。2026年12月13日）
 import asyncio, os, json, sys
 from playwright.async_api import async_playwright
 URL=os.environ.get('URL','http://localhost:8123/web/index.html')
@@ -90,6 +91,22 @@ async def main():
     await E("__G.exitRoom()");await step(10,40);await pg.wait_for_timeout(900);await step(10)
     await nodaily()
     check('外に出ると月の影が戻る。運河のモールでも作り直しは5個以下',sh2==[True,True] and rn2=='canal' and np2<=5,(sh2,rn2,np2))
+    # --- 6. 長く遊んでもメモリが増え続けない（2026年12月13日。オーナー「まだ端末が熱くなるし途中でブラウザが落ちます」）
+    #     人・警官・車（バス・バイク・特別な車）が出て消えるのを何度も繰り返す。前は人の服の絵・頭の飾りの形・警官の制服の形・車の部品の形が
+    #     消えた後も残り、遊ぶほどGPUの絵と形が増えていた（本当の時間で7分で絵 541→1038 枚）
+    CH="""(n=>{const G=__G,P=G.P,M=G.R.info.memory;const L=[...new Map(G.actors.filter(a=>a!==P&&a.look&&a.type!=='cop'&&!/taiki|onyo/.test(a.look)).map(a=>[a.look,a.type])).entries()];
+      const K=['bus','scooter','moto','kei','dekotora','limo'];
+      for(let r=0;r<n;r++){const made=[],cs=[];for(let i=0;i<24;i++){const [lk,ty]=L[(r*24+i)%L.length];made.push(G.spawn(ty,P.x+3+i%6,P.z+4+(i/6|0),{look:lk}));}
+        for(let i=0;i<3;i++)made.push(G.spawn('cop',P.x-3-i,P.z+3,{look:'cop',hp:70,dmg:8,speed:4.4,money:0}));
+        for(let i=0;i<K.length;i++)cs.push(G.spawnCar(P.x-8+i*3,P.z+12,0,K[(r+i)%K.length],{parked:true}));
+        __step(33);__step(33);for(const a of made)G.rm(a);for(const c of cs)G.removeCar(c);__step(33);}
+      return {tex:M.textures,geo:M.geometries,rig:Object.keys(G.RIG.tex).length,mkc:G.MKC.size,looks:L.length}})(%d)"""
+    await E("(()=>{const G=__G;G.P.x=-110;G.P.z=-20;G.P._lx=G.P.x;G.P._lz=G.P.z;G.S.nextEnc=1e9;return 1})()")
+    m0=await E(CH%4)
+    m1=await E(CH%16)
+    await nodaily()
+    d={k:m1[k]-m0[k] for k in ('tex','geo','rig','mkc')}
+    check('人・警官・車が出て消えるのを16回繰り返しても、GPUの絵・形と服の絵のキャッシュが増え続けない（人432人・車96台）',m0['looks']>=4 and d['tex']<=25 and d['geo']<=40 and d['rig']<=60 and m1['mkc']<=120,(m0,m1,d))
     st=await E("[__G.S.room,__G.mode]");fe=await E("window.__ferr||[]")
     check('ページのエラーなし',st[0] is None and st[1]=='play' and not errs and not fe,(st,errs[:3],fe[:3]))
     await b.close()
