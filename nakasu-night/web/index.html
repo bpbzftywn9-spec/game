@@ -2692,7 +2692,30 @@ const LOOK={
   happi:()=>({shirt:0xf4f4f4,jacket:0x1a2a6a,pants:0xf4f4f4,hair:0x111111,skin:pick(SKIN),shoes:0x8a6a4a}),// 祭りの法被
 };
 // ---- rigged human models (GLB + retargeted mocap clips) ----
-const RIG={ok:false,man:null,woman:null,clips:{},tex:{}};
+/* 人の服・顔の絵と、まとめた頭の飾りの形を、使っている人の数で数える（2026年12月13日、オーナーの報告「途中でブラウザが落ちます」）。
+   前は一度作った絵をずっと持っていて、街を歩くほど増えた（10分で約550枚・約250MB。GPU にも同じくらい）。
+   makeRigged の中で使ったキャッシュの名前を人ごとに覚え（rigHold）、人を消す時に数を減らす（rigRelease）。
+   誰も使わなくなった物は RIG_IDLE に入れ、使っていない絵が RIG_IDLE_MB を超えたら古い順に捨てる（GPU から消し、絵の canvas も 1×1 にする）。
+   服の色の組み合わせが多いので、捨てた絵をあとで作り直すこともある（1人 約10ms。パソコン） */
+let RIG_USE=null;const RIG_REF={},RIG_IDLE=new Map(),RIG_IDLE_MB=24,RIG_IDLE_MAX=200,RIG_STAT={made:0,evicted:0,idleB:0};
+const rigBytes=k=>{const v=k.startsWith('mk:')?null:RIG.tex[k],im=v&&v.isTexture&&v.image;return im&&im.width?im.width*im.height*4:0;};
+function idleDel(k){if(RIG_IDLE.has(k)){RIG_STAT.idleB-=RIG_IDLE.get(k);RIG_IDLE.delete(k);}}
+function idleAdd(k){idleDel(k);const b=rigBytes(k);RIG_IDLE.set(k,b);RIG_STAT.idleB+=b;}
+function rigTrack(t){return new Proxy(t,{get(o,k){const v=o[k];if(RIG_USE&&v&&typeof k==='string')RIG_USE.add(k);return v;},set(o,k,v){o[k]=v;if(typeof k==='string'){RIG_STAT.made++;if(RIG_USE)RIG_USE.add(k);}return true;}});}
+function rigHold(g,used){g.userData.rigKeys=[...used];for(const k of used){RIG_REF[k]=(RIG_REF[k]||0)+1;idleDel(k);}}
+function rigRelease(g){if(!g||!g.userData||g.userData.rigRel||!g.userData.rigKeys)return;g.userData.rigRel=1;
+  for(const k of g.userData.rigKeys){if(--RIG_REF[k]<=0){RIG_REF[k]=0;idleAdd(k);}}
+  const sk=new Set();g.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton&&!sk.has(o.skeleton)){sk.add(o.skeleton);o.skeleton.dispose();}});/* 骨の表（GPU の絵）も消す */
+  let n=RIG_IDLE.size;while((RIG_STAT.idleB>RIG_IDLE_MB*1048576||RIG_IDLE.size>RIG_IDLE_MAX)&&n-->0){const k=RIG_IDLE.keys().next().value;idleDel(k);if(!rigEvict(k))idleAdd(k);}}
+/* 1つ捨てる。絵を使う材料がまだ誰かに使われていたら捨てない（false）。絵を捨てる時は、その絵を使う使われていない材料もいっしょに捨てる */
+function rigEvict(k){const T=RIG.tex;if(k.startsWith('mk:')){const kk=k.slice(3),gm=MKC.get(kk);if(gm){gm.dispose();MKC.delete(kk);}delete RIG_REF[k];RIG_STAT.evicted++;return true;}
+  const v=T[k];if(!v){delete RIG_REF[k];return true;}
+  if(v.isTexture){for(const kk in T){const m=T[kk];if(m&&m.isMaterial&&m.map===v&&RIG_REF[kk]>0)return false;}
+    for(const kk in T){const m=T[kk];if(m&&m.isMaterial&&m.map===v){m.dispose();delete T[kk];delete RIG_REF[kk];idleDel(kk);}}
+    v.dispose();if(v.image&&v.image.getContext){v.image.width=v.image.height=1;}}
+  else if(v.isMaterial)v.dispose();
+  delete T[k];delete RIG_REF[k];RIG_STAT.evicted++;return true;}
+const RIG={ok:false,man:null,woman:null,clips:{},tex:rigTrack({})};
 const pk=a=>a[Math.floor(Math.random()*a.length)];
 // ---- 顔のバリエーション：男性12種・女性6種（通行人などにランダム）＋主人公専用の顔
 // 女性はモデルが1種類のため、元の髪と小物を塊ごと消して、髪型（元のおだんご＋ボブ・ロング・ポニーテール・まとめ髪）と肌の色で変えている ----
@@ -2776,7 +2799,7 @@ function mergeKids(par){if(!par)return;const grp=new Map();
     const k=o.material.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+(o.userData.hair?1:0)+'|'+o.renderOrder;if(!grp.has(k))grp.set(k,[]);grp.get(k).push(o);}
   for(const L of grp.values()){if(L.length<2)continue;for(const o of L)o.updateMatrix();
     const key=L.map(o=>o.geometry.uuid+':'+Array.from(o.matrix.elements,v=>v.toFixed(5)).join(',')).join(';');
-    let gm=MKC.get(key);if(!gm){gm=mergeGeos(L.map(o=>o.geometry.clone().applyMatrix4(o.matrix)));MKC.set(key,gm);}
+    let gm=MKC.get(key);if(!gm){gm=mergeGeos(L.map(o=>o.geometry.clone().applyMatrix4(o.matrix)));MKC.set(key,gm);}if(RIG_USE)RIG_USE.add('mk:'+key);
     const m=new THREE.Mesh(gm,L[0].material);m.castShadow=L[0].castShadow;m.receiveShadow=L[0].receiveShadow;m.renderOrder=L[0].renderOrder;if(L[0].userData.hair)m.userData.hair=1;
     for(const o of L)par.remove(o);par.add(m);}}
 const FCURT=new THREE.SphereGeometry(1,24,12,Math.PI/2+.95,Math.PI*2-1.9,Math.PI*.42,Math.PI*.4);// 顔の前を開けた、横と後ろの髪
@@ -2922,7 +2945,9 @@ function rigCull(model){model.updateMatrixWorld(true);let box=null;
     const c=box.getCenter(new THREE.Vector3()),h=box.getSize(_rcV).y,R=Math.max(h,1)*1.15;/* 立った背の高さ×1.15：倒れても腕を伸ばしても入る */
     _rcI.copy(o.matrixWorld).invert();const lc=c.clone().applyMatrix4(_rcI);o.matrixWorld.decompose(_rcV,new THREE.Quaternion(),_rcS);const sc=Math.max(_rcS.x,_rcS.y,_rcS.z)||1;
     g.boundingSphere=new THREE.Sphere(lc,R/sc);g.userData.rcull=1;});}
-function makeRigged(lk,scale,fo,oo){const L=rigLook(lk);if(fo!==undefined)L.face=fo;if(oo!==undefined)L.pal=Object.assign({},L.pal,{o:oo});const fem=!!L.fem;const tpl=fem?RIG.woman:RIG.man;const model=THREE.SkeletonUtils.clone(tpl);model.rotation.y=Math.PI;shareSkeleton(model);
+/* 人を作る。中で使ったキャッシュ（服・顔の絵、頭の飾りの形）を覚えておき、消す時に rigRelease で返す */
+function makeRigged(lk,scale,fo,oo){const pu=RIG_USE,used=RIG_USE=new Set();let g;try{g=makeRigged0(lk,scale,fo,oo);}finally{RIG_USE=pu;}rigHold(g,used);return g;}
+function makeRigged0(lk,scale,fo,oo){const L=rigLook(lk);if(fo!==undefined)L.face=fo;if(oo!==undefined)L.pal=Object.assign({},L.pal,{o:oo});const fem=!!L.fem;const tpl=fem?RIG.woman:RIG.man;const model=THREE.SkeletonUtils.clone(tpl);model.rotation.y=Math.PI;shareSkeleton(model);
   const p=L.pal;
   model.traverse(o=>{if(!o.isMesh)return;o.castShadow=!/Eye|Teeth/.test(o.name);o.frustumCulled=true;/* 体全体を包む球を rigCull で持たせる */
     if(fem){const fs=L.face&&L.face.fskin;if(L.face&&o.isSkinnedMesh){if(L.face.fh&&RIG.wbald)o.geometry=RIG.wbald;else if(L.face.plain&&RIG.wplain)o.geometry=RIG.wplain;}o.material=matFor(RIG.wm,'w'+p.p+(fs?fs.join('_'):'')+(p.o?p.o.id:''),pantsW(p.p,fs,p.o));return;}
@@ -3159,7 +3184,7 @@ function spawnActor(type,x,z,o={}){const lk=o.look||type;const g=RIG.ok?makeRigg
     phase:rand(0,6),mv:0,t:0,cd:rand(.6,1.6),wind:0,hitT:0,atkT:0,down:false,dead:false,hostile:!!o.hostile,name:o.name||'',boss:!!o.boss,guard:o.guard||0,m:!!o.m,
     money:o.money||ri(600,1800),flee:0,strafe:Math.random()<.5?1:-1,rushCd:rand(3,6),rush:0,tough:!!o.tough,getUp:0,sink:0,y:0,npc:!!o.npc,talkCd:0};
   actors.push(e);if(e.hostile&&type!=='cop')toughen(e);return e;}
-function removeActor(e){scene.remove(e.g);const i=actors.indexOf(e);if(i>=0)actors.splice(i,1);}
+function removeActor(e){scene.remove(e.g);rigRelease(e.g);const i=actors.indexOf(e);if(i>=0)actors.splice(i,1);}
 function animHuman(e,dt){if(e.umb)e.umb.visible=!e.hostile&&!e.down&&!e.dead&&!(e.flee>0);if(e===P&&P.car&&P.car.bike){updRider(P.car);return;}const u=e.g.userData;if(u.rig)return animRig(e,dt,u.rig);e.phase+=dt*(e.mv||0)*1.7;
   let ll=0,lr=0,al=.05,ar=.05,lean=0,rx=0,y=e.y;
   if(e.down){rx=-Math.PI/2;y+=.17;}
@@ -3329,7 +3354,7 @@ function helmet(g,on,col){const hd=g.getObjectByName('Head');if(!hd)return;let h
 function updRider(c){if(!P||P.car!==c)return;const st=c.g.userData.seat;const fx=Math.sin(c.a),fz=Math.cos(c.a);
   P.g.visible=true;P.g.position.set(c.x+fx*st.z,st.y+.05-(P.hipH||.95)*P.g.scale.y,c.z+fz*st.z);P.g.rotation.set(0,c.a,c.g.rotation.z);}
 // 走っているバイクの運転手：人物モデルを座らせて、バイクの子にする
-function riderShow(c,who){const st=c.g.userData.seat;if(!st)return;if(c.npcRider){c.g.remove(c.npcRider);c.npcRider=null;}
+function riderShow(c,who){const st=c.g.userData.seat;if(!st)return;if(c.npcRider){c.g.remove(c.npcRider);rigRelease(c.npcRider);c.npcRider=null;}
   if(who==='npc'&&RIG.ok){const lk=pick(['salary','student','host','thug','oldman','salary']);const rg=makeRigged(lk);scene.remove(rg);const hipH=sitPose(rg,c.kind);helmet(rg,true,pick([0x111114,0xe8e8ec,0xc02a3a,0x2a4a8a]));
     rg.userData.blob.visible=false;rg.position.set(0,st.y+.05-hipH,st.z);c.g.add(rg);c.npcRider=rg;}}
 function makeCarMesh(kind){if(BIKES[kind])return bikeMesh(kind);if(LUXK[kind])return luxCarMesh(kind);if(CARM.sedan&&(kind==='car'||kind==='taxi'||kind==='police'||kind==='bus')){const g=aiCarMesh(kind);if(g)return g;}if(kind==='bus')return busMesh();if(SPECIAL_CARS.includes(kind))return specialCar(kind);const g=new THREE.Group();
@@ -3347,7 +3372,7 @@ function makeCarMesh(kind){if(BIKES[kind])return bikeMesh(kind);if(LUXK[kind])re
   g.traverse(o=>{if(o.isMesh&&o.geometry===BOX)o.castShadow=true;});mergeCarParts(g);lin(g);scene.add(g);return g;}
 function trafficKind(tx){const r=Math.random();return r<.08?'bus':r<.19?'scooter':r<.28?'moto':Math.random()<tx?'taxi':'car';}
 function spawnCar(x,z,a,kind,o={}){const c={g:makeCarMesh(kind),x,z,a,v:o.v||0,kind,police:kind==='police',path:o.path||null,idx:o.idx||0,lane:o.lane||3.2,driver:o.parked?null:'npc',hp:150,stuck:0,rev:0,dead:false,deployed:false,leave:false,smoke:0};if(kind==='bus')Object.assign(c,{bus:true,r:1.5,len:5.4,wid:1.35,vmax:20,hp:400});if(BIKES[kind]){const B=BIKES[kind];Object.assign(c,{bike:true,r:.8,len:1.2,wid:.7,vmax:B.vmax,hp:B.hp,acc:B.acc,hand:B.hand});if(c.driver==='npc'){riderShow(c,'npc');c.v=Math.min(c.v,B.vmax*.6);}}cars.push(c);return c;}
-function removeCar(c){scene.remove(c.g);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);}
+function removeCar(c){scene.remove(c.g);if(c.npcRider)rigRelease(c.npcRider);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);}
 
 // ================= FX =================
 const fx=[];const FXN=90;
@@ -4749,7 +4774,7 @@ function dressPlayer(model){let eq;try{eq=S.eq;}catch(e){return;}if(!eq)return;
     if(a==='a_sun'){for(const sx of [-1,1])add('Head',new THREE.BoxGeometry(.07,.042,.012),dark,sx*.036,.074,.1);add('Head',new THREE.BoxGeometry(.16,.01,.01),dark,0,.088,.1);}
     if(a==='a_chain')add('Neck',new THREE.TorusGeometry(.082,.009,6,24),gold,0,-.01,.018,Math.PI/2-.35,0,0);
     if(a==='a_watch')add('LeftHand',new THREE.CylinderGeometry(.04,.04,.03,14),gold,0,-.005,0);}}
-function restylePlayer(){if(!P||!RIG.ok)return;const og=P.g;const ng=makeRigged('player');ng.position.copy(og.position);ng.rotation.copy(og.rotation);ng.visible=og.visible;if(P.car&&P.car.bike){ng.rotation.set(0,P.car.a,0);P.hipH=sitPose(ng,P.car.kind);helmet(ng,true);}scene.remove(og);scene.add(ng);P.g=ng;}
+function restylePlayer(){if(!P||!RIG.ok)return;const og=P.g;const ng=makeRigged('player');ng.position.copy(og.position);ng.rotation.copy(og.rotation);ng.visible=og.visible;if(P.car&&P.car.bike){ng.rotation.set(0,P.car.a,0);P.hipH=sitPose(ng,P.car.kind);helmet(ng,true);}scene.remove(og);rigRelease(og);scene.add(ng);P.g=ng;}
 const myVeh={car:null,bike:null};
 function callMyCar(cat='car'){const it=S.eq[cat]&&(PREM[S.eq[cat]]||LUXC[S.eq[cat]]);if(!it)return false;if(P.car||S.room||mission){toast('今は呼べない',1.6);return false;}
   if(myVeh[cat])removeCar(myVeh[cat]);let pt=null;for(const q of ring(P,8,3,6))if(walkable(q.x,q.z)){pt=q;break;}if(!pt)pt={x:P.x+3,z:P.z};
@@ -5137,7 +5162,7 @@ function giveCar(q,kind){const c=spawnCar(q.x,q.z,q.a||0,kind||'car',{parked:tru
 async function carChase(tok,o){const c=spawnCar(o.at.x,o.at.z,o.a||0,o.kind||'van',{path:o.path,idx:o.idx||0,lane:o.lane||3.4,v:o.v||12});STCARS.push(c);c.keep=true;c.noEnter=true;c.track=true;c.m=true;
   if(o.tail){setGoal(c,o.label);S.goal.track=true;const t0=S.t;await waitUntil(()=>{const d=dist(P,c);if(d>60)c.v=Math.min(c.v,3);return S.t-t0>o.tail&&d<60;});}
   else{c.target=true;c.fast=true;c.hp=o.hp||130;setGoal(c,o.label);S.goal.track=true;toast(o.hint||'ヒント：車に乗って（「乗る」）、相手の車にぶつけろ',3.2);await waitUntil(()=>c.hp<=0);}
-  if(tok!==runToken)return null;c.driver=null;c.target=false;c.fast=false;c.v=0;if(c.npcRider){c.g.remove(c.npcRider);c.npcRider=null;}setGoal(null,'');if(!o.tail){SFX.crash();burst(c.x,1.4,c.z,22,0xff8a2a,8,.9,4,.6);toast(o.done||'止まった！',1.8);}
+  if(tok!==runToken)return null;c.driver=null;c.target=false;c.fast=false;c.v=0;if(c.npcRider){c.g.remove(c.npcRider);rigRelease(c.npcRider);c.npcRider=null;}setGoal(null,'');if(!o.tail){SFX.crash();burst(c.x,1.4,c.z,22,0xff8a2a,8,.9,4,.6);toast(o.done||'止まった！',1.8);}
   return c;}
 // 選ぶ（説得・鑑定・張り込み）。ok を渡すと、違う答えでは miss の言葉を出して選び直し
 let CHO=null;
@@ -5178,7 +5203,7 @@ const near=(q,dx,dz)=>okPt({x:q.x+dx,z:q.z+dz});
 const STCARS=[];
 function stCleanup(){allyGone();for(const c of STCARS.splice(0))removeCar(c);if(CHO){$('choice').style.display='none';CHO=null;}if(TMG){$('timing').style.display='none';TMG=null;}}
 // 怒羅炎門のバイク：乗っている人を青い服に
-function blueRider(c){const st=c.g.userData.seat;if(!st||!RIG.ok)return;if(c.npcRider){c.g.remove(c.npcRider);c.npcRider=null;}const rg=makeRigged('blue');scene.remove(rg);const hipH=sitPose(rg,c.kind);helmet(rg,true,0x1f4fd8);rg.userData.blob.visible=false;rg.position.set(0,st.y+.05-hipH,st.z);c.g.add(rg);c.npcRider=rg;}
+function blueRider(c){const st=c.g.userData.seat;if(!st||!RIG.ok)return;if(c.npcRider){c.g.remove(c.npcRider);rigRelease(c.npcRider);c.npcRider=null;}const rg=makeRigged('blue');scene.remove(rg);const hipH=sitPose(rg,c.kind);helmet(rg,true,0x1f4fd8);rg.userData.blob.visible=false;rg.position.set(0,st.y+.05-hipH,st.z);c.g.add(rg);c.npcRider=rg;}
 // 屋上の立てる所（屋上の物をよける）
 function roofPt(A){const c={x:(A.x0+A.x1)/2,z:(A.z0+A.z1)/2,y:A.h};const free=p=>!ROOFOBJ.some(o=>p.x>o.x0-.7&&p.x<o.x1+.7&&p.z>o.z0-.7&&p.z<o.z1+.7);if(free(c))return c;
   for(let r=1;r<8;r++)for(let k=0;k<12;k++){const p={x:c.x+Math.cos(k/12*TAU)*r,z:c.z+Math.sin(k/12*TAU)*r,y:A.h};if(p.x>A.x0+.8&&p.x<A.x1-.8&&p.z>A.z0+.8&&p.z<A.z1-.8&&free(p))return p;}return c;}// 部屋の中の位置（中心から）
@@ -5433,7 +5458,7 @@ ST[11]=[
   giveCar({x:q.x+3,z:q.z+3},'moto');const B=[];const pts=[[-60,-100+3.4,Math.PI/2,1],[60,-100+3.4,Math.PI/2,1],[140-3.4,-20,0,2],[60,90-3.4,-Math.PI/2,3],[-110+3.4,0,Math.PI,0]];
   for(const [x,z,a,idx] of pts){const c=spawnCar(x,z,a,'moto',{path:PATHS[0],idx,lane:3.4,v:14});STCARS.push(c);c.keep=true;c.noEnter=true;c.target=true;c.fast=true;c.hp=45;c.track=true;blueRider(c);B.push(c);}
   toast('ヒント：バイクに乗って、暴走するバイクに横から当てて止めろ',3.2);
-  await waitUntil(()=>{const live=B.filter(c=>c.hp>0);for(const c of B)if(c.hp<=0&&c.driver){c.driver=null;c.target=false;c.v=0;if(c.npcRider){c.g.remove(c.npcRider);c.npcRider=null;}toast('1台止めた！',1.2);}
+  await waitUntil(()=>{const live=B.filter(c=>c.hp>0);for(const c of B)if(c.hp<=0&&c.driver){c.driver=null;c.target=false;c.v=0;if(c.npcRider){c.g.remove(c.npcRider);rigRelease(c.npcRider);c.npcRider=null;}toast('1台止めた！',1.2);}
     if(!live.length)return true;let n=live[0],bd=1e9;for(const c of live){const d=dist(P,c);if(d<bd){bd=d;n=c;}}if(S.goal!==n){setGoal(n,`暴走するバイクを止めろ（残り ${live.length}台）`);S.goal.track=true;}return false;});
   if(tok!==runToken)return;setGoal(null,'');if(P.car)exitCar(true);await talk([['白バイ隊員 村上（無線）','五台とも止まりました！ 逃げた連中は、中洲のほうへ……！']]);if(tok!==runToken)return;
   stDone('天神〜博多の大通りで暴走していたバイク、次々に止められる','@博多っ子速報');},
@@ -6036,7 +6061,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={MKC,moonL,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
+window.__G={MKC,moonL,RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
 }
 </script>
 </body></html>
