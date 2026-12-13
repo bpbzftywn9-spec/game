@@ -100,10 +100,10 @@ async def main():
         for(let i=0;i<3;i++)made.push(G.spawn('cop',P.x-3-i,P.z+3,{look:'cop',hp:70,dmg:8,speed:4.4,money:0}));
         for(let i=0;i<K.length;i++)cs.push(G.spawnCar(P.x-8+i*3,P.z+12,0,K[(r+i)%K.length],{parked:true}));
         __step(33);__step(33);for(const a of made)G.rm(a);for(const c of cs)G.removeCar(c);__step(33);}
-      return {tex:M.textures,geo:M.geometries,rig:Object.keys(G.RIG.tex).length,mkc:G.MKC.size,looks:L.length}})(%d)"""
+      return {tex:M.textures,geo:M.geometries,rig:Object.keys(G.RIG.tex).length,mkc:G.MKC.size,looks:L.length}})(NROUND)"""
     await E("(()=>{const G=__G;G.P.x=-110;G.P.z=-20;G.P._lx=G.P.x;G.P._lz=G.P.z;G.S.nextEnc=1e9;return 1})()")
-    m0=await E(CH%4)
-    m1=await E(CH%16)
+    m0=await E(CH.replace("NROUND","4"))
+    m1=await E(CH.replace("NROUND","16"))
     await nodaily()
     d={k:m1[k]-m0[k] for k in ('tex','geo','rig','mkc')}
     check('人・警官・車が出て消えるのを16回繰り返しても、GPUの絵・形と服の絵のキャッシュが増え続けない（人432人・車96台）',m0['looks']>=4 and d['tex']<=25 and d['geo']<=40 and d['rig']<=60 and m1['mkc']<=120,(m0,m1,d))
