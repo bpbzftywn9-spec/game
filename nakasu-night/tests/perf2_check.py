@@ -8,12 +8,15 @@
 # - 街で描く回数・三角形の数が前より少ない。部屋に入って出てもエラーがない
 # - 地下街・運河のモールに入っても、描き方（シェーダー）を一度にたくさん作り直さない（スマホでブラウザが落ちていた）
 # - 人・警官・車が出て消えるのを繰り返しても、GPUの絵と形が増え続けない（遊ぶほどメモリが増えて途中で落ちていた。2026年12月13日）
+# - GPU に送り済みの看板・部屋の絵と大きな形の写しを捨てる。捨てた絵を送り直さない（2026年12月13日）
+# - 画面の描画（WebGL）が失われたら、保存して読み込み直す（2026年12月13日）
 import asyncio, os, json, sys
 from playwright.async_api import async_playwright
 URL=os.environ.get('URL','http://localhost:8123/web/index.html')
 SAVE=json.dumps({'v':2,'money':500000,'ch':7,'subs':{},'tools':{}})
 INIT=("(()=>{let vt=1000;let q=[];performance.now=()=>vt;window.requestAnimationFrame=cb=>{q.push(cb);return q.length;};"
       "window.__step=ms=>{vt+=ms;const c=q;q=[];for(const f of c){try{f(vt);}catch(e){console.error(e);window.__ferr=(window.__ferr||[]).concat(String(e));}}};"
+      "for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){if(!C)continue;for(const f of ['texImage2D','texSubImage2D']){const o=C.prototype[f];C.prototype[f]=function(...a){if(a.some(x=>x&&x.__freed))window.__freedUp=(window.__freedUp||0)+1;return o.apply(this,a);};}}"
       "try{localStorage.setItem('nakasu_q','1');if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');localStorage.setItem('nakasu_bar_offer','1');localStorage.setItem('nakasu_starter_offer','1');localStorage.setItem('nakasu_night_v1',"+json.dumps(SAVE)+");}}catch(e){}})();")
 R=[]
 def check(name,cond,info=''):
@@ -41,6 +44,8 @@ async def main():
       if await E("__G.mode==='daily'"):await E("document.getElementById('bDailyOk').click()")
     await E("(()=>{const G=__G;for(const a of G.actors.slice())if(a!==G.P&&(a.hostile||a.type==='cop'))G.rm(a);G.S.nextEnc=1e9;G.S.wanted=0;return 1})()")
     await nodaily()
+    await step(100)
+    lean0=await E("[__G.LEAN,Object.assign({},__G.LEAN_ST)]")
     # --- 1. 人の影・目と歯・頭の飾り
     await step(30)
     r=await E("""(()=>{const G=__G,c=G.cam.position;let near=[0,0],far=[0,0],eyes=0,dup=[],merged=0,geos=new Set();
@@ -107,8 +112,21 @@ async def main():
     await nodaily()
     d={k:m1[k]-m0[k] for k in ('tex','geo','rig','mkc')}
     check('人・警官・車が出て消えるのを16回繰り返しても、GPUの絵・形と服の絵のキャッシュが増え続けない（人432人・車96台）',m0['looks']>=4 and d['tex']<=25 and d['geo']<=40 and d['rig']<=60 and m1['mkc']<=120,(m0,m1,d))
+    # --- 7. GPU に送り済みの看板・部屋の絵と大きな形の写しを捨てる（2026年12月13日）。捨てた絵を GPU に送り直していない（送り直すと看板が消える）
+    lean1=await E("[__G.LEAN,Object.assign({},__G.LEAN_ST),window.__freedUp||0]")
+    check('遊び始めて約3秒で看板などの絵（40MB以上）と大きな形（20MB以上）の写しを捨て、部屋に入った時も送った直後に捨てる。捨てた絵を送り直していない',lean0[0]==1 and lean0[1]['cvMB']>=40 and lean0[1]['geoMB']>=20 and lean1[1]['cv']>lean0[1]['cv'] and lean1[2]==0,(lean0,lean1))
     st=await E("[__G.S.room,__G.mode]");fe=await E("window.__ferr||[]")
     check('ページのエラーなし',st[0] is None and st[1]=='play' and not errs and not fe,(st,errs[:3],fe[:3]))
+    # --- 8. 画面の描画（WebGL）が失われたら、遊んでいる途中なら保存して読み込み直す（黒い画面のまま止まらない。2026年12月13日）
+    await E("(()=>{__G.S.money=777777;return 1})()")
+    try:
+      async with pg.expect_navigation(timeout=20000):
+        await E("(()=>{__G.R.getContext().getExtension('WEBGL_lose_context').loseContext();return 1})()")
+      nav=True
+    except Exception as e:
+      nav=str(e)[:80]
+    sv=await E("(()=>{try{return JSON.parse(localStorage.getItem('nakasu_night_v1')).money}catch(e){return null}})()")
+    check('画面の描画が失われたら、保存してから読み込み直す',nav is True and sv==777777,(nav,sv))
     await b.close()
   ng=[n for n,o in R if not o]
   print('\n%d/%d OK'%(len(R)-len(ng),len(R)));sys.exit(1 if ng else 0)
