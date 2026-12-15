@@ -20,13 +20,14 @@ web/
   og.jpg            SNSで共有されたときに出る画像（1200×630）。og:image・canonical は https://nakasu-night.com を指す
   _headers          Cloudflare Pages の応答ヘッダー（キャッシュなど）
   cut/              カットシーン（画像 c0〜c6, s0〜s2, y1〜y3 / 動画 v0〜v3）と、第四部〜第八部の章の始めの動画（p4c1〜p8c5）
-  bgm/              BGM（Suno で作った12曲。MP3 96kbps、音量をそろえ、前後の無音とフェードアウトを切った。合計約23MB。silence.mp3 は iPhone の準備用）
+  bgm/              BGM（Suno で作った19曲。MP3 96kbps、音量をそろえ、前後の無音とフェードアウトを切った。合計約30MB。silence.mp3 は iPhone の準備用）
   tex/              街の写真の素材（外壁・店先・博多駅・櫛田神社・屋台・川沿い・デパート・木・地面・夜空。AIで生成。出どころは assets-source/README.md）
 tests/
   full_playthrough.py  全章の自動通しテスト（Playwright）
   canal_check.py       運河沿いのモール（5階建て・エスカレーター・エレベーター）のテスト
   chika_check.py       天神地下街（入口・中を歩く・出口・売り場・歩く人・からくり時計）のテスト
   perf_check.py        発熱対策（書き換え回数の上限・明かりの数・骨格の共有・画面の外の人を描かない）のテスト
+  bgm_check.py         BGM の切り替え（タイトル・手配中・けんかに勝つ・会話の曲・ミッション達成・病院送り・エンディング。1回だけの曲はループしない）のテスト
   perf2_check.py       軽くする その2（遠い人の影・頭の飾りのまとめ・天神ビジョン・画面の数字・描く回数）と、地下街・運河のモールに入る時に描き方を作り直さないこと、人・車の出入りでメモリが増え続けないこと、GPU に送り済みの写しを捨てること、WebGL が失われたら保存して読み込み直すことのテスト
 assets-source/      人物モデルの元GLBと、素材の出どころ（Higgsfieldのジョブ番号）
 docs/
@@ -89,7 +90,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `Ads`, `ADSENSE_CLIENT`, `AD_GAP` | 広告（Google AdSense の H5 ゲーム広告）。`ADSENSE_CLIENT` が空なら広告なし。区切りの全画面広告（`Ads.soon` をミッション終了・病院から起きたあと・店を出たときに呼び、遊べる状態に戻ったら出す。3分に1回まで）と、ごほうび広告（`Ads.reward`：ポーズ画面の10,000円、病院送りの治療費0円）。広告の間は `mode='ad'` で止める。「広告なし」（`PREM.noads`）を持つ人には区切りの広告を出さない。`?adtest=1` でテスト表示（`#adfake`） |
 | `btnJ`, `btnC`, `updVertical`, `groundAt`, `crouchPose`, `aimBone`, `LOWH`, `CROUCHP` | ジャンプ（Space／「跳」ボタン。高さ1.3m以下の低い塀や台は越えられ、上に乗れる。店の中は除く）としゃがむ（C／「屈」ボタンで切り替え。ゆっくり歩き、警察に見つかる距離が約半分）。しゃがむ姿勢は、足の向きを直接合わせて（`aimBone`）足の裏が地面に着く高さまで体を下げる |
 | `addStairs`, `STAIRS`, `stairGround`, `STEP`, `ROOFOBJ`, `updVertical` | 非常階段から屋上へ（2026年11月29日）。外階段は折り返しの段と踊り場で、1段の上がり幅 `r` をビルの高さに合わせ、いちばん上の踊り場が屋上と同じ高さになる。`STAIRS` は [x,z,向き,ビルの高さ,r,段の数]。`stairGround` が段・踊り場の高さを計算し、段の上では横に落ちないように押さえる。立てる面は、いまの高さ＋`STEP`（0.6m）より低い屋上・塀・段だけ。屋上では設備（`ROOFOBJ`：室外機の箱・受水槽）にぶつかる。4.7mより高いところから落ちると最大30のダメージ（体力は1残る）。高さが1.6m以上違う相手の攻撃・車・会話は届かない。屋上にいると警察に見つかりにくい。場面が変わって6m以上瞬間移動したら、その場の地面へ下ろす |
-| `Music`, `BGM_VOL`, `BGM_ROOM` | BGM（2026年11月30日）。場面ごとに曲を選ぶ（`Music.pick`）：タイトル・エンディング＝nakasu_night、店の中＝店ごと（BGM_ROOM）、ボス戦＝boss_battle、けんか・手配中＝street_fight（終わって4秒続ける）、運転中＝night_drive、那珂川沿いの屋台通り＝yatai_river、中洲＝nakasu_night、天神・薬院＝tenjin_city、博多・呉服町＝hakata_town。エリアの境目は1.2秒待ってから2秒で入れ替え、終わりの2.5秒を次の頭と重ねてループ。`<audio>` を3つ使い回す（iPhone のため最初のタップで準備＝`unlock`）。動画・広告中は止め、会話・メニュー・スマホ・店のメニューでは半分の音量。曲が鳴らせないときは電子音（`bgmTick`）。まだない曲：title_theme・talk_warm・tension・victory・hospital・ending・wanted_chase |
+| `Music`, `BGM_VOL`, `BGM_ROOM`, `BGM_ONCE`, `BGM_DUCK`, `talkMood`, `Music.jingle`, `Music.won` | BGM（2026年11月30日、7曲を足したのは12月16日）。場面ごとに曲を選ぶ（`Music.pick`。上から順に）：動画・広告＝止める、タイトル＝title_theme、エンディング＝ending、倒れた画面＝hospital、店の中＝店ごと（BGM_ROOM。`jingle` の曲が鳴っている間はそれ）、会話＝`talkMood` が選んだ曲（源さん・千鶴ママとの3行以上＝talk_warm、指示役・闇バイト・トクリュウ・黒幕の話とボス戦の直前＝tension、ほかは変えない）、ボス戦＝boss_battle、手配中＝wanted_chase、けんか＝street_fight（どちらも終わって4秒続ける。近くの敵が全員倒れたら `won` → victory の頭5秒）、ミッション達成（`reward`）＝victory を1回（`jingle`）、運転中＝night_drive、那珂川沿いの屋台通り＝yatai_river、中洲＝nakasu_night、天神・薬院＝tenjin_city、博多・呉服町＝hakata_town。エリアの境目は1.2秒待ってから2秒で入れ替え、終わりの2.5秒を次の頭と重ねてループ。`<audio>` を3つ使い回す（iPhone のため最初のタップで準備＝`unlock`）。動画・広告中は止め、会話・メニュー・スマホ・店のメニューでは半分の音量。曲が鳴らせないときは電子音（`bgmTick`）。ending・victory・hospital はループしない（`BGM_ONCE`）。会話の曲と hospital は、会話・倒れた画面でも半分にしない（`BGM_DUCK`）。テスト用に `__G` に `BGM_VOL`・`talkMood`・`talk` と `mode` の書きかえがある |
 | `Ref`, `normRef` | 紹介コード。紹介リンク（`?ref=コード`）か、タイトル画面・プレミアムショップの「紹介コードを入力」で、決済サーバーの `/api/ref` に1回だけ登録（変更不可）。通信前に入れたコードは `nakasu_ref_pending` に取っておき、つながったら登録する。集計はサーバーの `/admin/referrals`（`docs/premium.md`） |
 | `FACES_M`, `FACES_F`, `FACE_PLAYER`, `faceTex`, `addHair`, `femHair`, `stripWoman`, `FOUT` | 人物の見た目のバリエーション。男性は顔12種＋主人公専用（顔のテクスチャに眉・ひげ・しわ・傷を描き、髪型・頭の形・体格を変える）。女性は顔8種（肌の色×髪型5種：元のおだんご・ボブ・ロング・ポニーテール・まとめ髪）と服装8種（`FOUT`） |
 | `manageDealers`, `aiDealer`, `dealerBounty`, `S.clock` | 売人。ゲーム内の時計（1秒＝1分、20:00〜翌6:00をくり返す）で22時〜4時に街灯の下に出る。倒すと商店会から報奨金（手配度は上がらない） |
@@ -393,3 +394,8 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - 章の順番・セリフ・敵の数・報酬は変えていない。動画のない部（第三部・第九部〜第十五部）は前と同じ。
   - クレジット：62（絵12・動画10）。残りは884.43クレジット（2026年12月16日）。
   - テスト：`tests/anim_check.py`（32項目。動画25本がそろう・第七部 第一章と第八部 第五章で動画が流れる・動画のない第九部）。`story_3_15.py` の第七部・第八部（`START=20 END=30`、動画つきで10章すべて進む）。`full_playthrough.py`（シーズン2のエンディングまで、エラーなし。ほかのテストと同時に走らせた1回目は、第二部 第四章・第五章が時間切れで終わらなかった。1つだけで走らせ直すと通った）。
+- BGMを7曲足した（2026年12月16日、オーナーの指示「Googleドライブにタイトルテーマのbgmだけ保存したので挿入できるか確認してみて」「3曲のmp3ファイルを追加しました」「全てのBGMをGoogleドライブに保存しました」）。公開はオーナーの承認待ち。
+  - Googleドライブの「中洲ナイトBGM」の MP3 7曲（title_theme・ending・wanted_chase・talk_warm・tension・victory・hospital）を、前の12曲と同じく音量をそろえ（−17 LUFS）、MP3 96kbps にして `web/bgm/` に置いた（7曲で約7.4MB、19曲で約30MB）。曲の頭の絵（ジャケット画像）と曲の情報は外した。title_theme の WAV（26.9MB）はドライブの接続の上限（10MB）で読めなかったので、MP3 を使った。
+  - 切った所：title_theme は最後の2秒のフェードアウト、talk_warm は最後の約15秒のゆっくり消える所、tension は最後の約2秒、victory は最後の約0.4秒の無音。ending・wanted_chase・hospital はそのまま。victory（約18秒）と hospital（約26秒）は指示書の長さ（5秒・8秒）より長いので、けんかに勝ったときの victory は頭の5秒だけ鳴らして消す。
+  - 鳴る場面は上の表の `Music`。章の順番・セリフ・価格・敵の数は変えていない。
+  - テスト：新しく `tests/bgm_check.py`。

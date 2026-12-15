@@ -3500,7 +3500,7 @@ function playVideo(k,cls){return new Promise(res=>{if(!CUTS[k])return res(false)
     if(AC&&master)master.gain.setTargetAtTime(.15,AC.currentTime,.2);
     v.play().catch(()=>{v.muted=true;v.play().catch(()=>fin(false));});};
   $('cutskip').onclick=e=>{e.stopPropagation();fin(true);};v.src=CUTS[k];v.load();}).then(r=>{if(AC&&master)master.gain.setTargetAtTime(.55,AC.currentTime,.3);return r;});}
-function talk(lines){return new Promise(res=>{dlg={lines,i:0,res,prev:mode};mode='talk';$('dlgwrap').style.display='block';showLine();});}
+function talk(lines){return new Promise(res=>{dlg={lines,i:0,res,prev:mode,mood:talkMood(lines)};mode='talk';$('dlgwrap').style.display='block';showLine();});}
 function showLine(){const [n,t]=dlg.lines[dlg.i];$('dlgn').textContent=n;$('dlgn').style.display=n?'block':'none';$('dlg').className=n?'':'narr';
   const el=$('dlgt');el.textContent='';let i=0;clearInterval(typeT);dlg.typing=true;typeT=setInterval(()=>{i+=2;el.textContent=t.slice(0,i);if(i>=t.length){clearInterval(typeT);dlg&&(dlg.typing=false);}},28);dlg.full=t;}
 function advance(){if(!dlg)return;if(dlg.typing){clearInterval(typeT);$('dlgt').textContent=dlg.full;dlg.typing=false;return;}SFX.ui();dlg.i++;if(dlg.i>=dlg.lines.length){$('dlgwrap').style.display='none';const r=dlg.res;dlg=null;mode='play';r();}else showLine();}
@@ -3529,9 +3529,20 @@ $('bMute').onclick=()=>{initAudio();muted=!muted;$('bMute').textContent=muted?'�
 // 場面ごとに曲を選び（Music.pick）、終わりの2.5秒を次の頭と重ねて切れ目なく回す。曲は必要になったときに <audio> で少しずつ読み込む。
 // iPhone は「ユーザーが触ったときに鳴らした <audio>」でないと後から鳴らせないので、最初のタップで3つの <audio> を鳴らして準備する（unlock）。
 // 曲がない場面と、準備できなかったときは、これまでの電子音（bgmTick）。♪ボタンで消える。動画・広告の間は止め、会話・メニュー・スマホの間は小さくする。
-const BGM_VOL={nakasu_night:.8,tenjin_city:.8,hakata_town:.8,yatai_river:.8,night_drive:.8,snack_gekko:.6,bar_yahman:.65,izakaya_hotaru:.6,club_luminas:.65,bar_gen:.6,street_fight:.85,boss_battle:.9};
+// 2026年12月16日に7曲を足した：タイトルは title_theme、エンディングは ending、手配中は wanted_chase（けんかは street_fight のまま）、
+// 源さん・千鶴ママとの3行以上の会話は talk_warm、指示役・闇バイト・トクリュウ・黒幕の話とボス戦の直前の会話は tension（talkMood。店の中では店の曲のまま）、
+// ミッション達成（reward）は victory を1回、けんかに勝ったときは victory の頭5秒、倒れた画面（病院送り）は hospital を1回。ending・victory・hospital はループしない（BGM_ONCE）。
+const BGM_VOL={title_theme:.8,ending:.8,wanted_chase:.85,talk_warm:.85,tension:.85,victory:.85,hospital:.8,nakasu_night:.8,tenjin_city:.8,hakata_town:.8,yatai_river:.8,night_drive:.8,snack_gekko:.6,bar_yahman:.65,izakaya_hotaru:.6,club_luminas:.65,bar_gen:.6,street_fight:.85,boss_battle:.9};
 const BGM_ROOM={snack:'snack_gekko',yahman:'bar_yahman',izakaya:'izakaya_hotaru',club:'club_luminas',bar:'bar_gen',gIzakaya:'izakaya_hotaru',gBar:'bar_gen',gSnack:'snack_gekko',gRamen:'yatai_river',gCafe:'yatai_river',gShop:'hakata_town',mall:'tenjin_city',dept:'tenjin_city',hbar:'bar_gen',gSake:'hakata_town',casino:'club_luminas',canal:'tenjin_city',chika:'tenjin_city'};
-const Music={pool:[],bus:null,ok:false,cur:null,want:null,since:0,fightEnd:0,
+const BGM_ONCE={ending:1,victory:1,hospital:1};
+const BGM_DUCK={talk_warm:.8,tension:.8,hospital:1};/* 会話・倒れた画面のための曲は、ほかの曲ほど小さくしない */
+function talkMood(lines){const B=S.boss;if(B&&B.hp<B.maxhp)return null;/* ボス戦の途中の会話では曲を変えない */
+  if(B||lines.some(l=>/指示役|闇バイト|トクリュウ|黒幕/.test(l[1])))return 'tension';
+  if(lines.length>=3&&lines.some(l=>/^(源さん|千鶴ママ)/.test(l[0])))return 'talk_warm';return null;}
+const Music={pool:[],bus:null,ok:false,cur:null,want:null,since:0,fightEnd:0,wantEnd:0,jing:null,
+  jingle(n,sec){if(!AC||!this.ok||muted)return;const now=AC.currentTime,J=this.jing;if(J&&J.name===n&&now<J.until){J.until=Math.max(J.until,J.t0+sec);return;}
+    if(this.cur&&this.cur.name===n){this.stop(this.cur,.3);this.cur=null;}this.jing={name:n,t0:now,until:now+sec};this.fightEnd=0;},
+  won(){return P.hp>0&&!(S.wanted>0)&&!actors.some(a=>a!==P&&a.hostile&&!a.dead&&dist(a,P)<40);},
   unlock(){if(this.pool.length||!AC)return;try{this.bus=AC.createGain();this.bus.gain.value=0;this.bus.connect(AC.destination);
       for(let i=0;i<3;i++){const el=new Audio();el.preload='auto';el.src='bgm/silence.mp3';const g=AC.createGain();g.gain.value=0;AC.createMediaElementSource(el).connect(g);g.connect(this.bus);
         const p=el.play();if(p&&p.catch)p.catch(()=>{});this.pool.push({el,g,name:null,busy:false,ending:0,t0:0});}
@@ -3541,10 +3552,15 @@ const Music={pool:[],bus:null,ok:false,cur:null,want:null,since:0,fightEnd:0,
     v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(0,t);v.g.gain.linearRampToValueAtTime(BGM_VOL[name]||.8,t+fade);return v;},
   stop(v,fade){if(!v||!v.busy||v.ending)return;const t=AC.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.linearRampToValueAtTime(0,t+fade);v.ending=t+fade;},
   pick(){if(muted||!this.ok)return null;if(mode==='cut'||mode==='ad'||mode==='loading')return 'off';
-    if(mode==='title'||mode==='ending')return 'nakasu_night';
-    if(S.room){for(const k in ROOMS)if(S.room===ROOMS[k])return BGM_ROOM[k]||null;return null;}
+    if(mode==='title')return 'title_theme';if(mode==='ending')return 'ending';if(mode==='dead')return 'hospital';
+    const now=AC.currentTime,J=this.jing&&now<this.jing.until?this.jing.name:null;
+    if(S.room){if(J)return J;for(const k in ROOMS)if(S.room===ROOMS[k])return BGM_ROOM[k]||null;return null;}
+    if(mode==='talk'&&dlg&&dlg.mood)return dlg.mood;
     if(S.boss)return 'boss_battle';
-    const now=AC.currentTime;if(S.wanted>0||hostiles().some(h=>dist(h,P)<16))this.fightEnd=now+4;if(now<this.fightEnd)return 'street_fight';// けんか・手配中（終わっても4秒は続ける）
+    const near=hostiles().some(h=>dist(h,P)<16);if(S.wanted>0)this.wantEnd=now+4;if(near)this.fightEnd=now+4;
+    if(now<this.wantEnd)return 'wanted_chase';/* 手配中（警察から逃げる）とけんか。終わっても4秒は続ける。手配中は警官も敵になるので、手配中の曲を先に選ぶ */
+    if(now<this.fightEnd){if(near||!this.won())return 'street_fight';this.jingle('victory',5);return 'victory';}/* 近くの敵が全員倒れたら勝ち */
+    if(J)return J;
     if(P.car)return 'night_drive';
     if(P.x>-16&&P.x<4&&P.z>0&&P.z<72)return 'yatai_river';// 那珂川沿いの屋台通り
     if(nakasu(P.x,P.z))return 'nakasu_night';if(P.x<-30)return 'tenjin_city';if(P.x>=84)return 'hakata_town';
@@ -3552,11 +3568,11 @@ const Music={pool:[],bus:null,ok:false,cur:null,want:null,since:0,fightEnd:0,
   covers(){return this.ok&&!muted&&!!this.want&&this.want!=='off';},
   update(dt){if(!AC||!this.ok||!P)return;const w=this.pick(),now=AC.currentTime;
     if(w!==this.want){this.want=w;this.since=now;}// 選んだ曲が変わった時刻（実時間。描画が遅くても1.2秒で切り替わる）
-    const urgent=w==='street_fight'||w==='boss_battle'||w==='off'||!!S.room||mode==='title'||!this.cur,cn=this.cur?this.cur.name:null;
+    const urgent=w==='street_fight'||w==='wanted_chase'||w==='boss_battle'||w==='victory'||w==='hospital'||w==='off'||!!S.room||mode==='title'||!this.cur,cn=this.cur?this.cur.name:null;
     if(!w||w==='off'){if(this.cur){this.stop(this.cur,.6);this.cur=null;}}
     else if(w!==cn&&(urgent||now-this.since>1.2)){if(this.cur)this.stop(this.cur,urgent?.6:2);this.cur=this.start(w,urgent?.5:2);}// エリアの境目では1.2秒待ってから
-    const c=this.cur;if(c&&isFinite(c.el.duration)&&c.el.duration>5&&c.el.currentTime>c.el.duration-2.6){this.stop(c,2.5);this.cur=this.start(c.name,2.5);}// 終わりと頭を重ねてループ
-    const duck=mode==='talk'||mode==='phone'||mode==='shop'||mode==='pause'||mode==='dead'?.5:1;this.bus.gain.setTargetAtTime(muted?0:.55*duck,now,.25);
+    const c=this.cur;if(c&&!BGM_ONCE[c.name]&&isFinite(c.el.duration)&&c.el.duration>5&&c.el.currentTime>c.el.duration-2.6){this.stop(c,2.5);this.cur=this.start(c.name,2.5);}// 終わりと頭を重ねてループ
+    const duck=c&&BGM_DUCK[c.name]?BGM_DUCK[c.name]:mode==='talk'||mode==='phone'||mode==='shop'||mode==='pause'||mode==='dead'?.5:1;this.bus.gain.setTargetAtTime(muted?0:.55*duck,now,.25);
     for(const v of this.pool)if(v.busy&&v.ending&&now>v.ending+.05){v.el.pause();v.busy=false;v.ending=0;v.name=null;}}};
 addEventListener('pointerdown',()=>initAudio(),{capture:true,once:true});// タイトル画面の最初のタップで音の準備（タイトルでも曲が鳴る）
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(!Ads.busy)AC.resume();});
@@ -5605,7 +5621,7 @@ async function enterRoom(r,at){await fadeTo(()=>{if(P.car)exitCar(true);S.room=r
   P.fl=0;P.ride=null;if(r.fh||at){P.y=0;P.vy=0;}if(at){P.x=at.x;P.z=at.z;P.a=at.a||0;camYaw=P.a;P.fl=at.fl||0;P.y=P.fl*(r.fh||0);}if(r.fh||at){P.cy=P.y;P._lx=P.x;P._lz=P.z;}if(r.fog){scene.fog.near=r.fog[0];scene.fog.far=r.fog[1];}if(r.fogD){const F=scene.fog;if(F._d0===undefined){F._d0=F.density;F._c0=F.color.clone();}F.density=r.fogD;F.color.setHex(r.fogC).convertSRGBToLinear();}if(r.noShadow){R.shadowMap.autoUpdate=false;r._sh=1;}/* 地下・モールの中では月の影を描き直さない。月の castShadow を切ると、全部の材料の描き方（シェーダー）を一度に作り直すことになり、スマホではそれでブラウザが落ちていた（2026年12月13日）。影の絵を描かないだけなら作り直さない */
   if(r===ROOMS.snack&&!roomNPC.mama)roomNPC.mama=npc('mama',r.cx,r.cz+r.d/2-1.4,Math.PI,'千鶴ママ');});refreshMarkers();}
 async function exitRoom(){const r=S.room;if(!r)return;await fadeTo(()=>{S.room=null;RL.intensity=0;roomBloom(null);P.ride=null;if(r.fh){P.fl=0;P.y=0;P.vy=0;P.cy=0;}P.fl=0;if(r.el){r.el.seq=[];r.el.busy=false;}if(r.leave)r.leave();DISCO.forEach(l=>l.intensity=0);P.x=r.out.x;P.z=r.out.z;P.a=r.out.a;camYaw=r.out.a;if(r.out.y){P.y=r.out.y;P.vy=0;P._lx=P.x;P._lz=P.z;}scene.fog.near=40;scene.fog.far=200;if(scene.fog._d0!==undefined){scene.fog.density=scene.fog._d0;scene.fog.color.copy(scene.fog._c0);}if(r._sh){r._sh=0;R.shadowMap.autoUpdate=true;}});refreshMarkers();}
-function reward(m,txt,h){if(mission&&MAINS.includes(mission))chMsgs(S.ch);m=addMoney(m,'mission');SFX.coin();toast(`報酬 ${fmt(m)}`,2.4);if(txt){post(txt,h);S.news='天神ビジョン　'+txt;}save();}
+function reward(m,txt,h){Music.jingle('victory',18);if(mission&&MAINS.includes(mission))chMsgs(S.ch);m=addMoney(m,'mission');SFX.coin();toast(`報酬 ${fmt(m)}`,2.4);if(txt){post(txt,h);S.news='天神ビジョン　'+txt;}save();}
 async function runMission(def){if(mission||!def)return;const tok=runToken;mission=def;S.objx='';S.fl=null;const mi=MAINS.indexOf(def);S.mt=mi>=0?CHT[mi]:(SUBN[Object.keys(SUBS).find(k=>SUBS[k]===def)]||'');refreshMarkers();
   await def.run(tok);if(tok!==runToken)return;mission=null;setGoal(null,'');showBoss(null);refreshMarkers();save();Ads.soon('mission');}
 let gen=null,miki=null;
@@ -6092,7 +6108,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
+window.__G={MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},set mode(v){mode=v},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,BGM_VOL,talkMood,talk,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
 }
 </script>
 </body></html>
