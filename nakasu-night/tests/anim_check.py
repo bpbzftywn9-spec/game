@@ -1,10 +1,11 @@
-# 第四部〜第六部の「章の始めの動画」のテスト（2026年12月11日）。nakasu-night/ で `python3 -m http.server 8123` を起動してから実行する。
+# 第四部〜第八部の「章の始めの動画」のテスト（2026年12月11日、第七部・第八部は12月15日）。nakasu-night/ で `python3 -m http.server 8123` を起動してから実行する。
 # オーナーの指示「第4部以降にもアニメーションを挿入したい」「一旦第六部まで作って」で、第四部〜第六部の15章の始めに5秒の動画を入れた。
-# - 15本の動画ファイル（web/cut/p{部}c{章}.mp4）がそろっていて、読み込める
+# 「ストーリーの続きのアニメーションを二部分作って」で、第七部・第八部の10章にも入れた（合わせて25章）。
+# - 25本の動画ファイル（web/cut/p{部}c{章}.mp4）がそろっていて、読み込める
 # - 黄色い「！」で章を始めると動画が流れ、見出し（第四部…）が動画の上に出る。最後まで流れると章の会話へ進む
 # - 「スキップ」で動画を飛ばせて、章の会話へ進む
 # - 動画が読み込めないときは止まらずに、これまでどおり章へ進む
-# - 動画がない部（第三部・第七部）はこれまでどおり（動画は流れない）
+# - 動画がない部（第三部・第九部）はこれまでどおり（動画は流れない）
 # - 縦長の画面では動画の全体を見せる（横の人物が切れないように。第一部の動画はこれまでどおり画面いっぱい）
 # - 画面のサイズ（900×560・390×780）で見え方を写真に撮る（SHOTS に保存先を入れたときだけ）
 # 動画は本当の時間で流れるので、ほかのテストのような仮の時間（__step）は使わない。
@@ -73,11 +74,11 @@ async def main():
     # 第四部 第一章（st=5）から
     ctx,pg,errs=await boot(b,5,900,560)
     keys=await pg.evaluate("Object.keys(__G.CUTS).filter(k=>/^p\\d+c\\d$/.test(k)).sort()")
-    want=sorted('p%dc%d'%(pp,c) for pp in (4,5,6) for c in range(1,6))
-    check('第四部〜第六部の15章に動画がある',keys==want,keys)
+    want=sorted('p%dc%d'%(pp,c) for pp in (4,5,6,7,8) for c in range(1,6))
+    check('第四部〜第八部の25章に動画がある',keys==want,keys)
     files=await pg.evaluate('''Promise.all(Object.keys(__G.CUTS).filter(k=>/^p\\d+c\\d$/.test(k)).map(k=>fetch(__G.CUTS[k]).then(r=>r.blob().then(b=>[k,r.status,b.type,b.size]))))''')
-    check('15本の動画ファイルが読み込める（mp4・500KB以上）',len(files)==15 and all(f[1]==200 and 'mp4' in f[2] and f[3]>500000 for f in files),[(f[0],f[3]) for f in files])
-    check('動画がない部（第三部・第七部）は動画なし',await pg.evaluate("!__G.CUTS.p3c1&&!__G.CUTS.p7c1&&!__G.CUTS.p6c6"))
+    check('25本の動画ファイルが読み込める（mp4・500KB以上）',len(files)==25 and all(f[1]==200 and 'mp4' in f[2] and f[3]>500000 for f in files),[(f[0],f[3]) for f in files])
+    check('動画がない部（第三部・第九部）は動画なし',await pg.evaluate("!__G.CUTS.p3c1&&!__G.CUTS.p9c1&&!__G.CUTS.p8c6"))
     # 1. 章を始めると動画が流れ、見出しが上に出る
     r=await pg.evaluate(START_CH);print('  start',r,flush=True)
     s,dt=await wait_mode(pg,lambda s:s['mode']=='cut' and s['src'] and s['t']>0.4,10)
@@ -130,7 +131,7 @@ async def main():
       await pg.wait_for_timeout(400);await pg.screenshot(path=os.path.join(SHOTS,'anim_p5c1_390.png'))
     s,dt=await wait_mode(pg,lambda s:s['mode']=='talk',12)
     check('スマホの画面でも動画のあと章へ進む',dt is not None,s['mode'])
-    # 5. 第六部の最後の章（st=19）と、動画がない第七部（st=20）
+    # 5. 第六部の最後の章（st=19）と、第七部の最初の章（st=20）
     await ctx.close()
     ctx,pg,errs2=await boot(b,19,900,560)
     r=await pg.evaluate(START_CH);print('  start',r,flush=True)
@@ -141,13 +142,30 @@ async def main():
     check('第六部 第五章が最後まで進む',await finish_chapter(pg,19))
     await pg.wait_for_timeout(300)
     r=await pg.evaluate(START_CH);print('  start',r,flush=True)
+    s,dt=await wait_mode(pg,lambda s:s['mode']=='cut' and s['src'] and s['t']>0.4,10)
+    check('第七部 第一章の動画（p7c1）が流れ、見出し「第七部」が出る',dt is not None and r is not None and r[0]==20 and s['src'].endswith('p7c1.mp4') and s['cardOn'] and '第七部' in s['cardT'],(r,s))
+    if SHOTS:
+      await pg.wait_for_timeout(1200);await pg.screenshot(path=os.path.join(SHOTS,'anim_p7c1_900.png'))
+    check('第七部 第一章が最後まで進む',await finish_chapter(pg,20))
+    check('ページのエラーなし（390×780・第五部／900×560・第六部・第七部）',not errs and not errs2,(errs+errs2)[:3])
+    await ctx.close()
+    # 6. 第八部の最後の章（st=29）と、動画がない第九部（st=30）。スマホの画面
+    ctx,pg,errs3=await boot(b,29,390,780,True)
+    r=await pg.evaluate(START_CH);print('  start',r,flush=True)
+    s,dt=await wait_mode(pg,lambda s:s['mode']=='cut' and s['src'] and s['t']>0.4,10)
+    check('第八部 第五章の動画（p8c5）が流れ、縦長の画面では全体を見せる',dt is not None and s['src'].endswith('p8c5.mp4') and s['fit']=='contain' and '第八部' in s['cardT'],s)
+    if SHOTS:
+      await pg.wait_for_timeout(1200);await pg.screenshot(path=os.path.join(SHOTS,'anim_p8c5_390.png'))
+    check('第八部 第五章が最後まで進む',await finish_chapter(pg,29))
+    await pg.wait_for_timeout(300)
+    r=await pg.evaluate(START_CH);print('  start',r,flush=True)
     seen=False;t0=time.time()
     while time.time()-t0<4:
       s=await pg.evaluate(VSTATE)
       if s['mode']=='cut' or s['src']:seen=True
       await pg.wait_for_timeout(80)
-    check('第七部 第一章では動画は流れない（これまでどおり）',not seen and r is not None and r[0]==20,r)
-    check('ページのエラーなし（390×780・第六部）',not errs and not errs2,(errs+errs2)[:3])
+    check('第九部 第一章では動画は流れない（これまでどおり）',not seen and r is not None and r[0]==30,r)
+    check('ページのエラーなし（390×780・第八部・第九部）',not errs3,errs3[:3])
     await b.close()
   ng=[n for n,ok in R if not ok];print('\n%d/%d OK'%(len(R)-len(ng),len(R)));
   if ng:print('NG:',ng);raise SystemExit(1)
