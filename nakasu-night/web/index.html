@@ -5162,7 +5162,7 @@ const stKey=()=>(STAT[stPart()]||STAT[3])[stCh()-1];
 const stLoc=()=>stp(stKey()),stWhere=()=>STWN[stKey()];
 // 章の始めの動画（2026年12月11日、オーナーの指示「第4部以降にもアニメーションを挿入したい」「一旦第六部まで作って」）。
 // web/cut/p{部}c{章}.mp4（5秒）。見出しを動画の上に重ねて出す。読み込めない・再生できないときは飛ばして、これまでどおり進む
-const STANIM=[4,5,6,7,8];for(const p of STANIM)for(let c=1;c<=5;c++)CUTS['p'+p+'c'+c]='cut/p'+p+'c'+c+'.mp4';
+const STANIM=[4,5,6,7,8,9,10];for(const p of STANIM)for(let c=1;c<=5;c++)CUTS['p'+p+'c'+c]='cut/p'+p+'c'+c+'.mp4';
 async function stAnim(p,c){const k='p'+p+'c'+c;if(!CUTS[k])return false;const cd=$('card');cd.style.zIndex=16;try{return await playVideo(k,'fit');}finally{cd.style.zIndex='';}}
 function stDef(){const p=stPart(),c=stCh(),n=S.st||0;return {id:'st'+n,part:p,sepia:p===14&&c<5,run:async tok=>{S.mt=stTitle(p,c);
   if(c===1)card(`第${KNUM[p]}部　${STP[p].t}`,'—— '+STP[p].s+' ——');else card(stTitle(p,c).replace('　',' '),'');
