@@ -473,7 +473,9 @@ const FinalShader={uniforms:{tDiffuse:{value:null},exposure:{value:1.45},time:{v
     vec2 d=vUv-.5;c*=1.0-dot(d,d)*.9;c+=(hash(vUv*vec2(1733.0,977.0)+time)-.5)*.035;gl_FragColor=vec4(c,1.0);}`};
 function setupPost(){if(!THREE.EffectComposer||!THREE.UnrealBloomPass||!THREE.ShaderPass)return;try{
   const hf=R.capabilities.isWebGL2&&R.extensions.get('EXT_color_buffer_float');
-  const rt=new THREE.WebGLRenderTarget(W,H,{type:hf?THREE.HalfFloatType:THREE.UnsignedByteType});
+  /* stencilBuffer:true（2026年12月18日）：three.js は、ステンシルなしの描画先の深度を16ビットで作る。16ビットだと20m先で6cmより細かい奥行きを区別できず、
+     大濠公園の芝生（地面の3cm上）と地面が、カメラが動くたびに入れ替わって点滅していた（オーナーの画面録画）。ステンシル付きにすると深度は24ビットになる */
+  const rt=new THREE.WebGLRenderTarget(W,H,{type:hf?THREE.HalfFloatType:THREE.UnsignedByteType,stencilBuffer:true});
   composer=new THREE.EffectComposer(R,rt);composer.addPass(new THREE.RenderPass(scene,cam));
   bloom=new THREE.UnrealBloomPass(new THREE.Vector2(W,H),hf?.9:.75,.5,hf?.75:.6);composer.addPass(bloom);
   finalPass=new THREE.ShaderPass(FinalShader);composer.addPass(finalPass);}catch(e){composer=null;}}
@@ -2903,7 +2905,7 @@ function stripWoman(){let mesh;RIG.woman.traverse(o=>{if(o.isSkinnedMesh)mesh=o;
 const HAIRG=new THREE.SphereGeometry(1,20,12,0,Math.PI*2,0,Math.PI*.56);
 const hairMat=c=>MC['h'+c]||(MC['h'+c]=linMat(new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.1})));
 function HS(b){let s=1,o=b;while(o&&o.parent){o=o.parent;if(o.isBone||o.type==='Object3D'||o.isGroup)s*=o.scale.x;}return 1/s;}
-const BONES=['Hips','Spine','Spine1','Head','RightArm','RightForeArm','LeftArm','LeftForeArm','RightUpLeg','RightLeg','LeftUpLeg','LeftLeg'];
+const BONES=['Hips','Spine','Spine1','Head','RightArm','RightForeArm','LeftArm','LeftForeArm','RightUpLeg','RightLeg','LeftUpLeg','LeftLeg','RightHand'];/* RightHand：傘を握る手の向きを付けるので、毎フレームのアニメの姿勢に戻す（2026年12月18日） */
 let COPM=null;const COPG=[];/* 警官の服・帽子の形は全員同じなので、最初の1人の形を使い回す（毎回作って捨てないと、警官が出るたびにGPUの形が9個ずつ増えていた。2026年12月13日） */
 function copMats(){if(COPM)return COPM;
   const vt=canvasTex(1024,256,(g)=>{g.fillStyle='#141c30';g.fillRect(0,0,1024,256);
@@ -3089,14 +3091,16 @@ function reactPose(e,rig){const B=rig.b,R=e.react,t=R.t,r=t<.05?smooth(t/.05):Ma
 function trail(rig,sd,k,kick){const L=limbs(rig),b=kick?L.RF:sd>0?L.RH:L.LH;if(!b)return;b.getWorldPosition(_p1);if(k.th){for(let i=1;i<=3;i++){_p2.copy(k.th).lerp(_p1,i/3);fxDot(_p2.x,_p2.y,_p2.z,kick?.15:.11,0xfff0d8,.1);}}k.th=(k.th||new THREE.Vector3()).copy(_p1);}
 // 拳を握る：指のボーン（アニメには入っていない）を手のひら側へ曲げる。けんかの間だけ
 const FING=['Index','Middle','Ring','Pinky'],FCURL=[1.15,1.45,1.05];
-function fist(rig,on){const pre=rig.b.Hips&&/^mixamorig/.test(rig.b.Hips.name)?'mixamorig':'';
-  if(!rig.fg){rig.fg=[];for(const sd of ['Right','Left']){const n=x=>rig.model.getObjectByName(pre+sd+'Hand'+x);const h={sd,hand:limbs(rig)[sd==='Right'?'RH':'LH'],i1:n('Index1'),p1:n('Pinky1'),m1:n('Middle1'),b:[]};
-    for(const f of FING)for(let k=1;k<=3;k++){const b=n(f+k);if(b)h.b.push([b,b.quaternion.clone(),FCURL[k-1]]);}for(let k=1;k<=3;k++){const b=n('Thumb'+k);if(b)h.b.push([b,b.quaternion.clone(),k===1?.25:.55,1]);}rig.fg.push(h);}}
+function fgInit(rig){const pre=rig.b.Hips&&/^mixamorig/.test(rig.b.Hips.name)?'mixamorig':'';
+  if(!rig.fg){rig.fg=[];for(const sd of ['Right','Left']){const n=x=>rig.model.getObjectByName(pre+sd+'Hand'+x);const h={sd,hand:limbs(rig)[sd==='Right'?'RH':'LH'],i1:n('Index1'),p1:n('Pinky1'),m1:n('Middle1'),m3:n('Middle3'),b:[]};
+    for(const f of FING)for(let k=1;k<=3;k++){const b=n(f+k);if(b)h.b.push([b,b.quaternion.clone(),FCURL[k-1]]);}for(let k=1;k<=3;k++){const b=n('Thumb'+k);if(b)h.b.push([b,b.quaternion.clone(),k===1?.25:.55,1]);}rig.fg.push(h);}}return rig.fg;}
+/* kr・kl：右手・左手の指の曲げ具合（省くと1＝こぶし。傘の柄を握る手は0.85、空いた手は軽く0.3）。kt：親指だけさらに何倍曲げるか（柄に回す） */
+function fist(rig,on,kr,kl,kt){fgInit(rig);
   if(!on){if(rig.fon){for(const h of rig.fg)for(const x of h.b)x[0].quaternion.copy(x[1]);rig.fon=false;}return;}rig.fon=true;
-  for(const h of rig.fg){if(!h.hand||!h.i1||!h.p1||!h.m1)continue;for(const x of h.b)x[0].quaternion.copy(x[1]);h.hand.updateMatrixWorld(true);
+  for(const h of rig.fg){if(!h.hand||!h.i1||!h.p1||!h.m1)continue;for(const x of h.b)x[0].quaternion.copy(x[1]);const k=h.sd==='Right'?(kr===undefined?1:kr):(kl===undefined?1:kl);if(!k)continue;h.hand.updateMatrixWorld(true);
     h.hand.getWorldPosition(_p1);h.m1.getWorldPosition(_p2);h.i1.getWorldPosition(_p3);h.p1.getWorldPosition(_p4);_pf.subVectors(_p2,_p1).normalize();_pl.subVectors(_p3,_p4).normalize();
     _pr.crossVectors(_pf,_pl);if(h.sd==='Left')_pr.negate();_pr.normalize();_pl.crossVectors(_pf,_pr).normalize();// _pl：指を手のひらへ曲げる回転軸
-    for(const x of h.b){const b=x[0];b.parent.getWorldQuaternion(_iq2);_iq2.invert();_iu.copy(x[3]?_pf:_pl).applyQuaternion(_iq2).normalize();_iq.setFromAxisAngle(_iu,x[2]*(x[3]&&h.sd==='Left'?-1:1));b.quaternion.premultiply(_iq);b.updateMatrixWorld(true);}}}
+    for(const x of h.b){const b=x[0];b.parent.getWorldQuaternion(_iq2);_iq2.invert();_iu.copy(x[3]?_pf:_pl).applyQuaternion(_iq2).normalize();_iq.setFromAxisAngle(_iu,k*x[2]*(x[3]?(kt||1):1)*(x[3]&&h.sd==='Left'?-1:1));b.quaternion.premultiply(_iq);b.updateMatrixWorld(true);}}}
 // 倒れる：0〜0.4秒で重力のように加速して倒れ、少し跳ねる
 function fallK(t){if(t<.4)return (t/.4)*(t/.4);if(t<.58)return 1-.07*Math.sin((t-.4)/.18*Math.PI);return 1;}
 // ---- 人の動き（2026年12月10日、オーナーの指示「クオリティを上げる」3番）----
@@ -3132,9 +3136,9 @@ function pedPose(e,rig,mv,dt,dc){const B=rig.b,G=e.gait||(e.gait=mkGait(e)),g=e.
   e._hy=(e._hy||0)+(lk+hy-(e._hy||0))*Math.min(1,dt*3.5);if(G.st==='phone'&&Math.abs(lk)<.2)hx+=.45;
   rotC(rig,B.Spine1,AY,e._hy*.3);rotC(rig,B.Head,AY,e._hy*.7);if(hx)rotC(rig,B.Head,AX,hx);
   const talk=e.stand&&e.faceC&&mv<.25,tout=e.tout&&P&&dist(e,P)<4;
-  if(dc>16||e.flee>0||(G.st==='normal'||G.st==='drunk')&&!talk&&!tout)return;// 腕の形（IK）は近くの人だけ
+  if(dc>(G.st==='umb'?35:16)||e.flee>0||(G.st==='normal'||G.st==='drunk')&&!talk&&!tout)return;/* 腕の形（IK）は近くの人だけ（傘を持つ手は35mまで） */
   cfr(e,rig);CF.f.set(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y));
-  if(G.st==='umb'&&e.umb){e.umb.updateMatrixWorld(true);_u1.set(0,-.33,0);e.umb.localToWorld(_u1);handTo(rig,1,_u1,cdir(_pr,.7,-1,-.2),1);}
+  if(G.st==='umb'&&e.umb)umbHold(e,rig,dc<14);
   else if(G.st==='phone'){handTo(rig,1,cpt(_u1,.04,CF.sh-.12,.3),cdir(_pr,.4,-1,.1),.95);const m=pedProp(e,'ph');g.worldToLocal(m.position.copy(_u1));m.position.y+=.03;m.rotation.set(-.7,0,0);}
   else if(G.st==='pocket'){handTo(rig,1,cpt(_u1,.2,CF.hip+.03,.05),cdir(_pr,.8,-.4,-.6),.85);handTo(rig,-1,cpt(_u2,-.2,CF.hip+.03,.05),cdir(_pl,-.8,-.4,-.6),.85);}
   else if(G.st==='bag'){handTo(rig,-1,cpt(_u2,-.17,CF.hip+.32,.14),cdir(_pl,-.5,-1,-.2),.85);const m=pedProp(e,'bag');g.worldToLocal(m.position.copy(_u2));m.position.z-=.09;}
@@ -3163,7 +3167,7 @@ function animRig(e,dt,rig){const g=e.g;let y=e.y,rx=0,rz=0;if(e._ph)e._ph.visibl
   if(e.seat){g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);const T=e.seat;rotC(rig,B.Spine,AX,T.lean);for(const [up,lo,sd] of [[B.RightUpLeg,B.RightLeg,-1],[B.LeftUpLeg,B.LeftLeg,1]]){rotC(rig,up,AX,T.thigh);rotC(rig,up,AY,sd*.08);rotC(rig,lo,AX,T.knee);}
     for(const [ar,fo] of [[B.RightArm,B.RightForeArm],[B.LeftArm,B.LeftForeArm]]){rotC(rig,ar,AX,-.3);rotC(rig,fo,AX,-1.0);}return;}// 席に座った客（居酒屋）
   const air=e===P&&e.y>(e.gy||0)+.05,crouch=e===P&&!!e.crouch&&!air;let any=e.act||e.wind>0||e.atkT>0||e.hitT>0||e.react||e.dodge>0||air||crouch||(e===P&&!!P.rope);const guard=!e.npc&&!e.down&&mv<2.5&&((e.hostile&&e!==P)||(e===P&&P.fightT>0));
-  const fight=!!(e.act||e.wind>0||e.atkT>0||guard||(e.react&&!e.npc&&(e.hostile||e===P)));if(!any&&!guard){if(rig.fon)fist(rig,false);if(e!==P&&!e.hostile&&dc<(Q===0?14:24))pedPose(e,rig,mv,dt,dc);return;}g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);
+  const fight=!!(e.act||e.wind>0||e.atkT>0||guard||(e.react&&!e.npc&&(e.hostile||e===P)));if(!any&&!guard){if(rig.fon)fist(rig,false);if(e!==P&&!e.hostile&&dc<(Q===0?14:e.umb&&e.gait&&e.gait.st==='umb'?35:24))pedPose(e,rig,mv,dt,dc);return;}g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);
   if(e===P&&P.rope){cfr(e,rig);ropePose(e,rig);fist(rig,true);return;}
   cfr(e,rig);
   if(e.act)playerStrike(e,rig,e.act);
@@ -3488,15 +3492,18 @@ let dlg=null,typeT=null;
 // ---- photoreal cutscenes ----
 const CUTS={v3:'cut/v3.mp4',y1:'cut/y1.jpg',y2:'cut/y2.jpg',y3:'cut/y3.jpg',c0:'cut/c0.jpg',c1:'cut/c1.jpg',c2:'cut/c2.jpg',c3:'cut/c3.jpg',c4:'cut/c4.jpg',c5:'cut/c5.jpg',c6:'cut/c6.jpg',s0:'cut/s0.jpg',s1:'cut/s1.jpg',s2:'cut/s2.jpg',v0:'cut/v0.mp4',v1:'cut/v1.mp4',v2:'cut/v2.mp4'};
 function cutClear(){const c=$('cut');[...c.querySelectorAll('img,video')].forEach(e=>{if(e.pause)e.pause();e.remove();});}
-function cutHide(){const c=$('cut');c.classList.remove('on');$('cutskip').style.display='none';setTimeout(()=>{if(!c.classList.contains('on')){c.style.display='none';cutClear();}},520);}
+/* cutGen（2026年12月18日）：絵・動画を出すときは、次の描画のときに 'on' を付けて表示する。その前に閉じられた（動画が出た直後にスキップ、
+   再生に失敗した）ときに 'on' を付けると、閉じたはずの動画がけんかの画面の上に残り続けていた。閉じるたびに番号を進め、番号が変わっていたら付けない */
+let cutGen=0;
+function cutHide(){cutGen++;const c=$('cut');c.classList.remove('on');$('cutskip').style.display='none';setTimeout(()=>{if(!c.classList.contains('on')){c.style.display='none';cutClear();}},520);}
 function showStill(k){return new Promise(res=>{if(!CUTS[k])return res(false);const img=new Image();let done=false;const fin=ok=>{if(done)return;done=true;res(ok);};
-  img.onload=()=>{const c=$('cut');cutClear();c.prepend(img);c.style.display='block';requestAnimationFrame(()=>c.classList.add('on'));fin(true);};img.onerror=()=>fin(false);setTimeout(()=>fin(false),6000);img.src=CUTS[k];});}
+  img.onload=()=>{if(done)return;/* 6秒たって読み込みをあきらめた後に届いた絵は出さない（閉じる人がいない） */const c=$('cut');cutClear();c.prepend(img);c.style.display='block';const g=cutGen;requestAnimationFrame(()=>{if(g===cutGen)c.classList.add('on');});fin(true);};img.onerror=()=>fin(false);setTimeout(()=>fin(false),6000);img.src=CUTS[k];});}
 async function still(k,lines){const ok=await showStill(k);await talk(lines);if(ok)cutHide();}
 function playVideo(k,cls){return new Promise(res=>{if(!CUTS[k])return res(false);const prev=mode;const c=$('cut');const v=document.createElement('video');if(cls)v.className=cls;let done=false;
   const fin=ok=>{if(done)return;done=true;clearTimeout(to);$('cutskip').onclick=null;mode=prev==='cut'?'play':prev;cutHide();res(ok);};
   v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.muted=muted;v.onended=()=>fin(true);v.onerror=()=>fin(false);
   const to=setTimeout(()=>fin(false),20000);
-  v.oncanplay=()=>{if(done||v._s)return;v._s=1;cutClear();c.prepend(v);c.style.display='block';requestAnimationFrame(()=>c.classList.add('on'));mode='cut';$('cutskip').style.display='block';
+  v.oncanplay=()=>{if(done||v._s)return;v._s=1;cutClear();c.prepend(v);c.style.display='block';const g=cutGen;requestAnimationFrame(()=>{if(g===cutGen&&!done)c.classList.add('on');});mode='cut';$('cutskip').style.display='block';
     if(AC&&master)master.gain.setTargetAtTime(.15,AC.currentTime,.2);
     v.play().catch(()=>{v.muted=true;v.play().catch(()=>fin(false));});};
   $('cutskip').onclick=e=>{e.stopPropagation();fin(true);};v.src=CUTS[k];v.load();}).then(r=>{if(AC&&master)master.gain.setTargetAtTime(.55,AC.currentTime,.3);return r;});}
@@ -3960,10 +3967,35 @@ function updCrowd(dt){if(!CROWD)return;const vis=!S.room,AI=CROWD.useAI;CROWD.m.
     if(AI){if(show){const fr2=CROWD.ai[q.mi],F=fr2.length;q.wf+=dt*q.spd/1.25*F/CROWD.aiDur[q.mi];const im=fr2[Math.floor(q.wf)%F];im.setMatrixAt(im.count++,o.matrix);}}else for(let k=0;k<3;k++)CROWD.m[k].setMatrixAt(q.i,o.matrix);if(!(q.umb&&show))o.scale.setScalar(0),o.updateMatrix();else if(AI){o.position.y+=.24;o.updateMatrix();}CROWD.m[3].setMatrixAt(q.i,o.matrix);}
   for(const m of CROWD.m)m.instanceMatrix.needsUpdate=true;if(AI)for(const a of CROWD.ai)for(const im of a)if(im.count)im.instanceMatrix.needsUpdate=true;}
 // 近くの通行人の傘（透明なビニール傘か黒い傘）。けんかの相手や倒れた人は持たない
-const UMBG=(()=>{const a=new THREE.SphereGeometry(.56,12,4,0,TAU,0,1.1);idx(a);a.translate(0,.55,0);const b=new THREE.CylinderGeometry(.012,.012,.95,5);idx(b);b.translate(0,.1,0);return mergeGeos([a,b]);})();
+/* 2026年12月18日、オーナーの報告「傘をさしている人の手の動きや傘の位置が不自然」：前は傘を体の左に立てて固定し、右手が体の前を横切って
+   腰の高さの柄の端に指を開いたまま触れるだけで、傘も頭より50cm上に浮いていた。遠くの人は手が傘に届いていなかった。
+   いまは、右手で胸の前の柄を握り（指を曲げる）、柄は手から頭の真上へ少し傾けて伸び、傘の縁がちょうど頭の高さに来る。
+   形も、骨8本の傘（8角の布）・柄・持ち手（下が曲がった柄）・先の石突きにした。UMBG は握る所が原点で、柄の向きが +y */
+const UMBL=1.0;/* 握る所から傘のてっぺんまで（m） */
+const UMBG=(()=>{const a=new THREE.SphereGeometry(.56,8,4,0,TAU,0,1.12);idx(a);a.translate(0,UMBL-.56,0);
+  const s=new THREE.CylinderGeometry(.009,.009,UMBL+.1,5);idx(s);s.translate(0,(UMBL+.1)/2-.04,0);
+  const h=new THREE.CylinderGeometry(.017,.015,.17,6);idx(h);h.translate(0,-.075,0);
+  const k=new THREE.TorusGeometry(.04,.015,5,8,Math.PI);idx(k);k.rotateZ(Math.PI);k.translate(.04,-.16,0);
+  return {c:a,s:mergeGeos([s,h,k])};})();
 let UMBM=null;
-function giveUmbrella(e){if(!UMBM)UMBM=[linMat(new THREE.MeshStandardMaterial({color:0xf2f6f8,roughness:.15,metalness:0,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide})),linMat(new THREE.MeshStandardMaterial({color:0x121214,roughness:.6,side:THREE.DoubleSide}))];
-  const m=new THREE.Mesh(UMBG,Math.random()<.72?UMBM[0]:UMBM[1]);m.position.set(.2,1.45,.12);e.g.add(m);e.umb=m;}
+function giveUmbrella(e){if(!UMBM)UMBM={c:[linMat(new THREE.MeshStandardMaterial({color:0xf2f6f8,roughness:.15,metalness:0,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide})),linMat(new THREE.MeshStandardMaterial({color:0x121214,roughness:.6,side:THREE.DoubleSide}))],
+    s:[linMat(new THREE.MeshStandardMaterial({color:0xc8ccd0,roughness:.35,metalness:.6})),linMat(new THREE.MeshStandardMaterial({color:0x1a1a1c,roughness:.5,metalness:.3}))]};
+  const k=Math.random()<.72?0:1,o=new THREE.Group();o.add(new THREE.Mesh(UMBG.c,UMBM.c[k]));o.add(new THREE.Mesh(UMBG.s,UMBM.s[k]));
+  o.position.set(-.09,1.16,.3);o.rotation.x=-.25;/* 腕を合わせない遠くの人も、胸の前から頭の上へ（体の右は -x） */e.g.add(o);e.umb=o;}
+// 傘を持つ右手：胸の前で柄を握り、傘は頭の真上（2026年12月18日）
+const _hF=new THREE.Vector3(),_hM=new THREE.Vector3(),_h1=new THREE.Vector3(),_h2=new THREE.Vector3(),_h3=new THREE.Vector3(),_hm=new THREE.Matrix4(),_hm2=new THREE.Matrix4(),_hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion();
+/* 手の骨を、手首から中指の付け根への向きが F、人差し指が小指より U の側になるように回す（握手の形） */
+function handAim(h,F,U){const a=_h1.copy(h.m1.position).normalize(),b=_h2.subVectors(h.i1.position,h.p1.position);b.addScaledVector(a,-b.dot(a)).normalize();_h3.crossVectors(a,b);_hm.makeBasis(a,b,_h3).transpose();
+  const A=_h1.copy(F).normalize(),V=_h2.copy(U).addScaledVector(A,-U.dot(A)).normalize();_h3.crossVectors(A,V);_hm2.makeBasis(A,V,_h3).multiply(_hm);
+  _hq.setFromRotationMatrix(_hm2);h.hand.parent.getWorldQuaternion(_hq2);_hq2.invert();h.hand.quaternion.copy(_hq2.multiply(_hq));h.hand.updateMatrixWorld(true);}
+function umbHold(e,rig,near){const h=fgInit(rig)[0],g=e.g;if(!h||!h.hand||!h.m1||!h.i1||!h.p1||!rig.b.Head)return;
+  const F=_hF.copy(CF.f).multiplyScalar(.9).addScaledVector(CF.r,-.42).normalize(),M=_hM.copy(CF.r).negate();M.addScaledVector(F,-M.dot(F)).normalize();/* F：手首から指へ（体の前で少し内向き）、M：手のひらの向き（体の内側） */
+  cpt(_h1,.08,CF.sh-.21,.3).addScaledVector(F,-.075).addScaledVector(M,-.02);handTo(rig,1,_h1,cdir(_pr,.45,-1,-.4),1);/* 手首の位置：握る所（胸の前30cm・肩の21cm下）から手のひらの分だけ戻す。ひじは右下の後ろへ */
+  handAim(h,F,AY);if(near)fist(rig,true,.85,.3,1.8);
+  h.hand.getWorldPosition(_h1);h.m1.getWorldPosition(_h2);_h1.lerp(_h2,.55);/* 手のひらの真ん中 */
+  if(near&&h.m3){h.m3.getWorldPosition(_h2);_h1.lerp(_h2,.5);}else _h1.addScaledVector(M,.03);/* 握っている所：手のひらと、曲げた指先のあいだ（こぶしの穴） */
+  rig.b.Head.getWorldPosition(_h2);_h2.y+=.6;_h2.addScaledVector(CF.f,.05).sub(_h1).normalize();/* 柄の向き：手から頭の真上へ */
+  _hq.setFromUnitVectors(AY,_h2);g.getWorldQuaternion(_hq2);_hq2.invert();e.umb.quaternion.copy(_hq2.multiply(_hq));g.worldToLocal(e.umb.position.copy(_h1));}
 // 車の部品（箱）を、材質ごとに1つにまとめて描く回数を減らす
 function mergeCarParts(g){const by=new Map();for(const o of g.children){if(o.isMesh&&o.geometry===BOX){const k=o.material;if(!by.has(k))by.set(k,[]);by.get(k).push(o);}}
   for(const [m,list] of by){if(list.length<2)continue;const geos=list.map(o=>{o.updateMatrix();return BOX.clone().applyMatrix4(o.matrix);});const me=new THREE.Mesh(mergeGeos(geos),m);me.castShadow=true;g.add(me);for(const o of list)g.remove(o);}}
@@ -4039,8 +4071,8 @@ const PEDN=[38,56,72],TRAFN=[22,32,40];// 通行人（近くの本物）と走�
 function pedLook(x,z){if(x>KEGO.x0-6&&x<KEGO.x1+6&&z>KEGO.z0-6&&z<KEGO.z1+6)return pick(['student','student','host','hostess','ol','student']);if(x<-30&&z>140)return pick(['student','ol','ol','salary','hostess','student','oldman']);if(x>=134&&z<-60)return pick(['salary','salary','ol','salary','oldman','ol']);return nakasu(x,z)?pick(['host','hostess','salary','salary','ol','hostess','oldman','student']):x<-30?pick(['salary','ol','ol','student','salary','hostess']):pick(PEDLOOKS);}
 function spawnPedGroup(pt){const nk=nakasu(pt.x,pt.z);const r=Math.random();const n=r<.55?1:r<.85?2:3;const stand=Math.random()<(nk?.3:.18);let lead=null,c=0;
   for(let j=0;j<n;j++){const x=pt.x+(j?rand(-1.3,1.3):0),z=pt.z+(j?rand(-1.3,1.3):0);if(j&&!walkable(x,z))continue;const lk=pedLook(x,z);
-    const e=spawnActor('ped',x,z,{look:lk,hp:30});c++;e.tough=lk==='host'||Math.random()<.12;if(RIG.ok&&Math.random()<.42)giveUmbrella(e);if(n===1&&Math.random()<.12)e.drunk=true;
-    if(nk&&n===1&&Math.random()<.2&&(lk==='host'||lk==='salary'||lk==='hostess'))e.tout=true;
+    const e=spawnActor('ped',x,z,{look:lk,hp:30});c++;e.tough=lk==='host'||Math.random()<.12;if(n===1&&Math.random()<.12)e.drunk=true;
+    if(nk&&n===1&&Math.random()<.2&&(lk==='host'||lk==='salary'||lk==='hostess'))e.tout=true;if(RIG.ok&&!e.drunk&&!e.tout&&Math.random()<.42)giveUmbrella(e);/* 酔った人・客引きは歩き方が別で傘に手が届かないので、傘を持たせない */
     if(stand){e.stand=true;e.a=rand(0,TAU);}
     if(!lead)lead=e;else{e.lead=lead;e.off=[rand(-1.1,1.1),rand(-.9,.4)];}}
   if(stand&&c>1){const ms=actors.filter(a=>a===lead||a.lead===lead);let cx=0,cz=0;ms.forEach(a=>{cx+=a.x;cz+=a.z;});cx/=ms.length;cz/=ms.length;ms.forEach(a=>{a.a=Math.atan2(cx-a.x,cz-a.z);a.faceC={x:cx,z:cz};});}
@@ -6115,7 +6147,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,ring,roomFoeOK,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},set mode(v){mode=v},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,BGM_VOL,talkMood,talk,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
+window.__G={MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,ring,roomFoeOK,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get composer(){return composer},get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},set mode(v){mode=v},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,BGM_VOL,talkMood,talk,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
 }
 </script>
 </body></html>

@@ -4,7 +4,7 @@
 # 「第9部と10部のストーリーに挿入するアニメーションを生成した上で公開までしてください」で、第九部・第十部の10章にも入れた（合わせて35章）。
 # - 35本の動画ファイル（web/cut/p{部}c{章}.mp4）がそろっていて、読み込める
 # - 黄色い「！」で章を始めると動画が流れ、見出し（第四部…）が動画の上に出る。最後まで流れると章の会話へ進む
-# - 「スキップ」で動画を飛ばせて、章の会話へ進む
+# - 「スキップ」で動画を飛ばせて、章の会話へ進む。動画が出た直後（次の描画の前）にスキップしても、動画の画面が残らない（2026年12月18日）
 # - 動画が読み込めないときは止まらずに、これまでどおり章へ進む
 # - 動画がない部（第三部・第十一部）はこれまでどおり（動画は流れない）
 # - 縦長の画面では動画の全体を見せる（横の人物が切れないように。第一部の動画はこれまでどおり画面いっぱい）
@@ -184,6 +184,21 @@ async def main():
       await pg.wait_for_timeout(80)
     check('第十一部 第一章では動画は流れない（これまでどおり）',not seen and r is not None and r[0]==40,r)
     check('ページのエラーなし（900×560・第十部・第十一部）',not errs4,errs4[:3])
+    await ctx.close()
+    # 8. 動画が出た直後（次の描画の前）のスキップ（2026年12月18日）。前は、閉じたあとに表示の印 'on' が付いて、
+    #    動画の画面がけんかの画面の上に残り続けた（第九部 第四章の蔵）。動画が画面に入ったその場でスキップを押す
+    ctx,pg,errs5=await boot(b,33,390,780)
+    await pg.evaluate("""(()=>{const c=document.getElementById('cut');window.__sk=0;new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.tagName==='VIDEO'&&!window.__sk){window.__sk=1;document.getElementById('cutskip').click();}}).observe(c,{childList:true});return 1})()""")
+    r=await pg.evaluate(START_CH);print('  start',r,flush=True)
+    t0=time.time();sk=0
+    while time.time()-t0<20:
+      sk=await pg.evaluate("window.__sk")
+      if sk:break
+      await pg.wait_for_timeout(100)
+    await pg.wait_for_timeout(1500)
+    s=await pg.evaluate(VSTATE);disp=await pg.evaluate("document.getElementById('cut').style.display")
+    check('動画が出た直後にスキップしても、動画の画面が閉じる（章の画面の上に残らない）',r is not None and r[0]==33 and sk==1 and s['src'] is None and not s['cutOn'] and disp=='none' and s['mode']!='cut',(r,sk,disp,s))
+    check('ページのエラーなし（390×780・すぐにスキップ）',not errs5,errs5[:3])
     await b.close()
   ng=[n for n,ok in R if not ok];print('\n%d/%d OK'%(len(R)-len(ng),len(R)));
   if ng:print('NG:',ng);raise SystemExit(1)
