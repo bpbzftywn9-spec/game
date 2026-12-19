@@ -57,7 +57,7 @@ async def main():
       print(('OK ' if done else 'NG ')+r[1],'%.0fs'%(time.time()-t0),'' if done else last,flush=True)
       if not done:fails.append((n,r[1],last));break
     check('全部の章が最後まで進む（%d〜%d）'%(START,END-1),not fails and await pg.evaluate("__G.S.st")==END,fails)
-    if START<=65-15 and END>=65-10:check('第十四部（五年前）の回想はセピア色',all(n in sepia for n in range(55,59)),sorted(sepia))
+    if START<=55 and END>=59:check('第十四部（五年前）の回想はセピア色',all(n in sepia for n in range(55,59)),sorted(sepia))
     if END==65:
       for i in range(40):
         await pg.evaluate(JS);await pg.wait_for_timeout(100)

@@ -1,12 +1,13 @@
-# 第四部〜第十部の「章の始めの動画」のテスト（2026年12月11日、第七部・第八部は12月16日、第九部・第十部は12月17日）。nakasu-night/ で `python3 -m http.server 8123` を起動してから実行する。
+# 第四部〜第十三部の「章の始めの動画」のテスト（2026年12月11日、第七部・第八部は12月16日、第九部・第十部は12月17日、第十一部〜第十三部は12月20日）。nakasu-night/ で `python3 -m http.server 8123` を起動してから実行する。
 # オーナーの指示「第4部以降にもアニメーションを挿入したい」「一旦第六部まで作って」で、第四部〜第六部の15章の始めに5秒の動画を入れた。
 # 「ストーリーの続きのアニメーションを二部分作って」で、第七部・第八部の10章にも入れた（合わせて25章）。
 # 「第9部と10部のストーリーに挿入するアニメーションを生成した上で公開までしてください」で、第九部・第十部の10章にも入れた（合わせて35章）。
-# - 35本の動画ファイル（web/cut/p{部}c{章}.mp4）がそろっていて、読み込める
+# 「第11部〜13部までのアニメーションを作ってゲームに挿入して」で、第十一部〜第十三部の15章にも入れた（合わせて50章）。
+# - 50本の動画ファイル（web/cut/p{部}c{章}.mp4）がそろっていて、読み込める
 # - 黄色い「！」で章を始めると動画が流れ、見出し（第四部…）が動画の上に出る。最後まで流れると章の会話へ進む
 # - 「スキップ」で動画を飛ばせて、章の会話へ進む。動画が出た直後（次の描画の前）にスキップしても、動画の画面が残らない（2026年12月18日）
 # - 動画が読み込めないときは止まらずに、これまでどおり章へ進む
-# - 動画がない部（第三部・第十一部）はこれまでどおり（動画は流れない）
+# - 動画がない部（第三部・第十四部）はこれまでどおり（動画は流れない）
 # - 縦長の画面では動画の全体を見せる（横の人物が切れないように。第一部の動画はこれまでどおり画面いっぱい）
 # - 画面のサイズ（900×560・390×780）で見え方を写真に撮る（SHOTS に保存先を入れたときだけ）
 # 動画は本当の時間で流れるので、ほかのテストのような仮の時間（__step）は使わない。
@@ -75,11 +76,11 @@ async def main():
     # 第四部 第一章（st=5）から
     ctx,pg,errs=await boot(b,5,900,560)
     keys=await pg.evaluate("Object.keys(__G.CUTS).filter(k=>/^p\\d+c\\d$/.test(k)).sort()")
-    want=sorted('p%dc%d'%(pp,c) for pp in (4,5,6,7,8,9,10) for c in range(1,6))
-    check('第四部〜第十部の35章に動画がある',keys==want,keys)
+    want=sorted('p%dc%d'%(pp,c) for pp in range(4,14) for c in range(1,6))
+    check('第四部〜第十三部の50章に動画がある',keys==want,keys)
     files=await pg.evaluate('''Promise.all(Object.keys(__G.CUTS).filter(k=>/^p\\d+c\\d$/.test(k)).map(k=>fetch(__G.CUTS[k]).then(r=>r.blob().then(b=>[k,r.status,b.type,b.size]))))''')
-    check('35本の動画ファイルが読み込める（mp4・500KB以上）',len(files)==35 and all(f[1]==200 and 'mp4' in f[2] and f[3]>500000 for f in files),[(f[0],f[3]) for f in files])
-    check('動画がない部（第三部・第十一部）は動画なし',await pg.evaluate("!__G.CUTS.p3c1&&!__G.CUTS.p11c1&&!__G.CUTS.p10c6"))
+    check('50本の動画ファイルが読み込める（mp4・500KB以上）',len(files)==50 and all(f[1]==200 and 'mp4' in f[2] and f[3]>500000 for f in files),[(f[0],f[3]) for f in files])
+    check('動画がない部（第三部・第十四部）は動画なし',await pg.evaluate("!__G.CUTS.p3c1&&!__G.CUTS.p14c1&&!__G.CUTS.p13c6"))
     # 1. 章を始めると動画が流れ、見出しが上に出る
     r=await pg.evaluate(START_CH);print('  start',r,flush=True)
     s,dt=await wait_mode(pg,lambda s:s['mode']=='cut' and s['src'] and s['t']>0.4,10)
@@ -167,7 +168,7 @@ async def main():
     check('第九部 第一章が最後まで進む',await finish_chapter(pg,30))
     check('ページのエラーなし（390×780・第八部・第九部）',not errs3,errs3[:3])
     await ctx.close()
-    # 7. 第十部の最後の章（st=39）と、動画がない第十一部（st=40）。パソコンの画面
+    # 7. 第十部の最後の章（st=39）と、第十一部の最初の章（st=40。2026年12月20日から動画あり）。パソコンの画面
     ctx,pg,errs4=await boot(b,39,900,560)
     r=await pg.evaluate(START_CH);print('  start',r,flush=True)
     s,dt=await wait_mode(pg,lambda s:s['mode']=='cut' and s['src'] and s['t']>0.4,10)
@@ -177,13 +178,38 @@ async def main():
     check('第十部 第五章が最後まで進む',await finish_chapter(pg,39))
     await pg.wait_for_timeout(300)
     r=await pg.evaluate(START_CH);print('  start',r,flush=True)
+    s,dt=await wait_mode(pg,lambda s:s['mode']=='cut' and s['src'] and s['t']>0.4,10)
+    check('第十一部 第一章の動画（p11c1）が流れ、見出し「第十一部」が出る',dt is not None and r is not None and r[0]==40 and s['src'].endswith('p11c1.mp4') and s['fit']=='cover' and s['cardOn'] and '第十一部' in s['cardT'],(r,s))
+    if SHOTS:
+      await pg.wait_for_timeout(1200);await pg.screenshot(path=os.path.join(SHOTS,'anim_p11c1_900.png'))
+    check('第十一部 第一章が最後まで進む',await finish_chapter(pg,40))
+    check('ページのエラーなし（900×560・第十部・第十一部）',not errs4,errs4[:3])
+    await ctx.close()
+    # 9. 第十二部 第三章（st=47、山あいの古い工場）。パソコンの画面
+    ctx,pg,errs6=await boot(b,47,900,560)
+    r=await pg.evaluate(START_CH);print('  start',r,flush=True)
+    s,dt=await wait_mode(pg,lambda s:s['mode']=='cut' and s['src'] and s['t']>0.4,10)
+    check('第十二部 第三章の動画（p12c3）が流れ、見出し「第十二部」が出る',dt is not None and r is not None and r[0]==47 and s['src'].endswith('p12c3.mp4') and s['cardOn'] and '第十二部' in s['cardT'],(r,s))
+    check('第十二部 第三章が最後まで進む',await finish_chapter(pg,47))
+    check('ページのエラーなし（900×560・第十二部）',not errs6,errs6[:3])
+    await ctx.close()
+    # 10. 第十三部の最後の章（st=54）と、動画がない第十四部（st=55）。スマホの画面
+    ctx,pg,errs7=await boot(b,54,390,780,True)
+    r=await pg.evaluate(START_CH);print('  start',r,flush=True)
+    s,dt=await wait_mode(pg,lambda s:s['mode']=='cut' and s['src'] and s['t']>0.4,10)
+    check('第十三部 第五章の動画（p13c5）が流れ、縦長の画面では全体を見せる',dt is not None and r is not None and r[0]==54 and s['src'].endswith('p13c5.mp4') and s['fit']=='contain' and s['cardOn'] and '第十三部' in s['cardT'],(r,s))
+    if SHOTS:
+      await pg.wait_for_timeout(1200);await pg.screenshot(path=os.path.join(SHOTS,'anim_p13c5_390.png'))
+    check('第十三部 第五章が最後まで進む',await finish_chapter(pg,54))
+    await pg.wait_for_timeout(300)
+    r=await pg.evaluate(START_CH);print('  start',r,flush=True)
     seen=False;t0=time.time()
     while time.time()-t0<4:
       s=await pg.evaluate(VSTATE)
       if s['mode']=='cut' or s['src']:seen=True
       await pg.wait_for_timeout(80)
-    check('第十一部 第一章では動画は流れない（これまでどおり）',not seen and r is not None and r[0]==40,r)
-    check('ページのエラーなし（900×560・第十部・第十一部）',not errs4,errs4[:3])
+    check('第十四部 第一章では動画は流れない（これまでどおり）',not seen and r is not None and r[0]==55,r)
+    check('ページのエラーなし（390×780・第十三部・第十四部）',not errs7,errs7[:3])
     await ctx.close()
     # 8. 動画が出た直後（次の描画の前）のスキップ（2026年12月18日）。前は、閉じたあとに表示の印 'on' が付いて、
     #    動画の画面がけんかの画面の上に残り続けた（第九部 第四章の蔵）。動画が画面に入ったその場でスキップを押す
