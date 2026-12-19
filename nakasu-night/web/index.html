@@ -27,7 +27,8 @@
 (function(){var u=navigator.userAgent||'';
  window.__IS_IOS=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&(navigator.maxTouchPoints||0)>1);
  if(!window.__IS_IOS){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);}
- if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});})();
+ if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bip=e;});})();
 </script>
 <meta name="google-adsense-account" content="ca-pub-5137024824015020">
 <meta property="og:type" content="website">
@@ -173,6 +174,21 @@ body.incar #bA,body.incar #bD,body.incar #bH,body.incar #bJ,body.incar #bC{displ
 .trt{font-weight:800}
 
 .pnote{font-size:11px;line-height:1.6;opacity:.75;margin:8px 0 4px;text-align:left}
+/* ホーム画面への追加の案内（2026年12月19日） */
+#a2hs .panel{text-align:left}
+#a2hs h3{color:#3de0ff;text-align:center;margin:2px 0 8px;font-size:19px;text-shadow:0 0 10px rgba(61,224,255,.6)}
+#a2hs .a2lead{font-size:13.5px;line-height:1.7;margin:0 0 8px;color:#f3eaff}
+#a2hs ol{margin:0 0 6px;padding:0;list-style:none}
+#a2hs li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.6;padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.07)}
+#a2hs li b.n{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;background:#ff3d8b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+#a2hs .a2ico{vertical-align:-4px;color:#bff4ff}
+#a2hs .a2dots{font-size:17px;color:#bff4ff}
+#a2hs .a2note{font-size:12.5px;line-height:1.7;color:#ffe3a0;margin:8px 0}
+#a2hs .a2code{font-size:22px;font-weight:900;letter-spacing:.06em;text-align:center;margin:6px 0 10px;user-select:all;-webkit-user-select:all}
+#a2hs .a2code small{font-size:12px;font-weight:700;letter-spacing:0;opacity:.85}
+#a2hs .mbtn{width:100%;font-size:16px;margin:8px 0 0}
+#a2hs a.mbtn{text-decoration:none;text-align:center;box-sizing:border-box}
+#a2hs #a2hsGo{position:sticky;bottom:0;background:#1f0a2d;box-shadow:0 -10px 14px #1f0a2d}
 .ptest{display:none;font-size:12px;font-weight:800;color:#1a0a1a;background:#8dff7a;border-radius:8px;padding:4px 8px;margin:4px 0 8px}
 .pchk{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;margin:6px 0 4px}.pchk input{width:20px;height:20px;flex:none;margin-top:1px}
 .panel .sub{font-size:12px;opacity:.8;margin-bottom:8px}
@@ -342,6 +358,7 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
   <p>五年ぶりに博多へ帰ってきた男、黒田鉄二。<br>天神のビル風、那珂川に揺れる中洲のネオン。<br>だが夜の街は、ギャング〈福博連合〉と、SNSで集められた匿名・流動型犯罪グループ〈トクリュウ〉に脅かされていた。<br>表では裁けない悪を、裏で成敗し、街をきれいにする――。</p>
   <button class="mbtn pri" id="bNew" disabled>はじめから</button>
   <button class="mbtn" id="bCont" style="display:none">つづきから</button>
+  <button class="mbtn" id="bA2hs" style="display:none;font-size:14px;padding:9px;border-color:#3de0ff;color:#bff4ff">📲 ホーム画面に追加</button>
   <button class="mbtn" id="bXfer2" style="display:none;font-size:14px;padding:9px">機種変更（引き継ぎ）</button>
   <button class="mbtn" id="bRef2" style="display:none;font-size:14px;padding:9px">紹介コードを入力</button>
   <button class="mbtn" id="bKinko2" style="display:none;font-size:14px;padding:9px;border-color:#ffd84a;color:#ffe9a0">🏦 組の金庫</button>
@@ -366,6 +383,14 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
   <div id="premnet" style="display:none"><div class="pnote plinks"><a data-legal="tokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a>　<a data-legal="terms" target="_blank" rel="noopener">利用規約</a>　<a data-legal="privacy" target="_blank" rel="noopener">プライバシー</a></div>
   <button class="mbtn" id="bXfer">機種変更（引き継ぎ）</button><button class="mbtn" id="bRef" style="display:none">紹介コードを入力</button><div id="refok2" class="pnote" style="display:none;text-align:center"></div></div>
   <button class="mbtn" id="bPremClose">閉じる</button></div></div>
+<div class="ov" id="a2hs" style="z-index:37;background:rgba(0,0,0,.72)"><div class="panel">
+  <h3 class="dg">ホーム画面に追加しよう</h3>
+  <p class="a2lead">追加すると、次からはホーム画面のアイコンをタップするだけで遊べます。リンクを探す必要はありません（無料・インストール不要）。</p>
+  <div id="a2hsBody"></div>
+  <button class="mbtn pri" id="a2hsAdd" style="display:none">ホーム画面に追加する</button>
+  <a class="mbtn pri" id="a2hsOpen" style="display:none" rel="noopener"></a>
+  <button class="mbtn" id="a2hsGo">このまま始める</button>
+</div></div>
 <div class="ov" id="xfer" style="z-index:36;background:rgba(0,0,0,.72)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#3de0ff">機種変更（引き継ぎ）</h3>
   <p class="pnote" style="text-align:center">新しい端末でこのコードを入力すると、セーブデータと購入したアイテムを引き継げます。コードは他人に教えないでください。使うと、この端末では遊べなくなります。</p>
   <div id="xcode" style="font-size:26px;font-weight:900;letter-spacing:.08em;margin:8px 0 14px;user-select:all"></div>
@@ -4467,6 +4492,64 @@ $('bRefOk').onclick=async()=>{const b=$('bRefOk');if(b.disabled)return;b.disable
 $('bXRedeem').onclick=async()=>{const code=$('xin').value.trim();if(!code){toast('コードを入力してください',2);return;}
   try{const r=await Net.req('POST','/api/transfer',{code,game:'nakasu'});lsSet('nakasu_token',r.token);try{localStorage.removeItem('nakasu_night_v1');}catch(e){}location.reload();}catch(e){toast(e.message,3);}};
 
+// ================= ホーム画面への追加（2026年12月19日） =================
+// スマホのブラウザで初めて「はじめから」を押したとき、一度だけ「ホーム画面に追加しよう」の案内を出す（nakasu_a2hs）。タイトル画面のボタンからはいつでも開ける。
+// Android（Chrome）は合図（beforeinstallprompt）が来ていればボタン一つ、来ていなければ手順。iPhone はサイトから追加させられないので手順だけ。
+// アプリの中のブラウザ（スレッズ・Instagram・LINE など）では追加できないので、外のブラウザで開く案内（LINE は openExternalBrowser、Android は Chrome の intent）。
+// iPhone のホーム画面版はデータが Safari と別なので、案内を出しているあいだだけアドレスに紹介コード（?ref=）を付ける。合言葉・引き継ぎコードは付けない（共有ボタンからリンクが人に送られうるため）。
+// パソコン・ホーム画面から開いたとき・?autostart では出さない。設計メモ：docs/superpowers/specs/2026-12-19-home-screen-design.md
+const A2HS={bip:window.__bip||null,from:null,next:null,busy:false,once:false,url0:null,started:0,
+  env(){const u=navigator.userAgent||'',ios=!!window.__IS_IOS||/iPhone|iPad|iPod/.test(u),android=/Android/.test(u);
+    const inapp=/\bLine\/\d/i.test(u)?'line':(/Barcelona|Instagram|FBAN|FBAV|FB_IAB|FBIOS|BytedanceWebview|musical_ly|TikTok|Twitter/i.test(u)?'other':'');
+    let sa=false;try{sa=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;}catch(e){}
+    return {ios,android,inapp,standalone:sa||navigator.standalone===true,mobile:ios||android};},
+  kind(){const e=this.env();if(e.inapp)return e.inapp==='line'?'inapp-line':(e.android?'inapp-android':'inapp-ios');
+    if(e.ios)return 'ios';return this.bip?'android-prompt':'android-steps';},
+  can(){const e=this.env();return e.mobile&&!e.standalone&&lsGet('nakasu_a2hs')!=='installed';},
+  ui(){$('bA2hs').style.display=this.can()?'block':'none';},
+  refCode(){return normRef((Net.me&&Net.me.ref)||Ref.pending||'');},
+  withRef(){const u=new URL(location.href),c=this.refCode();if(c&&!u.searchParams.has('ref'))u.searchParams.set('ref',c);u.hash='';return u;},
+  openHref(k){const u=this.withRef();
+    if(k==='inapp-line'){u.searchParams.set('openExternalBrowser','1');return u.href;}
+    if(k==='inapp-android')return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u.href)+';end';
+    return '';},
+  body(k){const SHARE='<svg class="a2ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 10H6.5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      PLUS='<svg class="a2ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      DOTS='<b class="a2dots">︙</b>',
+      ol=a=>'<ol>'+a.map((t,i)=>'<li><b class="n">'+(i+1)+'</b><span>'+t+'</span></li>').join('')+'</ol>';
+    if(k==='android-prompt')return '';
+    if(k==='android-steps')return ol(['画面右上の '+DOTS+'（メニュー）をタップ','「ホーム画面に追加」か「アプリをインストール」を選ぶ','「追加」（「インストール」）をタップ']);
+    if(k==='ios'){const br=/CriOS/.test(navigator.userAgent||'')?'Chrome':'Safari',code=Net.me&&Net.me.transferCode;
+      return ol(['共有ボタン '+SHARE+' をタップ（画面の下か上にあります。見当たらないときは「…」の中）','「ホーム画面に追加」'+PLUS+' を選ぶ（見当たらないときは下へスクロール）','右上の「追加」をタップ'])+
+        (load()?'<p class="a2note">アイコンから開くと最初からになります。続きを遊ぶには、アイコンから開いてタイトル画面の「機種変更（引き継ぎ）」にこのコードを入れてください（使うと、'+br+'のほうでは遊べなくなります）。</p><div class="a2code" id="a2hsCode">'+(code?String(code).replace(/[^A-Za-z0-9-]/g,''):'<small>通信がつながると、ここに引き継ぎコードが出ます</small>')+'</div>'
+          :'<p class="a2note">追加したら、ホーム画面の「中洲ナイト」のアイコンから始めてください。'+br+'で遊んだ分は、アイコンのほうには引き継がれません。</p>');}
+    const lead='<p class="a2note">いま開いているのはアプリの中のブラウザなので、ホーム画面に追加できません。</p>';
+    if(k==='inapp-ios')return lead+ol(['右上（または右下）の「…」をタップ','「Safariで開く」（「ブラウザで開く」）を選ぶ','開いたページで、もう一度「はじめから」を押す']);
+    return lead+'<p class="a2lead">下のボタンでブラウザに切り替えてから、もう一度「はじめから」を押してください。</p>';},
+  open(from,next){const k=this.kind(),el=$('a2hs');this.from=from;this.next=next||null;this.busy=true;
+    el.dataset.kind=k;$('a2hsBody').innerHTML=this.body(k);
+    $('a2hsAdd').style.display=k==='android-prompt'?'block':'none';
+    const href=this.openHref(k),o=$('a2hsOpen');o.style.display=href?'block':'none';
+    if(href){o.href=href;o.textContent=k==='inapp-line'?'ブラウザで開く':'Chromeで開く';}
+    $('a2hsGo').textContent=from==='start'?'このまま始める':'閉じる';
+    if((k==='ios'||k.startsWith('inapp'))&&this.refCode()&&!new URLSearchParams(location.search).has('ref')){
+      this.url0=location.pathname+location.search+location.hash;const u=this.withRef();history.replaceState(null,'',u.pathname+u.search);}
+    el.style.display='flex';el.scrollTop=0;},
+  close(){$('a2hs').style.display='none';this.busy=false;
+    if(this.url0!==null){history.replaceState(null,'',this.url0);this.url0=null;}
+    const n=this.next;this.next=null;if(n){this.started++;n();}},
+  gate(next){if(this.busy)return;
+    if(this.can()&&!lsGet('nakasu_a2hs')&&!this.once){this.once=true;lsSet('nakasu_a2hs','shown');this.open('start',next);return;}
+    this.started++;next();},
+  async add(){const e=this.bip;this.bip=null;window.__bip=null;
+    if(e){try{await e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted')lsSet('nakasu_a2hs','installed');}catch(_){}}
+    this.close();this.ui();}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();A2HS.bip=e;A2HS.ui();});
+addEventListener('appinstalled',()=>{lsSet('nakasu_a2hs','installed');A2HS.bip=null;A2HS.ui();});
+(()=>{const u=new URLSearchParams(location.search);if(u.has('openExternalBrowser')){u.delete('openExternalBrowser');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:'')+location.hash);}})();
+$('bA2hs').onclick=()=>A2HS.open('title');$('a2hsGo').onclick=()=>A2HS.close();$('a2hsAdd').onclick=()=>A2HS.add();
+A2HS.ui();
+
 // ================= PREMIUM（課金アイテム） =================
 // 価格は日本円・税込。決済サーバーの server/products-nakasu.js と同じ値にする（表示はサーバーの価格を優先）。ゲーム内通貨は売らず、アイテムを直接売る（資金決済法の前払式支払手段にしないため）。
 // cat: outfit 服装 / weapon 武器（拳の装備。素手の喧嘩のまま） / car 車 / acc アクセサリー … 一度買えばずっと使える
@@ -5910,7 +5993,7 @@ function begin(data){setTimeout(()=>{applyKinko();kinkoTick();},0);initAudio();A
   camYaw=P.a;refreshMarkers();S.nextEnc=S.t+25;setTimeout(()=>Net.pullGrants(),1500);
   if(!data){playVideo('v0').then(()=>still('c0',[['','五年。博多を離れ、遠い街で用心棒をしてきた。'],['','久しぶりの天神は、記憶よりずっと眩しかった。'],['鉄二','……変わったな、博多も。'],['','だがネオンの陰で、何かがこの街を汚し始めていた。']])).then(()=>{card('序章 帰ってきた男','—— 天神・中洲 ——');S.ch=0;addMsg('mama',INTRO_MSG);save();setTimeout(()=>toast('画面の黄色い◆と、ミニマップの黄色い線をたどれば目的地に着く',4.5),3200);});}
   else{card('おかえり',S.ch>=7?'自由行動':'第'+(S.ch+1)+'章から');}}
-$('bNew').onclick=()=>begin(null);$('bCont').onclick=()=>begin(load());
+$('bNew').onclick=()=>A2HS.gate(()=>begin(null));$('bCont').onclick=()=>begin(load());
 
 // ================= HUD / MAP =================
 const mctx=$('map').getContext('2d');
@@ -6160,7 +6243,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,ring,roomFoeOK,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get composer(){return composer},get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},set mode(v){mode=v},advance,Ref,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,BGM_VOL,talkMood,talk,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
+window.__G={MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,ring,roomFoeOK,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get composer(){return composer},get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},set mode(v){mode=v},advance,Ref,A2HS,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,BGM_VOL,talkMood,talk,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
 }
 </script>
 </body></html>
