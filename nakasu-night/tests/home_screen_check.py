@@ -5,9 +5,14 @@
 # - 案内：スマホのブラウザで初めて「はじめから」を押したときに一度だけ（Android・iPhone・アプリの中のブラウザで出し分け）、
 #   タイトル画面の「ホーム画面に追加」、iPhone の紹介コード付きアドレス・引き継ぎコード、出さない場合（パソコン・ホーム画面から・?autostart）
 # - SHOTS=1 を付けると、案内の画面のスクリーンショットを tests/ に撮る
-import asyncio, os, sys, json, tempfile
+# - 本番で確かめるときは BASE=https://nakasu-night.com/ を付ける。決済サーバー（jingi-sunshine.onrender.com）への通信は止める
+#   （テストのたびに本番のプレイヤーが増えたり、テスト用の紹介コードが送られたりしないように）
+import asyncio, os, sys, json, tempfile, re
 from playwright.async_api import async_playwright
-BASE='http://localhost:8123/web/index.html'
+BASE=os.environ.get('BASE','http://localhost:8123/web/index.html')
+API_RE=re.compile(r'^https?://jingi-sunshine\.onrender\.com/')
+async def block_api(ctx):
+  if 'localhost' not in BASE:await ctx.route(API_RE,lambda r:r.abort())
 SHOTS=os.environ.get('SHOTS','')
 CHROME=os.environ.get('CHROME')
 R=[]
@@ -20,7 +25,8 @@ async def new_ctx(p,b,dev,ua_extra='',vp=None):
   o=dict(p.devices[dev]) if dev else {'viewport':{'width':900,'height':560}}
   if ua_extra:o['user_agent']=o.get('user_agent','')+ua_extra
   if vp:o['viewport']=vp
-  return await b.new_context(**o)
+  ctx=await b.new_context(**o);await block_api(ctx)
+  return ctx
 # ゲームを開いて、タイトル画面の「はじめから」が押せるまで待つ（game=False ならページを開くだけ）
 async def boot(p,b,dev,url_q='',init_js='',ctx=None,game=True,ua_extra='',vp=None):
   ctx=ctx or await new_ctx(p,b,dev,ua_extra,vp)
@@ -67,6 +73,7 @@ async def t_ios_head(p,b):
 async def t_installable(p):
   d=tempfile.mkdtemp(prefix='a2hs_')
   ctx=await p.chromium.launch_persistent_context(d,viewport={'width':900,'height':560},**launch_args())
+  await block_api(ctx)
   await ctx.add_init_script(QINIT)
   pg=ctx.pages[0] if ctx.pages else await ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
   await pg.goto(BASE);await pg.wait_for_load_state('load')
