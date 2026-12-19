@@ -11,6 +11,11 @@
   Cache-Control: no-cache
 /baccarat/*
   Cache-Control: no-cache
+# ホーム画面のアイコンから開くための設定ファイルと小さな仕組み（更新がすぐ届くように）
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
 
 # 素材は1日キャッシュ（ファイル名を変えずに差し替えても、遅くとも翌日には届く）
 /lib/*
@@ -24,4 +29,6 @@
 /tex/*
   Cache-Control: public, max-age=86400
 /bgm/*
+  Cache-Control: public, max-age=86400
+/icons/*
   Cache-Control: public, max-age=86400
