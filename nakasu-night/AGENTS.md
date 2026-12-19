@@ -22,6 +22,9 @@ web/
   cut/              カットシーン（画像 c0〜c6, s0〜s2, y1〜y3 / 動画 v0〜v3）と、第四部〜第十部の章の始めの動画（p4c1〜p10c5）
   bgm/              BGM（Suno で作った19曲。MP3 96kbps、音量をそろえ、前後の無音とフェードアウトを切った。合計約30MB。silence.mp3 は iPhone の準備用）
   tex/              街の写真の素材（外壁・店先・博多駅・櫛田神社・屋台・川沿い・デパート・木・地面・夜空。AIで生成。出どころは assets-source/README.md）
+  icons/            ホーム画面のアイコン（icon-192・icon-512・icon-maskable-512・apple-touch-icon。タイトルの「仁義」の文字。tools/icons/make_icons.py で作る）
+  manifest.webmanifest  Android のホーム画面用の設定（名前「中洲ナイト」・全画面）。iPhone には渡さない（index.html の先頭のスクリプトで iPhone 以外にだけ link を足す）
+  sw.js             ページを開くときだけ通信を見て、電波がなければ「電波がつながっていません」を出す小さな仕組み。何も保存しない（Android の「ホーム画面に追加」の条件）
 tests/
   full_playthrough.py  全章の自動通しテスト（Playwright）
   canal_check.py       運河沿いのモール（5階建て・エスカレーター・エレベーター）のテスト
@@ -31,6 +34,7 @@ tests/
   perf2_check.py       軽くする その2（遠い人の影・頭の飾りのまとめ・天神ビジョン・画面の数字・描く回数）と、地下街・運河のモールに入る時に描き方を作り直さないこと、人・車の出入りでメモリが増え続けないこと、GPU に送り済みの写しを捨てること、WebGL が失われたら保存して読み込み直すことのテスト
   room_foes_check.py   部屋の中のけんかで、敵が壁の外・家具の裏・主人公のすぐ横に出ないこと（物語の9つの部屋、第九部 第四章の蔵、事務所）
   umbrella_ground_check.py  傘を持つ通行人（柄を右手で胸の前に握り、傘は頭の真上。歩いても離れない。遠くの人も）と、画面効果の描画先の深度が24ビットであること（大濠公園の地面の点滅）
+  home_screen_check.py ホーム画面への追加のすすめ（アイコン・設定ファイル・電波なし・Android/iPhone/アプリ内ブラウザの案内・一度だけ・出さない場合。26項目）
 assets-source/      人物モデルの元GLBと、素材の出どころ（Higgsfieldのジョブ番号）
 docs/
   unity-appstore-plan.md  Unity版・App Store公開までの指示書（ストーリー全文、仕様、フェーズ、審査の注意）
@@ -38,6 +42,7 @@ docs/
   premium.md              課金アイテムの仕様（商品・価格・決済の状態）
 ads/                縦型の広告動画のサンプル3本（nakasu_ad_story・battle・city.mp4、1080×1920。web/ の外なので公開されない）
 tools/ads/          広告動画を作るスクリプト（プレイ画面の撮影・文字の絵・ffmpeg での組み立て。使い方は tools/ads/README.md）
+tools/icons/        ホーム画面のアイコンを作るスクリプト
 wrangler.toml       Cloudflare Pages の設定（公開するのは web/ だけ）
 ```
 
@@ -96,6 +101,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `addStairs`, `STAIRS`, `stairGround`, `STEP`, `ROOFOBJ`, `updVertical` | 非常階段から屋上へ（2026年11月29日）。外階段は折り返しの段と踊り場で、1段の上がり幅 `r` をビルの高さに合わせ、いちばん上の踊り場が屋上と同じ高さになる。`STAIRS` は [x,z,向き,ビルの高さ,r,段の数]。`stairGround` が段・踊り場の高さを計算し、段の上では横に落ちないように押さえる。立てる面は、いまの高さ＋`STEP`（0.6m）より低い屋上・塀・段だけ。屋上では設備（`ROOFOBJ`：室外機の箱・受水槽）にぶつかる。4.7mより高いところから落ちると最大30のダメージ（体力は1残る）。高さが1.6m以上違う相手の攻撃・車・会話は届かない。屋上にいると警察に見つかりにくい。場面が変わって6m以上瞬間移動したら、その場の地面へ下ろす |
 | `Music`, `BGM_VOL`, `BGM_ROOM`, `BGM_ONCE`, `BGM_DUCK`, `talkMood`, `Music.jingle`, `Music.won` | BGM（2026年11月30日、7曲を足したのは12月16日）。場面ごとに曲を選ぶ（`Music.pick`。上から順に）：動画・広告＝止める、タイトル＝title_theme、エンディング＝ending、倒れた画面＝hospital、店の中＝店ごと（BGM_ROOM。`jingle` の曲が鳴っている間はそれ）、会話＝`talkMood` が選んだ曲（源さん・千鶴ママとの3行以上＝talk_warm、指示役・闇バイト・トクリュウ・黒幕の話とボス戦の直前＝tension、ほかは変えない）、ボス戦＝boss_battle、手配中＝wanted_chase、けんか＝street_fight（どちらも終わって4秒続ける。近くの敵が全員倒れたら `won` → victory の頭5秒）、ミッション達成（`reward`）＝victory を1回（`jingle`）、運転中＝night_drive、那珂川沿いの屋台通り＝yatai_river、中洲＝nakasu_night、天神・薬院＝tenjin_city、博多・呉服町＝hakata_town。エリアの境目は1.2秒待ってから2秒で入れ替え、終わりの2.5秒を次の頭と重ねてループ。`<audio>` を3つ使い回す（iPhone のため最初のタップで準備＝`unlock`）。動画・広告中は止め、会話・メニュー・スマホ・店のメニューでは半分の音量。曲が鳴らせないときは電子音（`bgmTick`）。ending・victory・hospital はループしない（`BGM_ONCE`）。会話の曲と hospital は、会話・倒れた画面でも半分にしない（`BGM_DUCK`）。テスト用に `__G` に `BGM_VOL`・`talkMood`・`talk` と `mode` の書きかえがある |
 | `Ref`, `normRef` | 紹介コード。紹介リンク（`?ref=コード`）か、タイトル画面・プレミアムショップの「紹介コードを入力」で、決済サーバーの `/api/ref` に1回だけ登録（変更不可）。通信前に入れたコードは `nakasu_ref_pending` に取っておき、つながったら登録する。集計はサーバーの `/admin/referrals`（`docs/premium.md`） |
+| `A2HS` | ホーム画面への追加のすすめ。スマホのブラウザで初めて「はじめから」を押したとき（`A2HS.gate`）に一度だけ案内 `#a2hs` を出す（`nakasu_a2hs`）。タイトル画面の `#bA2hs` からはいつでも。種類は `kind()`：`android-prompt`（Chrome の合図 `beforeinstallprompt` でボタン一つ）・`android-steps`・`ios`・`inapp-line`・`inapp-android`・`inapp-ios`。iPhone とアプリ内ブラウザでは案内のあいだだけアドレスに `?ref=` を付ける。パソコン・ホーム画面から開いたとき（`display-mode`）・`?autostart` では出さない |
 | `FACES_M`, `FACES_F`, `FACE_PLAYER`, `faceTex`, `addHair`, `femHair`, `stripWoman`, `FOUT` | 人物の見た目のバリエーション。男性は顔12種＋主人公専用（顔のテクスチャに眉・ひげ・しわ・傷を描き、髪型・頭の形・体格を変える）。女性は顔8種（肌の色×髪型5種：元のおだんご・ボブ・ロング・ポニーテール・まとめ髪）と服装8種（`FOUT`） |
 | `manageDealers`, `aiDealer`, `dealerBounty`, `S.clock` | 売人。ゲーム内の時計（1秒＝1分、20:00〜翌6:00をくり返す）で22時〜4時に街灯の下に出る。倒すと商店会から報奨金（手配度は上がらない） |
 | `VENUES`, `enterVenue`, `leaveVenue`, `openVenueMenu`, `openTreat`, `treatAll`, `treatAllPaid`, `treatEffect`, `treatLeft`, `gainFollowers`, `FMS` | 店に入る・客に奢る・フォロワーと特典。店内は `ROOMS`（居酒屋 ほたる・CLUB LUMINAS を追加）。「みんなに一杯奢る」はゲーム内のお金で1日3回まで、その後は課金 |
@@ -442,3 +448,11 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - 入れなかった場面：屋上とロープで降りる場面も撮ったが、屋上の設備や出っ張った看板で主人公が隠れて見えにくいのでやめた。
   - 背景の看板（「BAR」「焼肉」「クラブ」、天神地下街の店名など）はゲームの中の架空の看板で、実在の店名・会社名は入っていない。
   - 作り方：`tools/ads/README.md`。撮るたびに通行人や敵の動きが少し変わるので、撮り直したら `build.py` のコマの範囲を絵を見て合わせる。
+- スマホで初めて「はじめから」を押したとき、ホーム画面への追加を一度だけすすめるようにした（2026年12月19日、オーナーの依頼「スマホからの新規ユーザーがゲームを始める時にゲームのウェブサイトをホーム画面に追加することをおすすめしてあげてまた新しくリンクから開く手間をなくしてあげて欲しい」。案をオーナーが承認（「この案で作って」））。設計メモ `docs/superpowers/specs/2026-12-19-home-screen-design.md`、手順 `docs/superpowers/plans/2026-12-19-home-screen.md`。
+  - 案内：見出し「ホーム画面に追加しよう」。Android の Chrome は合図（`beforeinstallprompt`）が来ていれば「ホーム画面に追加する」ボタン一つ。ただし Chrome は、ページを30秒ほど見てタップしたあとでないと合図を出さないので、最初の「はじめから」では「︙ →『ホーム画面に追加』→『追加』」の手順が出ることが多い。iPhone はサイトから追加させられないので「共有 →『ホーム画面に追加』→『追加』」の手順。下のボタンは「このまま始める」（タイトル画面のボタンから開いたときは「閉じる」）。
+  - iPhone のホーム画面版は、セーブ・合言葉（`nakasu_token`）・紹介コードが Safari と別に保存される。始める前にすすめるので遊んだ分は失わないが、紹介コードは引き継がないと紹介者に課金が付かないので、案内のあいだだけアドレスに `?ref=紹介コード` を付ける（閉じると元に戻す）。iPhone には `manifest.webmanifest` を渡さない（あるとその開始アドレスが使われ、`?ref=` が消えるため）。合言葉・引き継ぎコードはアドレスに入れない（共有ボタンからリンクが人に送られうるため）。セーブがある iPhone の人には、ホーム画面版の「機種変更（引き継ぎ）」に入れる引き継ぎコードを案内の中に見せる（使うと Safari のほうではログアウトする）。
+  - スレッズ・Instagram・Facebook・LINE・TikTok・X のアプリの中のブラウザでは追加できないので、外のブラウザで開く案内。LINE は `openExternalBrowser=1`、Android は Chrome を開く `intent://`（どちらも `?ref=` 付き）のボタンと、ボタンが効かないときの手順（「…」や「︙」→「ブラウザで開く」）。iPhone は「…」→「Safariで開く」の手順。
+  - ホーム画面のアイコン（タイトルの「仁義」と「中洲ナイト」の文字。AIの生成は使っていない）、Android は全画面（`display: fullscreen`）、iPhone は `apple-mobile-web-app-capable` で枠なし（ステータスバーは `black`：画面の上に重ならない）。
+  - `sw.js` はページを開くときだけ通信の結果を見る。電波がなくて開けなかったら「電波がつながっていません」の画面を出す。絵・音・動画・決済の通信には触らず、何も保存しないので、更新はいままでどおりすぐ届く。`_headers` で `sw.js`・`manifest.webmanifest` は `no-cache`、`icons/` は1日。
+  - パソコン・ホーム画面から開いたとき・`?autostart` では出さない。`localStorage` が使えないときは、そのページを開いているあいだ1回だけ。「はじめから」の2回押しで二重に始まらない。
+  - テスト：`tests/home_screen_check.py`（26項目。`ONLY=t_inapp` のように一部だけ流せる）。いまのテスト（`flows_check` 15/15・`perf_check` 13/13・`anim_check` 39/39・`bgm_check` 36/36）も通った。iPhone 実機で、追加したアイコンのアドレスに `?ref=` が残るか（紹介コードが引き継がれるか）はここでは確かめられないので、公開後にオーナーの iPhone で確かめてもらう。

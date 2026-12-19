@@ -4525,7 +4525,8 @@ const A2HS={bip:window.__bip||null,from:null,next:null,busy:false,once:false,url
           :'<p class="a2note">追加したら、ホーム画面の「中洲ナイト」のアイコンから始めてください。'+br+'で遊んだ分は、アイコンのほうには引き継がれません。</p>');}
     const lead='<p class="a2note">いま開いているのはアプリの中のブラウザなので、ホーム画面に追加できません。</p>';
     if(k==='inapp-ios')return lead+ol(['右上（または右下）の「…」をタップ','「Safariで開く」（「ブラウザで開く」）を選ぶ','開いたページで、もう一度「はじめから」を押す']);
-    return lead+'<p class="a2lead">下のボタンでブラウザに切り替えてから、もう一度「はじめから」を押してください。</p>';},
+    return lead+'<p class="a2lead">下のボタンでブラウザに切り替えてから、もう一度「はじめから」を押してください。</p>'+
+      '<p class="a2note">うまく開かないときは、'+(k==='inapp-line'?'右上（または右下）の「…」':'右上の '+DOTS)+'から「ブラウザで開く」'+(k==='inapp-line'?'':'（「Chromeで開く」）')+'を選び、開いたページでもう一度「はじめから」を押してください。</p>';},
   open(from,next){const k=this.kind(),el=$('a2hs');this.from=from;this.next=next||null;this.busy=true;
     el.dataset.kind=k;$('a2hsBody').innerHTML=this.body(k);
     $('a2hsAdd').style.display=k==='android-prompt'?'block':'none';

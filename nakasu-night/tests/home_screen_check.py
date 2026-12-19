@@ -184,13 +184,14 @@ async def t_autostart(p,b):
   check('?autostart：出さない',m!='title' and not await vis(pg,'#a2hs'),{'mode':m})
   await ctx.close()
 
-async def t_inapp(p,b,dev,ua,q,name,want,href_has):
+async def t_inapp(p,b,dev,ua,q,name,want,href_has,text_has=()):
   ctx,pg,errs=await boot(p,b,dev,q,game=False,ua_extra=ua);await wait_g(pg)
   await pg.click('#bA2hs');k=await kind(pg)
   href=await pg.evaluate("(()=>{const a=document.getElementById('a2hsOpen');return a&&getComputedStyle(a).display!=='none'?a.href:''})()")
   await shot(pg,want)
-  ok=k==want and all(h in href for h in href_has)
-  check(name,ok,{'kind':k,'href':href[:200]})
+  txt=await pg.evaluate("document.getElementById('a2hs').innerText")
+  ok=k==want and all(h in href for h in href_has) and all(t in txt for t in text_has)
+  check(name,ok,{'kind':k,'href':href[:200],'text':[t for t in text_has if t not in txt]})
   await ctx.close()
 
 async def t_small_nols(p,b):
@@ -205,7 +206,9 @@ async def t_small_nols(p,b):
   check('localStorage が使えない',shown and m=='play' and not errs,{'mode':m,'errs':errs[:2]})
   await ctx.close()
 
+ONLY=os.environ.get('ONLY','')  # 例：ONLY=t_inapp で一部だけ流す
 async def safe(name,coro,b=None):
+  if ONLY and name not in ONLY.split(','):coro.close();return
   try:await coro
   except Exception as e:
     check(name+'（例外）',False,str(e).split('\n')[0][:200])
@@ -228,8 +231,8 @@ async def main():
     await safe('t_standalone',t_standalone(p,b),b)
     await safe('t_autostart',t_autostart(p,b),b)
     await safe('t_inapp',t_inapp(p,b,'iPhone 13',' Barcelona 289.0.0.18.111','','スレッズの中（iPhone）','inapp-ios',[]),b)
-    await safe('t_inapp',t_inapp(p,b,'iPhone 13',' Line/14.20.0','?ref=TESTREF','LINE の中','inapp-line',['openExternalBrowser=1','ref=TESTREF']),b)
-    await safe('t_inapp',t_inapp(p,b,'Pixel 7',' Instagram 300.0.0.0','?ref=TESTREF','Instagram の中（Android）','inapp-android',['intent://','package=com.android.chrome','S.browser_fallback_url=','ref%3DTESTREF']),b)
+    await safe('t_inapp',t_inapp(p,b,'iPhone 13',' Line/14.20.0','?ref=TESTREF','LINE の中','inapp-line',['openExternalBrowser=1','ref=TESTREF'],['うまく開かないときは']),b)
+    await safe('t_inapp',t_inapp(p,b,'Pixel 7',' Instagram 300.0.0.0','?ref=TESTREF','Instagram の中（Android）','inapp-android',['intent://','package=com.android.chrome','S.browser_fallback_url=','ref%3DTESTREF'],['うまく開かないときは']),b)
     await safe('t_small_nols',t_small_nols(p,b),b)
     await b.close()
   ng=[n for n,ok in R if not ok]
