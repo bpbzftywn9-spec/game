@@ -162,7 +162,44 @@ async def sec_box(p):
   check('ページのエラーなし（予備の車）',not g.errs and not await g.E('window.__ferr||[]'),g.errs[:3])
   await g.close()
 
-SECS={'load':sec_load,'box':sec_box}
+# 主人公をセダンに乗せ、前 d m（ふつう4.2。ゆっくりの時は歩いて離れる警官に届くよう3.2）に置いた相手へ速さ v で走らせてぶつける。直後と6秒後のようすを返す
+HIT="""((type,o,v,extra,d)=>{d=d||4.2;const G=__G,P=G.P,cm=G.cam;if(P.car)G.exitCar();if(window.__hc){G.removeCar(window.__hc);window.__hc=null;}
+  for(const a of G.actors.slice())if(a!==P&&!a.npc)G.rm(a);for(const c of G.cars.slice())if(c.police)G.removeCar(c);G.S.wanted=0;
+  if(!window.__p0){const fx=P.x-cm.position.x,fz=P.z-cm.position.z,l=Math.hypot(fx,fz)||1;window.__p0={x:P.x,z:P.z,ux:fx/l,uz:fz/l};}
+  const p0=window.__p0,ux=p0.ux,uz=p0.uz;P.x=p0.x;P.z=p0.z;
+  const c=G.spawnCar(P.x+ux*3,P.z+uz*3,Math.atan2(ux,uz),'car',{parked:true});window.__hc=c;G.enterCar(c);c.a=Math.atan2(ux,uz);c.v=v;
+  const a=G.spawn(type,c.x+ux*d,c.z+uz*d,o);if(extra)Object.assign(a,extra);if(extra&&extra.wanted){G.S.wanted=extra.wanted;delete a.wanted;}window.__ha=a;return 1;})"""
+ST="(()=>{const a=window.__ha;return {dead:!!a.dead,down:!!a.down,in:__G.actors.includes(a),wanted:__G.S.wanted}})()"
+async def hit(g,type,o,v,extra=None,n=24,d=4.2):
+  await g.E("(()=>{if(__G.mode==='daily')document.getElementById('bDailyOk').click();return 1})()")
+  await g.E("(()=>{const f="+HIT+";return f(%s,%s,%s,%s,%s)})()"%(json.dumps(type),json.dumps(o),v,json.dumps(extra),d))
+  for i in range(n):
+    await g.E("(()=>{if(__G.mode==='daily')document.getElementById('bDailyOk').click();__step(33);return 1})()")
+    st=await g.E(ST)
+    if st['dead'] or st['down']:break
+  a=await g.E(ST)
+  await g.E("(()=>{if(__G.P.car)__G.P.car.v=0;return 1})()")
+  await g.step(125,50)
+  b=await g.E(ST)
+  return a,b
+COP={'look':'cop','hp':70,'dmg':8,'speed':4.4,'money':0}
+async def sec_cop(p):
+  g=await Game(p,w=260,h=460).open()
+  await g.step(60)
+  a,b=await hit(g,'cop',COP,15)
+  check('追ってこない警官を車ではねると1回で倒れて起き上がらない',a['dead'] and (b['dead'] or not b['in']) and a['wanted']>=2,(a,b))
+  a,b=await hit(g,'cop',COP,15,{'hostile':True,'chase':True,'wanted':3})
+  check('追ってくる警官も1回で倒れる',a['dead'] and (b['dead'] or not b['in']),(a,b))
+  a,b=await hit(g,'cop',COP,4,None,40,3.2)
+  check('ゆっくり（4m/s）でも倒れる',a['dead'] and (b['dead'] or not b['in']),(a,b))
+  a,b=await hit(g,'ally',{'look':'cop','name':'白バイ隊員 村上','hp':9999,'m':True},15,{'ally':True})
+  check('味方の警官は車で倒れない',a['down'] and not a['dead'] and not b['dead'] and b['in'],(a,b))
+  a,b=await hit(g,'ped',{},15)
+  check('通行人は今まで通り起き上がる',a['down'] and not a['dead'] and not b['down'] and not b['dead'],(a,b))
+  check('ページのエラーなし（警官）',not g.errs and not await g.E('window.__ferr||[]'),g.errs[:3])
+  await g.close()
+
+SECS={'load':sec_load,'box':sec_box,'cop':sec_cop}
 async def main():
   want=sys.argv[1:] or list(SECS)
   async with async_playwright() as p:
