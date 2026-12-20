@@ -199,7 +199,28 @@ async def sec_cop(p):
   check('ページのエラーなし（警官）',not g.errs and not await g.E('window.__ferr||[]'),g.errs[:3])
   await g.close()
 
-SECS={'load':sec_load,'box':sec_box,'cop':sec_cop}
+HUDR="""/* span の箱ではなく文字そのものの位置（Range）で測る。箱が縮んでも文字ははみ出して重なるため */(()=>{const H=document.getElementById('hud').getBoundingClientRect(),out={hudR:H.right,sp:{}};
+  for(const id of ['money','clock','fol','spd']){const e=document.getElementById(id);if(!e||getComputedStyle(e).display==='none')continue;
+    const rg=document.createRange();rg.selectNodeContents(e);out.sp[id]={rects:[...rg.getClientRects()].filter(r=>r.width>0).map(r=>[r.left,r.top,r.right,r.bottom].map(v=>+v.toFixed(1))),txt:e.textContent};}return out;})()"""
+def overlap(a,b):return a[0]<b[2]-1 and b[0]<a[2]-1 and a[1]<b[3]-1 and b[1]<a[3]-1
+async def sec_hud(p):
+  for w in (390,360,320):
+    g=await Game(p,w=w,h=844).open()
+    await g.step(40)
+    await g.E("(()=>{if(__G.mode==='daily')document.getElementById('bDailyOk').click();const G=__G,P=G.P,f="+FRONT+";G.S.money=4597000;G.S.followers=43580;const c=f('car',3,0);G.enterCar(c);c.v=12;return 1})()")
+    await g.step(10)
+    r=await g.E(HUDR)
+    sp=r['sp'];ids=list(sp)
+    rs=[(i,x) for i in ids for x in sp[i]['rects']]
+    ov=[(a[0],b[0]) for k,a in enumerate(rs) for b in rs[k+1:] if a[0]!=b[0] and overlap(a[1],b[1])]
+    check('左上の文字が重ならない（幅%d）'%w,len(ids)==4 and not ov,(ov,{i:(sp[i]['txt'],sp[i]['rects']) for i in ids}))
+    check('数字が途中で折り返さない（幅%d）'%w,all(len(sp[i]['rects'])==1 for i in ids),{i:len(sp[i]['rects']) for i in ids})
+    check('枠からはみ出さない（幅%d）'%w,all(x[2]<=r['hudR']+1 for i in ids for x in sp[i]['rects']),(r['hudR'],{i:sp[i]['rects'] for i in ids}))
+    if w==320:await g.pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'),'hud_320.png'),clip={'x':0,'y':0,'width':320,'height':200})
+    check('ページのエラーなし（幅%d）'%w,not g.errs and not await g.E('window.__ferr||[]'),g.errs[:3])
+    await g.close()
+
+SECS={'load':sec_load,'box':sec_box,'cop':sec_cop,'hud':sec_hud}
 async def main():
   want=sys.argv[1:] or list(SECS)
   async with async_playwright() as p:

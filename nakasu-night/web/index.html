@@ -61,7 +61,8 @@ button{font-family:inherit;touch-action:none;cursor:pointer}
 #htw.full{border-color:var(--cyan);box-shadow:0 0 12px var(--cyan)}
 #htw.full>div{background:linear-gradient(90deg,#fff,#3de0ff,#fff);animation:pulse .45s infinite alternate}
 @keyframes pulse{from{opacity:.55}to{opacity:1}}
-#stats{display:flex;gap:10px;font-weight:900;font-size:15px;text-shadow:0 2px 0 #000,0 0 6px #000}
+#stats{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:0;font-weight:900;font-size:15px;text-shadow:0 2px 0 #000,0 0 6px #000}
+#stats>span{white-space:nowrap;flex:none}/* 左上の数字は縮めず、入らなければ次の行へ（2026年12月20日、お金・時刻・フォロワー・速さが重なっていた） */
 #money{color:#8dff7a}#clock{color:#cfd6ff}#clock.night{color:#d49bff}#spd{color:#ffe08a;display:none}
 #obj{margin-top:8px;background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.5));border-left:5px solid #ffd84a;padding:7px 10px 8px;border-radius:0 10px 10px 0;display:none;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 #obj .ot{font-size:11px;font-weight:900;color:#ffd84a;letter-spacing:.06em;line-height:1.3}
