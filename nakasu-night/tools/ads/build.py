@@ -1,4 +1,4 @@
-# 縦型広告動画（1080×1920・30fps）を組み立てる。引数：story / battle / city
+# 縦型広告動画（1080×1920・30fps）を組み立てる。引数：story / battle / city（2026年12月18日）、raid / gang / framed（第十部〜第十三部、12月20日）
 import subprocess,os,sys,json
 D=os.path.dirname(os.path.abspath(__file__))
 WEB=os.path.normpath(os.path.join(D,'..','..','web'))
@@ -104,6 +104,39 @@ AD={
    clip('p5c1',1.0,2.2,.42,[('c_clip',.1,2.1)]),
    play('fight',26,92,[('c_fight',.1,2.1)]),
    end('yatai',83)]),
+ # --- 第十部〜第十三部の予告編（2026年12月20日）---
+ # 組織を叩け編：第十部（国際犯罪グループ）＋第十二部（密売組織）。薬物の言葉は出さない
+ 'raid':(dict(music='wanted_chase'),[
+   clip('p10c1',1.0,2.6,.45,[('r_hook',.15,2.5)]),
+   clip('p10c3',.5,2.0,.5,[('r_2',.1,1.9)]),
+   play('carport',0,72,[('r_3',.1,2.3)]),
+   clip('p12c2',2.0,2.2,.6),
+   clip('p12c4',.3,2.4,.5,[('r_4',.15,2.3)]),
+   play('fightsuit',15,93,[('r_5',.15,2.5)]),
+   clip('p10c5',.8,2.2,.45,[('r_6',.1,2.1)]),
+   clip('p12c5',1.0,2.6,.5,[('r_7',.15,2.5)]),
+   end('fightsuit',99)]),
+ # カラーギャング編：第十一部。白バイ隊員は味方
+ 'gang':(dict(music='street_fight'),[
+   clip('p11c1',.8,2.6,.4,[('g_hook',.15,2.5)]),
+   clip('p11c2',.3,2.2,.5,[('g_2',.1,2.1)]),
+   play('fightblue',0,58,[('g_3',.1,1.85)]),
+   play('fightblue',58,118,[('g_4',.05,1.9)]),
+   clip('p11c3',1.0,2.2,.45,[('g_5',.1,2.1)]),
+   play('fightblue2',30,92,[('b_3',.1,1.95)]),
+   clip('p11c5',2.0,2.4,.55,[('g_6',.1,2.3)]),
+   clip('p11c4',1.0,2.2,.5,[('s_7',.1,2.1)]),
+   end('fightblue2',80)]),
+ # 濡れ衣編：第十三部。黒幕の名前と結末は見せない
+ 'framed':(dict(music='tension'),[
+   clip('p13c1',.5,2.8,.55,[('f_hook',.15,2.7)]),
+   play('rainwalk',0,72,[('f_2',.1,2.3)]),
+   clip('p13c4',.2,2.4,.45,[('f_3',.1,2.3)]),
+   play('fightrain',5,71,[('f_4',.1,2.1)]),
+   clip('p13c3',1.0,2.6,.5,[('f_5',.15,2.5)]),
+   clip('p13c2',1.0,2.0,.65,[('f_6',.1,1.9)]),
+   clip('p13c5',1.5,3.3,.5,[('f_7',.3,3.3)]),
+   end('rainwalk',74)]),
 }
 if __name__=='__main__':
   os.makedirs(os.path.join(D,'out'),exist_ok=True)
