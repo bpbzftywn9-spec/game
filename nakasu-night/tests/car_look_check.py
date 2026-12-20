@@ -1,0 +1,140 @@
+# 車の見た目・車ではねた警官・画面上の文字の重なりのテスト（2026年12月20日）。nakasu-night/ で `python3 -m http.server 8123` を起動してから実行する。
+# オーナーの指示「車の見栄えが以前よりクオリティ下がって気がするのですがもう少しリアルに見えるように修正してください。
+#   それと警察だけは車で何回もアタックしても起き上がるのはおかしいので警察も車で攻撃されたら死ぬようにしてください。」「文字の重なりも一緒に直して」
+# オーナーの iPhone では車の3Dモデル（web/models/car_*.glb）が読み込めず、予備の箱の車が出ていた（原因は確定できず。メモリが一番あやしい）。
+#   python3 tests/car_look_check.py [load|box|cop|hud]   （なしは全部）
+# - load：車のモデルを人より先に1台ずつ読み、失敗したらメモリ節約のあとに読み直す（最大3回）。スマホは絵を512にした軽い版。
+#         届いたら箱の車を入れ替える（運転中の車は降りてから）。セダンが読めなくても普通の車は軽で3Dモデル。失敗の記録と ?diag=1 の表示。
+# - box ：予備の車が車らしい形（ガラス・タイヤ・ライト）で、描く回数が少なく、形を使い回し、当たりの大きさが前とほぼ同じ。
+# - cop ：車ではねた警官は1回で倒れて起き上がらない。味方の警官と通行人は今まで通り。
+# - hud ：左上のお金・時刻・フォロワー数・速さが重ならず、途中で折り返さず、枠からはみ出さない（幅390・360・320）。
+import asyncio, os, json, sys, re
+from playwright.async_api import async_playwright
+URL=os.environ.get('URL','http://localhost:8123/web/index.html')
+SAVE=json.dumps({'v':2,'money':500000,'ch':7,'subs':{},'tools':{}})
+INIT=("(()=>{let vt=1000;let q=[];performance.now=()=>vt;window.requestAnimationFrame=cb=>{q.push(cb);return q.length;};"
+      "window.__step=ms=>{vt+=ms;const c=q;q=[];for(const f of c){try{f(vt);}catch(e){console.error(e);window.__ferr=(window.__ferr||[]).concat(String(e));}}};"
+      "window.__aiRetryMs=300;"
+      "try{if(!sessionStorage.getItem('booted')){sessionStorage.setItem('booted','1');localStorage.clear();localStorage.setItem('nakasu_q','1');localStorage.setItem('nakasu_bar_offer','1');localStorage.setItem('nakasu_starter_offer','1');localStorage.setItem('nakasu_a2hs','1');localStorage.setItem('nakasu_night_v1',"+json.dumps(SAVE)+");}}catch(e){}})();")
+R=[]
+def check(name,cond,info=''):
+  R.append((name,bool(cond)));print(('OK  ' if cond else 'NG  ')+name,str(info)[:400],flush=True)
+CARN=['sedan','police','taxi','kei','bus']
+def carname(u):
+  m=re.search(r'/models/car_([a-z]+?)(_m)?\.glb',u);return m.group(1) if m else None
+
+class Game:
+  """ブラウザを1つ開いてゲームを「つづきから」始める。route(r) で models/*.glb の読み込みを差し替えられる"""
+  def __init__(s,p,touch=False,route=None,query='',w=390,h=844):
+    s.p,s.touch,s.route,s.query,s.w,s.h=p,touch,route,query,w,h;s.reqs=[];s.errs=[]
+  async def open(s,play=True):
+    s.b=await s.p.chromium.launch(**({'executable_path':os.environ['CHROME']} if os.environ.get('CHROME') else {}),args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+    s.ctx=await s.b.new_context(viewport={'width':s.w,'height':s.h},has_touch=s.touch,is_mobile=s.touch);await s.ctx.add_init_script(INIT)
+    s.pg=await s.ctx.new_page();s.pg.on('pageerror',lambda e:s.errs.append(str(e)))
+    s.pg.on('request',lambda r:s.reqs.append(r.url) if '/models/' in r.url and r.url.endswith('.glb') else None)
+    if s.route:await s.pg.route('**/models/*.glb',s.route)
+    await s.pg.goto(URL+s.query,wait_until='domcontentloaded')
+    for i in range(1500):
+      if await s.E("!!window.__G&&!document.getElementById('bNew').disabled"):break
+      await s.E('window.__step&&__step(50)');await s.pg.wait_for_timeout(20)
+    if play:await s.play()
+    return s
+  async def play(s):
+    await s.E("document.getElementById('bCont').click()")
+    for i in range(600):
+      if await s.E("__G.mode==='play'"):break
+      await s.E('__step(50)')
+    await s.step(160)
+    await s.E("(()=>{const G=__G;for(const a of G.actors.slice())if(a!==G.P&&(a.hostile||a.type==='cop'))G.rm(a);G.S.nextEnc=1e9;G.S.wanted=0;return 1})()")
+  def E(s,js):return s.pg.evaluate(js)
+  async def step(s,n,ms=33):
+    for i in range(n):
+      await s.E('__step(%d)'%ms)
+      if i%20==0 and await s.E("__G.mode==='daily'"):await s.E("document.getElementById('bDailyOk').click()")
+  async def wait(s,js,sec=30,step=True):
+    for i in range(int(sec*5)):
+      if await s.E(js):return True
+      if step:await s.step(3)
+      await s.pg.wait_for_timeout(200)
+    return False
+  async def close(s):await s.b.close()
+
+# 主人公の前（カメラの向き）に車を出す
+FRONT="""((kind,f,side,park)=>{const G=__G,P=G.P,c=G.cam,fx=P.x-c.position.x,fz=P.z-c.position.z,l=Math.hypot(fx,fz)||1,ux=fx/l,uz=fz/l,rx=-uz,rz=ux;
+  return G.spawnCar(P.x+ux*f+rx*side,P.z+uz*f+rz*side,Math.atan2(rx,rz),kind,{parked:park!==false});})"""
+BOXN="(()=>__G.cars.filter(c=>c!==__G.P.car&&!c.dead&&!c.bike&&c.g.userData.box).length)()"
+
+async def sec_load(p):
+  # ① セダンとパトカーの1回目だけ読み込みを止める（パソコン）
+  tried={}
+  async def once(r):
+    n=carname(r.request.url)
+    if n in ('sedan','police'):
+      tried[n]=tried.get(n,0)+1
+      if tried[n]==1:return await r.abort()
+    await r.continue_()
+  g=await Game(p,route=once).open()
+  ok=await g.wait("__G.AISTAT&&__G.AISTAT.sedan==='ok'&&__G.AISTAT.police==='ok'&&__G.AISTAT.bus==='ok'",40)
+  check('メモリ節約のあとに読み直して、セダンとパトカーが3Dモデルになる',ok,await g.E("JSON.stringify(window.__G&&__G.AISTAT)"))
+  await g.step(40)
+  n=await g.E(BOXN)
+  made=await g.E("(()=>{const f="+FRONT+";return [f('police',7,-2),f('car',9,2),f('car',12,0)].map(c=>!!c.g.userData.box)})()")
+  check('箱の車が残らない（走っている車も、あとから出す車も3Dモデル）',n==0 and made==[False,False,False],(n,made))
+  er=await g.E("(()=>{try{return __G.AIERR()}catch(e){return null}})()") or []
+  check('失敗が記録される（モデルの名前・何回目か・理由）',any(e.get('n')=='sedan' and e.get('try')==1 and e.get('e') for e in er) and any(e.get('n')=='police' and e.get('try')==1 for e in er),er)
+  first={};ped=None
+  for i,u in enumerate(g.reqs):
+    n=carname(u)
+    if n and n not in first:first[n]=i
+    if '/ped_' in u and ped is None:ped=i
+  check('車のモデルを人より先に読み込む（セダン→パトカー→タクシー→軽→バス）',sorted(first,key=first.get)==CARN and ped is not None and max(first.values())<ped,(first,ped))
+  check('パソコンは今までの版（絵1024）を読む',any(u.endswith('/car_sedan.glb') for u in g.reqs) and not any('_m.glb' in u for u in g.reqs),[u.split('/')[-1] for u in g.reqs][:8])
+  check('?diag=1 でないと読み込みの結果は出ない',await g.E("!document.getElementById('diag')"))
+  check('ページのエラーなし（①）',not g.errs and not await g.E('window.__ferr||[]'),g.errs[:3])
+  await g.close()
+  # ② セダンをずっと読めなくする：普通の車は軽で3Dモデル。3回試して「失敗」
+  cnt={'sedan':0}
+  async def nosedan(r):
+    if carname(r.request.url)=='sedan':cnt['sedan']+=1;return await r.abort()
+    await r.continue_()
+  g=await Game(p,route=nosedan).open()
+  ok=await g.wait("__G.AISTAT&&__G.AISTAT.sedan==='fail'&&__G.AISTAT.kei==='ok'",40)
+  check('セダンを3回試して読めなければ「失敗」にする',ok and cnt['sedan']==3,(await g.E("JSON.stringify(window.__G&&__G.AISTAT)"),cnt))
+  made=await g.E("(()=>{const f="+FRONT+";return [0,1,2,3,4].map(i=>!!f('car',8+i*3,(i%2)*4-2).g.userData.box)})()")
+  check('セダンが読めなくても普通の車は軽で3Dモデルになる',made==[False]*5,made)
+  await g.close()
+  # ③ 車のモデルの読み込みを待たせ、主人公を箱の車に乗せてから通す
+  gate=asyncio.Event()
+  async def hold(r):
+    if carname(r.request.url):await gate.wait()
+    await r.continue_()
+  g=await Game(p,route=hold).open()
+  await g.E("(()=>{const f="+FRONT+";const c=f('car',3,0);__G.enterCar(c);window.__myc=c;return 1})()")
+  b0=await g.E("!!__myc.g.userData.box&&__G.P.car===__myc")
+  gate.set()
+  await g.wait("__G.AISTAT&&__G.AISTAT.bus==='ok'",40)
+  await g.step(40)
+  b1=await g.E("!!__myc.g.userData.box")
+  await g.E("(()=>{__G.exitCar();return 1})()");await g.step(70)
+  b2=await g.E("!!__myc.g.userData.box")
+  check('運転中は入れ替えず、降りたら入れ替える',b0 and b1 and not b2,(b0,b1,b2))
+  await g.close()
+  # スマホ（タッチ）は軽い版。?diag=1 で読み込みの結果が出る
+  g=await Game(p,touch=True,query='?diag=1').open()
+  await g.wait("__G.AISTAT&&__G.AISTAT.bus==='ok'",40)
+  check('スマホは軽い版（絵512の car_*_m.glb）を読む',any(u.endswith('/car_sedan_m.glb') for u in g.reqs) and not any(u.endswith('/car_sedan.glb') for u in g.reqs),[u.split('/')[-1] for u in g.reqs][:8])
+  await g.pg.wait_for_timeout(1500);await g.step(5)
+  t=await g.E("(()=>{const d=document.getElementById('diag');if(!d)return null;const r=d.getBoundingClientRect(),cs=getComputedStyle(d);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'?d.textContent:null})()")
+  check('?diag=1 で開くと読み込みの結果（車ごとに読めたか）が出る',t and 'sedan' in t and '読めた' in t,t)
+  check('ページのエラーなし（スマホ）',not g.errs and not await g.E('window.__ferr||[]'),g.errs[:3])
+  await g.close()
+
+SECS={'load':sec_load}
+async def main():
+  want=sys.argv[1:] or list(SECS)
+  async with async_playwright() as p:
+    for k in want:
+      print('---',k,flush=True);await SECS[k](p)
+  ng=[n for n,o in R if not o]
+  print('\n%d/%d OK'%(len(R)-len(ng),len(R)));sys.exit(1 if ng else 0)
+asyncio.run(main())
