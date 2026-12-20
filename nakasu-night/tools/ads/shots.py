@@ -8,7 +8,32 @@ CAMF="window.__cam={p:__G.V3(%s),t:__G.V3(%s)};"
 SPAWN5="""(()=>{const G=__G,P=G.P;for(let i=0;i<5;i++){const a=%f+(i-2)*.55;const r=4.2+(i%%2)*1.3;
   const e=G.spawn('thug',P.x+Math.sin(a)*r,P.z+Math.cos(a)*r,{look:'thug',hostile:true,m:true,hp:34,dmg:3,speed:3.2,name:'半グレ'});e.hp=e.maxhp=12;e.guard=0;}
   P.heat=40;P.hp=200;G.S.maxhp=200;window.__fight=%s;window.__heatOK=false;return 1})()"""
+# n 人を前の半円に出す（第十部〜第十三部の広告用。look は 'blue'（第十一部の青い服）・'suit'・'thug'）
+SPAWNN="""(()=>{const G=__G,P=G.P,n=%d,looks=%s;for(let i=0;i<n;i++){const a=%f+(i-(n-1)/2)*%f;const r=4.2+(i%%2)*1.3;
+  const e=G.spawn('thug',P.x+Math.sin(a)*r,P.z+Math.cos(a)*r,{look:looks[i%%looks.length],hostile:true,m:true,hp:34,dmg:3,speed:3.2,name:'%s'});e.hp=e.maxhp=12;e.guard=0;}
+  P.heat=40;P.hp=200;G.S.maxhp=200;window.__fight=%s;window.__heatOK=false;return 1})()"""
+F='('+FIGHT+')'
 SHOTS={
+ # --- 第十部〜第十三部の広告（2026年12月20日）---
+ # 天神の広場で、青い服の8人に囲まれる（HUD あり）
+ 'fightblue':dict(n=120,hud=True,setup=[TP%(-150,-22,3.1416,3.1416),'RUN40',SPAWNN%(8,'["blue"]',3.1416,.5,'怒羅炎門',F)],
+   per="(()=>{const G=__G,P=G.P,i=$I;if(i===120){P.heat=100;window.__heatOK=true;}if(i===165)window.__heatOK=false;return __fight(i)})()"),
+ # 同じ広場で、映画のように（HUD なし・カメラを少し回す・極）
+ 'fightblue2':dict(n=110,hud=False,setup=[TP%(-150,-22,3.1416,3.1416),'RUN40',SPAWNN%(8,'["blue"]',3.1416,.5,'怒羅炎門',F)],
+   per="(()=>{const G=__G,P=G.P,i=$I;G.setYaw(3.1416-.3+.5*i/110);if(i===45){P.heat=100;window.__heatOK=true;}if(i===95)window.__heatOK=false;return __fight(i)})()"),
+ # 中洲のネオンの通りで、スーツと半グレの5人（HUD あり）
+ 'fightsuit':dict(n=100,hud=True,setup=[TP%(30,-40,0,0),'RUN40',SPAWNN%(5,'["suit","thug"]',0,.55,'手下',F)],
+   per="(()=>{const G=__G,P=G.P,i=$I;if(i===50){P.heat=100;window.__heatOK=true;}if(i===90)window.__heatOK=false;return __fight(i)})()"),
+ # 港の道を車で走る（夜・雨）
+ 'carport':dict(n=75,hud=False,setup=[TP%(250,-451,1.5708,1.5708),'RUN20',"(()=>{const G=__G;const c=G.spawnCar(252,-451,1.5708,'car',{parked:true});G.enterCar(c);return 1})()",'RUN10'],
+   per="(()=>{const G=__G;G.stick.x=0;G.stick.y=1;return 1})()"),
+ # 大名の雨の路地を歩く（カメラを少し回す）
+ 'rainwalk':dict(n=75,hud=False,setup=[TP%(-300,-60,1.5708,1.5708),'RUN40'],
+   per="(()=>{const G=__G;G.stick.x=0;G.stick.y=.6;G.setYaw(1.5708+.25-.35*$I/75);return 1})()"),
+ # 大名の路地で、スーツの5人（HUD あり）
+ 'fightrain':dict(n=80,hud=True,setup=[TP%(-300,-60,1.5708,1.5708),'RUN40',SPAWNN%(5,'["suit"]',1.5708,.55,'スーツの男',F)],
+   per="(()=>{const G=__G,P=G.P,i=$I;if(i===40){P.heat=100;window.__heatOK=true;}if(i===75)window.__heatOK=false;return __fight(i)})()"),
+ # --- ここから前回（2026年12月18日）の広告 ---
  # 1. 橋の上から「ようこそ中洲へ」の門へ歩く（低いカメラ・固定）
  'gate':dict(n=96,hud=False,setup=[TP%(-30,2.2,1.5708,1.5708),'RUN30'],
    per="(()=>{const G=__G;G.stick.x=0;G.stick.y=.8;G.setYaw(1.5708+.35-.25*$I/96);return 1})()"),
