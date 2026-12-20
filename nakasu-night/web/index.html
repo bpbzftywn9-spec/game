@@ -548,7 +548,7 @@ function makeEnv(){const t=canvasTex(1024,512,(g,w,h)=>{let gr=g.createLinearGra
     for(let i=0;i<4;i++)g.drawImage(t,i*cw,c.height/2+3-wh);sky.needsUpdate=true;}
   sky.mapping=THREE.EquirectangularReflectionMapping;scene.background=sky;}
 
-const BOX=new THREE.BoxGeometry(1,1,1);
+const BOX=new THREE.BoxGeometry(1,1,1);const CARSHAPE={};/* 予備の車の形（種類ごとに1つ、carShape） */
 const MC={};
 const lam=c=>MC['l'+c]||(MC['l'+c]=linMat(new THREE.MeshLambertMaterial({color:c})));
 const bas=c=>MC['b'+c]||(MC['b'+c]=linMat(new THREE.MeshBasicMaterial({color:c})));
@@ -3407,21 +3407,54 @@ function riderShow(c,who){const st=c.g.userData.seat;if(!st)return;if(c.npcRider
     rg.userData.blob.visible=false;rg.position.set(0,st.y+.05-hipH,st.z);c.g.add(rg);c.npcRider=rg;}}
 // 車を消した時、その車のために新しく作った形（バス・バイク・特別な車の部品や影）だけを捨てる。
 // 作る前の形の番号を覚えておき、それより後に作られた形を「この車の物」として持たせる。使い回しの形は番号が古いので捨てない（2026年12月13日）
-function makeCarMesh(kind){const id0=new THREE.BufferGeometry().id,g=makeCarMesh0(kind),own=new Set();g.traverse(o=>{if(o.geometry&&o.geometry.id>id0)own.add(o.geometry);});g.userData.ownGeo=[...own];if(AIK.includes(kind)&&!g.userData.ai)g.userData.box=true;return g;}
+/* 予備の車の形（2026年12月20日、オーナーの指摘「車の見栄えが以前よりクオリティ下がった」）：3Dモデルが読めない時の普通の車・タクシー・パトカーと、
+   博多レッド・黒塗りのVIP・ストーリーのバン。前は箱を積んだだけだった。豪華な車（luxCarMesh）と同じく横から見た形を押し出して角を丸め、
+   斜めのガラスの屋根・タイヤとホイール・バンパー・ライト・ドアミラーを付ける。部品は役目ごと（車体・ガラス・タイヤ…）に1つの形にまとめ、
+   形は種類ごとに一度だけ作って使い回す（geometry.userData.keep。車が消えても carFree で捨てない） */
+function carShape(pf){if(CARSHAPE[pf])return CARSHAPE[pf];const sp=pf==='sports',vn=pf==='van';
+  const hl=sp?2.2:vn?2.55:2.15,W=sp?1.96:vn?2.1:1.9,wb=sp?1.38:vn?1.6:1.35,wr=sp?.32:vn?.36:.33,wy=wr,arc=wr+.08,by=sp?.24:vn?.3:.28;
+  const parts={};const put=(role,geo,x,y,z,ry,rz)=>{const o=new THREE.Object3D();o.position.set(x||0,y||0,z||0);o.rotation.set(0,ry||0,rz||0);o.updateMatrix();geo.applyMatrix4(o.matrix);idx(geo);(parts[role]||(parts[role]=[])).push(geo);};
+  const bx=(role,w,h,d,x,y,z,ry)=>put(role,new THREE.BoxGeometry(w,h,d),x,y,z,ry);
+  const sg=(s,w,bev)=>{const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelThickness:bev||.06,bevelSize:bev||.05,bevelSegments:2,curveSegments:6});g.translate(0,0,-w/2);g.rotateY(-Math.PI/2);return g;};
+  const arches=(s,y,e)=>{s.lineTo(-wb-arc-e,y);s.absarc(-wb,wy,arc+e,Math.PI,0,true);s.lineTo(wb-arc-e,y);s.absarc(wb,wy,arc+e,Math.PI,0,true);};
+  const b=new THREE.Shape();
+  if(vn){b.moveTo(-hl,by);arches(b,by,0);b.lineTo(hl,by);b.lineTo(hl+.02,.92);b.lineTo(hl-.28,1.22);b.lineTo(-hl,1.24);b.lineTo(-hl,by);}
+  else if(sp){b.moveTo(-hl+.06,by);arches(b,by,0);b.lineTo(hl-.1,by);b.lineTo(hl+.03,.38);b.quadraticCurveTo(hl+.02,.56,hl-.5,.66);b.lineTo(-hl*.6,.8);b.lineTo(-hl+.12,.82);b.quadraticCurveTo(-hl-.02,.8,-hl,.56);b.lineTo(-hl+.06,by);}
+  else{b.moveTo(-hl+.08,by);arches(b,by,0);b.lineTo(hl-.12,by);b.lineTo(hl+.02,.44);b.lineTo(hl+.03,.6);b.quadraticCurveTo(hl,.76,hl-.42,.82);b.lineTo(hl*.24,.92);b.lineTo(-hl*.68,.96);b.lineTo(-hl+.3,.95);b.quadraticCurveTo(-hl-.03,.94,-hl,.72);b.lineTo(-hl+.08,by);}
+  put('body',sg(b,W-.12));
+  /* 下まわり（パトカーの黒）：車体より少しだけ太い帯。セダンの形だけ */
+  if(!sp&&!vn){const l=new THREE.Shape();l.moveTo(-hl+.06,by-.01);arches(l,by-.01,.006);l.lineTo(hl-.1,by-.01);l.lineTo(hl+.03,.44);l.lineTo(hl+.04,.6);l.lineTo(-hl-.01,.6);l.lineTo(-hl+.06,by-.01);put('lower',sg(l,W-.1));}
+  /* 屋根のガラス（前後は斜め）と屋根 */
+  const c=new THREE.Shape();let r0,r1,ry;
+  if(vn){c.moveTo(hl-.28,1.2);c.lineTo(hl-.9,1.86);c.lineTo(-hl+.06,1.9);c.lineTo(-hl+.04,1.22);c.lineTo(hl-.28,1.2);r0=hl-.9;r1=-hl+.06;ry=1.93;put('glass',sg(c,W-.18,.03));}
+  else if(sp){c.moveTo(hl*.1,.76);c.lineTo(-hl*.25,1.14);c.lineTo(-hl*.55,1.16);c.quadraticCurveTo(-hl*.75,1.1,-hl*.86,.8);c.lineTo(hl*.1,.76);r0=-hl*.25;r1=-hl*.55;ry=1.18;put('glass',sg(c,W-.38,.04));}
+  else{const ws=hl*.24,rf=-hl*.36;c.moveTo(ws+.05,.92);c.lineTo(ws-.8,1.47);c.lineTo(rf,1.5);c.quadraticCurveTo(-hl*.53,1.47,-hl*.7,.96);c.lineTo(ws+.05,.92);r0=ws-.8;r1=rf;ry=1.53;put('glass',sg(c,W-.32,.05));}
+  bx('body',W-(vn?.14:.38),.05,r0-r1+.12,0,ry,(r0+r1)/2);
+  /* 窓の間の柱・ドアミラー */
+  const pz=vn?[hl-.95,0,-hl+.3]:sp?[]:[(r0+r1)/2];
+  for(const s of [-1,1]){for(const z of pz)bx('trim',.06,vn?.62:.5,.12,s*(W/2-(vn?.1:.19)),vn?1.56:1.22,z);bx('body',.14,.09,.2,s*(W/2+.03),vn?1.3:sp?.84:1.0,vn?hl-.5:sp?hl*.05:hl*.24-.15);}
+  /* 顔：グリル・前後のバンパー・前照灯・尾灯（スポーツは後ろの羽根） */
+  const fz=hl+.03;bx('trim',vn?1.1:sp?.8:.9,vn?.36:.16,.06,0,vn?.74:sp?.42:.56,fz);bx('trim',W-.16,.14,.12,0,by+.1,hl-.02);bx('trim',W-.16,.14,.12,0,by+.12,-hl+.02);
+  for(const s of [-1,1]){bx('head',.42,sp?.07:.1,.06,s*(W/2-.36),vn?1.0:sp?.5:.68,fz-.005,s*.08);bx('tail',.34,.1,.05,s*(W/2-.28),vn?1.0:sp?.66:.84,-hl-.02);}
+  if(sp){bx('trim',W-.06,.05,.3,0,1.0,-hl+.12);for(const s of [-1,1])bx('trim',.06,.2,.06,s*.7,.88,-hl+.12);}
+  /* 車輪：タイヤとホイール */
+  for(const [s,z] of [[1,wb],[-1,wb],[1,-wb],[-1,-wb]]){const xx=s*(W/2-.1);put('tire',new THREE.CylinderGeometry(wr,wr,.26,14),xx,wy,z,0,Math.PI/2);put('rim',new THREE.CylinderGeometry(wr*.62,wr*.62,.27,10),xx+s*.005,wy,z,0,Math.PI/2);}
+  for(const k in parts){const g=mergeGeos(parts[k]);g.computeBoundingBox();g.computeBoundingSphere();g.userData.keep=1;parts[k]=g;}
+  parts.dim={hl,W,ry};return CARSHAPE[pf]=parts;}
+function boxCarMesh(kind){const pf=kind==='sports'?'sports':kind==='van'?'van':'sedan',SH=carShape(pf),{hl,W,ry}=SH.dim,g=new THREE.Group();
+  const col=kind==='van'?0x0b0b0d:kind==='police'?0xf2f2f2:kind==='taxi'?pick([0xf0c020,0x2a6a3a,0xe8e8e8]):kind==='sports'?0xc4101c:kind==='vip'?0x050507:pick([0xd0d0d8,0x1a1a20,0x8a1020,0x203a6a,0xe8e8e8,0x5a5a60,0xc06020,0x2a2a2a]);
+  const paint=std(col,.28,.55,1.4),M={body:paint,lower:std(0x111111,.3,.5),glass:std(0x0a1018,.04,.9,1.8),tire:std(0x0d0d0f,.85,0,.3),rim:std(0x9ca1a8,.34,.6,1.1),trim:std(0x111214,.45,.3),head:bas(0xfff2c0),tail:bas(0xff2020)};
+  for(const k in SH){if(k==='dim'||k==='lower'&&kind!=='police')continue;const m=new THREE.Mesh(SH[k],M[k]);m.userData.part=k;m.castShadow=k!=='head'&&k!=='tail';g.add(m);}
+  if(kind==='vip')for(const s of [-1,1])box(.02,.035,hl*1.6,std(0xd8b048,.3,.8),s*(W/2+.01),.8,0,g);
+  if(kind==='police'){box(.6,.14,.34,polR,-.35,ry+.1,-.53,g);box(.6,.14,.34,polB,.35,ry+.1,-.53,g);}
+  if(kind==='taxi')box(.5,.22,.25,bas(0xffe080),0,ry+.13,-.53,g);
+  g.traverse(o=>{if(o.isMesh&&o.geometry===BOX)o.castShadow=true;});mergeCarParts(g);
+  const b=new THREE.Mesh(beamG,beamM);b.rotation.x=-Math.PI/2;b.position.set(0,.06,hl+4.85);g.add(b);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(W+.5,hl*2+.6),shadowM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
+  lin(g);scene.add(g);return g;}
+function makeCarMesh(kind){const id0=new THREE.BufferGeometry().id,g=makeCarMesh0(kind),own=new Set();g.traverse(o=>{if(o.geometry&&o.geometry.id>id0&&!o.geometry.userData.keep)own.add(o.geometry);});g.userData.ownGeo=[...own];if(AIK.includes(kind)&&!g.userData.ai)g.userData.box=true;return g;}
 function carFree(g){if(!g||!g.userData.ownGeo)return;for(const ge of g.userData.ownGeo)ge.dispose();g.userData.ownGeo=null;}
-function makeCarMesh0(kind){if(BIKES[kind])return bikeMesh(kind);if(LUXK[kind])return luxCarMesh(kind);if(AIK.includes(kind)&&aiAvail(kind)){const g=aiCarMesh(kind);if(g)return g;}if(kind==='bus')return busMesh();if(SPECIAL_CARS.includes(kind))return specialCar(kind);const g=new THREE.Group();
-  if(kind==='van')g.scale.set(1.12,1.3,1.18);const col=kind==='van'?0x0b0b0d:kind==='police'?0xf2f2f2:kind==='taxi'?pick([0xf0c020,0x2a6a3a,0xe8e8e8]):kind==='sports'?0xc4101c:kind==='vip'?0x050507:pick([0xd0d0d8,0x1a1a20,0x8a1020,0x203a6a,0xe8e8e8,0x5a5a60,0xc06020,0x2a2a2a]);
-  const paint=std(col,.28,.55,1.4),glass=std(0x0a1018,.04,.9,1.8);
-  if(kind==='sports'){box(1.96,.5,4.4,paint,0,.52,0,g);box(1.6,.42,1.7,glass,0,.98,-.35,g);box(1.58,.06,1.5,paint,0,1.2,-.35,g);box(1.9,.06,.32,std(0x111111,.3,.5),0,1.05,-2.05,g);for(const x of [.75,-.75])box(.08,.26,.08,0x111111,x,.9,-2.05,g);}
-  else box(1.9,.62,4.3,paint,0,.62,0,g);if(kind==='vip'){box(1.92,.06,4.32,std(0xd8b048,.3,.8),0,.94,0,g);}if(kind==='police')box(1.92,.32,4.32,std(0x111111,.3,.5),0,.46,0,g);
-  if(kind!=='sports'){box(1.66,.56,2.1,glass,0,1.2,-.25,g);box(1.64,.08,2.0,paint,0,1.5,-.25,g);box(1.8,.1,1.2,paint,0,.98,1.5,g);}
-  for(const [x,z] of [[.92,1.35],[-.92,1.35],[.92,-1.35],[-.92,-1.35]])box(.3,.62,.62,0x0e0e0e,x,.31,z,g);
-  for(const x of [.6,-.6]){box(.42,.16,.05,bas(0xfff2c0),x,.7,2.16,g);box(.42,.14,.05,bas(0xff2020),x,.72,-2.16,g);}
-  if(kind==='police'){box(.6,.16,.36,polR,-.35,1.62,-.25,g);box(.6,.16,.36,polB,.35,1.62,-.25,g);}
-  if(kind==='taxi')box(.5,.22,.25,bas(0xffe080),0,1.66,-.3,g);
-  const b=new THREE.Mesh(beamG,beamM);b.rotation.x=-Math.PI/2;b.position.set(0,.06,7);g.add(b);
-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.4,4.9),shadowM);sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
-  g.traverse(o=>{if(o.isMesh&&o.geometry===BOX)o.castShadow=true;});mergeCarParts(g);lin(g);scene.add(g);return g;}
+function makeCarMesh0(kind){if(BIKES[kind])return bikeMesh(kind);if(LUXK[kind])return luxCarMesh(kind);if(AIK.includes(kind)&&aiAvail(kind)){const g=aiCarMesh(kind);if(g)return g;}if(kind==='bus')return busMesh();if(SPECIAL_CARS.includes(kind))return specialCar(kind);return boxCarMesh(kind);}
 function trafficKind(tx){const r=Math.random();return r<.08?'bus':r<.19?'scooter':r<.28?'moto':Math.random()<tx?'taxi':'car';}
 function spawnCar(x,z,a,kind,o={}){const c={g:makeCarMesh(kind),x,z,a,v:o.v||0,kind,police:kind==='police',path:o.path||null,idx:o.idx||0,lane:o.lane||3.2,driver:o.parked?null:'npc',hp:150,stuck:0,rev:0,dead:false,deployed:false,leave:false,smoke:0};if(kind==='bus')Object.assign(c,{bus:true,r:1.5,len:5.4,wid:1.35,vmax:20,hp:400});if(BIKES[kind]){const B=BIKES[kind];Object.assign(c,{bike:true,r:.8,len:1.2,wid:.7,vmax:B.vmax,hp:B.hp,acc:B.acc,hand:B.hand});if(c.driver==='npc'){riderShow(c,'npc');c.v=Math.min(c.v,B.vmax*.6);}}cars.push(c);return c;}
 function removeCar(c){scene.remove(c.g);carFree(c.g);if(c.npcRider)rigRelease(c.npcRider);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);}

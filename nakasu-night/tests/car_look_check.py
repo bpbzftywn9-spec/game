@@ -129,7 +129,40 @@ async def sec_load(p):
   check('ページのエラーなし（スマホ）',not g.errs and not await g.E('window.__ferr||[]'),g.errs[:3])
   await g.close()
 
-SECS={'load':sec_load}
+# 前の箱の車の当たりの大きさ（carHalf の x・z。2026年12月20日に前のコードで測った値）
+HALF0={'car':(1.07,2.185),'taxi':(1.07,2.185),'police':(1.07,2.185),'van':(1.198,2.578),'sports':(1.07,2.21),'vip':(1.07,2.185)}
+BOXK=['car','taxi','police','van','sports','vip']
+async def sec_box(p):
+  async def nocar(r):
+    if carname(r.request.url):return await r.abort()
+    await r.continue_()
+  g=await Game(p,route=nocar).open()
+  await g.E("(()=>{const G=__G,P=G.P;for(const c of G.cars.slice())if(c!==P.car&&Math.hypot(c.x-P.x,c.z-P.z)<30)G.removeCar(c);return 1})()")
+  info=await g.E("""(()=>{const f="""+FRONT+""",G=__G,out={},L=h=>new THREE.Color(h).convertSRGBToLinear().getHex();const ks="""+json.dumps(BOXK)+""";
+    ks.forEach((k,i)=>{const c=f(k,6+i*1.2,(i%2?1:-1)*(2+(i%3)*2.2));window['__c_'+k]=c;const parts={},mats=[];let n=0;
+      c.g.traverse(o=>{if(!o.isMesh)return;n++;if(o.userData.part)parts[o.userData.part]=o.material.color?o.material.color.getHex():0;mats.push(o.material);});
+      const h=G.carHalf(c);out[k]={parts,n,hx:+h.x.toFixed(3),hz:+h.z.toFixed(3),polB:mats.some(m=>m.isMeshBasicMaterial&&m.color&&[L(0x2a6aff),L(0x001060)].includes(m.color.getHex()))};});
+    out.L={black:L(0x111111),white:L(0xf2f2f2)};return out;})()""")
+  LC=info.pop('L')
+  print('当たりの大きさ',{k:(v['hx'],v['hz']) for k,v in info.items()})
+  check('予備の車に屋根のガラス・タイヤ・ライトがある',all(all(x in v['parts'] for x in ('body','glass','tire','head','tail')) for v in info.values()),{k:sorted(v['parts']) for k,v in info.items()})
+  check('描く回数が少ない（1台14個以下）',all(v['n']<=14 for v in info.values()),{k:v['n'] for k,v in info.items()})
+  near=lambda a,b:abs(a-b)<=b*.1
+  check('当たりの大きさが前とほぼ同じ（1割以内）',all(near(info[k]['hx'],HALF0[k][0]) and near(info[k]['hz'],HALF0[k][1]) for k in BOXK),{k:((info[k]['hx'],info[k]['hz']),HALF0[k]) for k in BOXK})
+  pol=info['police']
+  await g.step(2)
+  pol['polB']=await g.E("(()=>{const L=h=>new THREE.Color(h).convertSRGBToLinear().getHex(),o=[];__c_police.g.traverse(m=>{if(m.isMesh&&m.material.isMeshBasicMaterial)o.push(m.material.color.getHex())});return o.some(h=>h===L(0x2a6aff)||h===L(0x001060))&&o.some(h=>h===L(0xff2020)||h===L(0x300000))})()")
+  check('パトカーは白黒で赤と青の灯り',pol['polB'] and pol['parts'].get('lower')==LC['black'] and pol['parts'].get('body')==LC['white'],(pol,LC))
+  sh=await g.E("""(()=>{const G=__G,f="""+FRONT+""";const a=f('car',30,0),b=f('car',33,0);const ga=a.g.children.find(o=>o.userData.part==='body'),gb=b.g.children.find(o=>o.userData.part==='body');
+    if(!ga||!gb)return {same:false};const geo=ga.geometry;let disposed=false;geo.addEventListener('dispose',()=>{disposed=true;});G.removeCar(a);G.removeCar(b);
+    const c=f('car',30,0);const gc=c.g.children.find(o=>o.userData.part==='body');return {same:ga.geometry===gb.geometry,keep:geo.userData.keep===1,disposed,again:gc&&gc.geometry===geo};})()""")
+  check('形を使い回す（2台で同じ形・車が消えても捨てない）',sh.get('same') and sh.get('keep') and not sh.get('disposed') and sh.get('again'),sh)
+  await g.step(5)
+  await g.pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'),'car_box.png'))
+  check('ページのエラーなし（予備の車）',not g.errs and not await g.E('window.__ferr||[]'),g.errs[:3])
+  await g.close()
+
+SECS={'load':sec_load,'box':sec_box}
 async def main():
   want=sys.argv[1:] or list(SECS)
   async with async_playwright() as p:
@@ -137,4 +170,4 @@ async def main():
       print('---',k,flush=True);await SECS[k](p)
   ng=[n for n,o in R if not o]
   print('\n%d/%d OK'%(len(R)-len(ng),len(R)));sys.exit(1 if ng else 0)
-asyncio.run(main())
+if __name__=="__main__":asyncio.run(main())
