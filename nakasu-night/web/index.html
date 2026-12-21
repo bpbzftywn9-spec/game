@@ -3236,7 +3236,7 @@ function toughen(e){if(!e||e.tough2||e.type==='cop'||e.npc)return;e.tough2=true;
 function spawnActor(type,x,z,o={}){const lk=o.look||type;const g=RIG.ok?makeRigged(LOOK[lk]?lk:'salary',undefined,o.face,o.outfit):lin(makeHuman((LOOK[lk]||LOOK.salary)()));scene.add(g);
   const e={type,look:lk,x,z,a:o.a??rand(0,TAU),g,hp:o.hp||40,maxhp:o.hp||40,r:.42,kx:0,kz:0,speed:o.speed||3.8,dmg:o.dmg||9,reach:o.reach||1.7,windT:o.windT||.45,
     phase:rand(0,6),mv:0,t:0,cd:rand(.6,1.6),wind:0,hitT:0,atkT:0,down:false,dead:false,hostile:!!o.hostile,name:o.name||'',boss:!!o.boss,guard:o.guard||0,m:!!o.m,
-    money:o.money||ri(600,1800),flee:0,strafe:Math.random()<.5?1:-1,rushCd:rand(3,6),rush:0,tough:!!o.tough,getUp:0,sink:0,y:0,npc:!!o.npc,talkCd:0};
+    money:o.money||ri(600,1800),flee:0,strafe:Math.random()<.5?1:-1,rushCd:rand(3,6),rush:0,tough:!!o.tough,getUp:0,sink:0,y:0,npc:!!o.npc,talkCd:0,slots:o.slots||0};
   actors.push(e);if(e.hostile&&type!=='cop')toughen(e);return e;}
 function removeActor(e){scene.remove(e.g);rigRelease(e.g);const i=actors.indexOf(e);if(i>=0)actors.splice(i,1);}
 function animHuman(e,dt){if(e.umb)e.umb.visible=!e.hostile&&!e.down&&!e.dead&&!(e.flee>0);if(e===P&&P.car&&P.car.bike){updRider(P.car);return;}const u=e.g.userData;if(u.rig)return animRig(e,dt,u.rig);e.phase+=dt*(e.mv||0)*1.7;
@@ -3898,7 +3898,7 @@ function aiFighter(e,dt){const d=dist(e,P);const ang=Math.atan2(P.x-e.x,P.z-e.z)
   if(e.rush>0){e.rush-=dt;e.a=lerpAng(e.a,ang,dt*1.5);go(e,11,dt);if(d<1.3){e.rush=0;hurtPlayer(e.dmg+8,e);e.cd=1.2;}return;}
   e.cd-=dt;e.a=lerpAng(e.a,ang,dt*7);
   if(e.boss){e.rushCd-=dt;if(e.rushCd<=0&&d>3.5&&d<13){e.rush=.9;e.rushCd=rand(5,8);toast(`${e.name}の突進！ 避けろ！`,1.3);return;}}
-  const slot=attackers.indexOf(e);const want=slot>=0&&slot<(e.boss?3:2)?e.reach*.8:3.8;
+  const slot=attackers.indexOf(e);const want=slot>=0&&slot<(e.boss?3:(e.slots||2))?e.reach*.8:3.8;/* slots：同時に間合いへ詰める人数（第十一部 第三章は3人）*/
   // 間合いの詰め方：遠くは走り、間合いの手前（5m 以内）では構えたまま歩いて詰める
   if(d>want+.4)go(e,d>12?e.speed*1.15:d>5?e.speed:Math.max(1.6,e.speed*.55),dt);else if(d<want-.7){e.mv=1.5;moveEnt(e,-Math.sin(e.a)*1.6*dt,-Math.cos(e.a)*1.6*dt,e.r);}
   else if(slot>=2||slot<0){// 順番待ちの敵は、すり足で横へ回る→止まって様子を見る、をくり返す（ずっと同じ速さで滑らない）
@@ -5404,10 +5404,10 @@ async function sneak(tok,goal,guards,label,inRoom){const G=guards.map(g=>{const 
   else G.forEach(removeActor);return tok===runToken;}
 // 仲間が一緒に戦う：いちばん近い敵へ向かい、少しずつ殴る（敵は鉄二をねらう）
 const ALLY=[];
-function ally(look,x,z,name){const e=spawnActor('ally',x,z,{look,name,hp:9999,m:true});e.ally=true;let cd=rand(.3,1);ALLY.push(e);
+function ally(look,x,z,name,o={}){const help=o.help||1;/* help：手助けの割合（0.5 なら攻撃の間隔が2倍）*/const e=spawnActor('ally',x,z,{look,name,hp:9999,m:true});e.ally=true;let cd=rand(.3,1);ALLY.push(e);
   e.ai=(a,dt)=>{cd-=dt;const h=hostiles();if(!h.length){const d=dist(a,P);if(d>3.2){a.a=lerpAng(a.a,Math.atan2(P.x-a.x,P.z-a.z),dt*6);go(a,4.2,dt);}return;}
     let t=h[0],bd=1e9;for(const q of h){const d=dist(a,q);if(d<bd){bd=d;t=q;}}const ang=Math.atan2(t.x-a.x,t.z-a.z);a.a=lerpAng(a.a,ang,dt*8);if(bd>1.35){go(a,4.6,dt);return;}
-    if(cd<=0){cd=rand(1.1,1.6);a.atkT=.22;hurtActor(t,13,ang,5,Math.random()<.3);}};return e;}
+    if(cd<=0){cd=rand(1.1,1.6)/help;a.atkT=.22;hurtActor(t,13,ang,5,Math.random()<.3);}};return e;}
 function allyGone(){for(const e of ALLY.splice(0))removeActor(e);}
 // 手配から逃げ切る
 async function escape(tok,lv,label){S.wanted=lv;S.lostT=0;S.crimeCd=0;setObj(label);await waitUntil(()=>S.wanted===0);setObj('');return tok===runToken;}
@@ -5677,9 +5677,9 @@ ST[11]=[
     if(!live.length)return true;let n=live[0],bd=1e9;for(const c of live){const d=dist(P,c);if(d<bd){bd=d;n=c;}}if(S.goal!==n){setGoal(n,`暴走するバイクを止めろ（残り ${live.length}台）`);S.goal.track=true;}return false;});
   if(tok!==runToken)return;setGoal(null,'');if(P.car)exitCar(true);await talk([['白バイ隊員 村上（無線）','五台とも止まりました！ 逃げた連中は、中洲のほうへ……！']]);if(tok!==runToken)return;
   stDone('天神〜博多の大通りで暴走していたバイク、次々に止められる','@博多っ子速報');},
- async tok=>{const q=stLoc();ally('cop',q.x+2,q.z+1,'白バイ隊員 村上');
-  if(!await brawl(tok,near(q,0,8),8,foe(11,{name:'怒羅炎門',look:'blue'}),'怒羅炎門を止めろ（1/2）',[['怒羅炎門','青を舐めんなや！ 囲め！']]))return;
-  if(!await brawl(tok,near(P,0,6),8,foe(11,{name:'怒羅炎門',look:'blue'}),'怒羅炎門を止めろ（2/2）',[['怒羅炎門','まだまだおるぞ！']]))return;allyGone();
+ async tok=>{const q=stLoc();ally('cop',q.x+2,q.z+1,'白バイ隊員 村上',{help:.5});/* 2026年12月21日（オーナーの指示「第11部の3章のストーリーをもっと難しくして」）：人数16人とセリフはそのまま、敵の体力1.5倍・パンチ1.3倍・同時に3人、村上は手錠で忙しく手助けは半分 */
+  if(!await brawl(tok,near(q,0,8),8,foe(11,{name:'怒羅炎門',look:'blue',hp:156,dmg:14,slots:3}),'怒羅炎門を止めろ（1/2）',[['怒羅炎門','青を舐めんなや！ 囲め！']]))return;
+  if(!await brawl(tok,near(P,0,6),8,foe(11,{name:'怒羅炎門',look:'blue',hp:156,dmg:14,slots:3}),'怒羅炎門を止めろ（2/2）',[['怒羅炎門','まだまだおるぞ！']]))return;allyGone();
   await talk([['白バイ隊員 村上','十六人、全員確保！ ……黒田さん、とんでもない人ですね。'],['','止められたメンバーは、白バイ隊に引き渡された。']]);if(tok!==runToken)return;stDone('中洲で、青い服のグループ十六人がまとめて取り押さえられる','@中洲の夜回り');},
  async tok=>{const q=stLoc();const m=npc('blue',q.x+1.4,q.z+.6,0,'捕まったメンバー');m.m=true;await talk([['捕まったメンバー','……総長の居場所なんか、言えるか。']]);if(tok!==runToken)return;
   await choose('どう話す？',['「言わんなら、もう一発いくぞ」','「お前の仲間は、もう全員捕まった。言っても言わんでも同じだ」','「仲間を売れとは言わん。総長に会って、話をつけたいだけだ」'],2,['……脅しても、口はかたくなるだけだ。','……かえって意地を張らせてしまった。']);if(tok!==runToken)return;
@@ -5806,7 +5806,7 @@ function roomFoeOK(){const R=S.room;if(!R||!R.w||!R.d)return null;const hw=R.w/2
   return (x,z)=>{if(Math.abs(x-R.cx)>hw-.9||Math.abs(z-R.cz)>hd-.9||hit(x,z,.6))return false;const l=Math.hypot(P.x-x,P.z-z),k=Math.ceil(l/.25);if(l<2.5)return false;/* 主人公のすぐ横（2.5m以内）にもいきなり出さない */
     for(let j=1;j<k;j++){const t=j/k;if(hit(x+(P.x-x)*t,z+(P.z-z)*t,.35))return false;}return true;};}
 const NAMES=['チンピラ','半グレ','福博連合の構成員','金髪の男','用心棒','チーマー'];
-function spawnFoes(p,n,o={}){return ring(p,n,o.r0||5,o.r1||9,roomFoeOK()).map((q,i)=>spawnActor('thug',q.x,q.z,{look:o.look||'thug',hostile:true,m:true,hp:o.hp||60,dmg:o.dmg||9,speed:o.speed||3.9,name:o.name||pick(NAMES),money:o.money||ri(800,2200),a:Math.atan2(P.x-q.x,P.z-q.z)}));}
+function spawnFoes(p,n,o={}){return ring(p,n,o.r0||5,o.r1||9,roomFoeOK()).map((q,i)=>spawnActor('thug',q.x,q.z,{look:o.look||'thug',hostile:true,m:true,hp:o.hp||60,dmg:o.dmg||9,speed:o.speed||3.9,name:o.name||pick(NAMES),money:o.money||ri(800,2200),slots:o.slots,a:Math.atan2(P.x-q.x,P.z-q.z)}));}
 const allDown=l=>waitUntil(()=>l.every(e=>e.dead||!actors.includes(e)));
 async function fight(list,label){S.fl=list;setObj(label||'敵を全員倒せ');await allDown(list);S.fl=null;setObj('');}
 function spawnBoss(p,o){const e=spawnActor('thug',p.x,p.z,{look:o.look||'suit',hostile:true,m:true,boss:true,hp:o.hp,dmg:o.dmg||15,speed:o.speed||4.3,reach:1.9,windT:.38,guard:o.guard||.45,name:o.name,money:o.money||20000,a:Math.atan2(P.x-p.x,P.z-p.z)});if(o.scale)e.g.scale.setScalar(o.scale);showBoss(e);return e;}
