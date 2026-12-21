@@ -1,0 +1,80 @@
+# 車道の歩行者・第十一部 第三章・暴走バイクのテスト（2026年12月21日）。nakasu-night/ で `python3 -m http.server 8123` を起動してから実行する。
+# オーナーの指示「車道に人が歩く数を今の10分の1の量に減らしてください。第11部の3章のストーリーをもっと難しくして。
+#   暴走するバイクをもっと派手な動きにして。バイクの排気音も響かせるようにして。」
+#   python3 tests/ped_bike_check.py [ped|ch3|bike|snd]   （なしは全部）
+# - ped ：通行人のうち車道（ROADS の四角）の上にいる割合が 0.05 以下（直す前は 0.15〜0.22）。歩く人の数は今まで通り。
+# - ch3 ：第十一部 第三章の敵が体力156・パンチ14（倍率込み）、3人が同時に詰めて殴りかかる、白バイ隊員 村上の手助けは半分。
+import asyncio, os, json, sys, re
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import car_look_check as T
+from playwright.async_api import async_playwright
+SRC=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','web','index.html'),encoding='utf-8').read()
+R=[]
+def check(name,cond,info=''):
+  R.append((name,bool(cond)));print(('OK  ' if cond else 'NG  ')+name,str(info)[:400],flush=True)
+def roads_js():
+  """ソースの ROADS の式をそのまま window.__RD に入れる（作りに頼らず、車道の上かどうかを数えるため）"""
+  m=re.search(r'const ROADS=(\[.*?\]);',SRC,re.S)
+  return '(()=>{const XMIN=-760,XMAX=400,ZMIN=-600,ZMAX=760;window.__RD='+m.group(1)+';return __RD.length})()'
+def game(p,st=None,**kw):
+  """st を指定すると、第三部以降のその章の手前のセーブ（第二部クリア済み）で開く"""
+  if st is None:T.INIT=T.INIT0
+  else:
+    sv=json.dumps({'v':2,'money':100000,'ch':7,'s2':6,'st':st,'subs':{},'maxhp':200,'tools':{}})
+    T.INIT=T.INIT0.replace(json.dumps(T.SAVE),json.dumps(sv))
+  return T.Game(p,**kw)
+T.INIT0=T.INIT
+NEXT='''(()=>{const G=__G;
+if(G.mode==='talk'){G.advance();return 'talk';}
+if(G.mode==='daily'){document.getElementById('bDailyOk').click();return 'daily';}
+if(G.mode==='cut'){document.getElementById('cutskip').click();return 'cut';}
+if(G.mode==='choice'&&G.CHO){document.querySelectorAll('#chl button')[G.CHO.ok].click();return 'choice';}
+return G.mode;})()'''
+async def story(g,until,sec=60):
+  """黄色い「！」で章を始め、会話・動画を進めて until（JS の式）が真になるまで待つ"""
+  r=await g.E("(()=>{const G=__G;G.refreshMarkers();const m=G.markers.find(m=>m.id==='st');if(!m||!m.on)return null;G.P.x=m.p.x;G.P.z=m.p.z;G.P.y=0;G.P.vy=0;G.P._lx=G.P.x;G.P._lz=G.P.z;G.useMarker(m);return [G.S.st,G.stTitle(G.stPart(),G.stCh())]})()")
+  if not r:return None
+  for i in range(int(sec*10)):
+    await g.E(NEXT)
+    if await g.E("__G.mode==='play'&&!!("+until+")"):return r
+    await g.E('__step(50)')
+  return None
+
+async def t_ped(p):
+  g=await game(p,w=260,h=460).open()
+  await g.E(roads_js())
+  tot=on=0
+  for k in range(40):
+    await g.step(30,50)
+    n,o=await g.E("(()=>{const G=__G;const R=window.__RD;let n=0,o=0;for(const a of G.actors){if(a===G.P||a.type!=='ped'||a.down||a.dead)continue;n++;if(R.some(r=>a.x>r.x0&&a.x<r.x1&&a.z>r.z0&&a.z<r.z1))o++;}return [n,o]})()")
+    tot+=n;on+=o
+  share=on/max(1,tot)
+  check('車道の上を歩く人は 5% 以下（直す前は 15〜22%）',share<=.05,'share %.3f（%d/%d）'%(share,on,tot))
+  check('歩く人の数は今まで通り（1回の観測で平均50人以上）',tot/40>=50,'平均 %.1f 人'%(tot/40))
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+async def t_ch3(p):
+  g=await game(p,st=42,w=390,h=700).open()
+  r=await story(g,"__G.hostiles().filter(a=>a.name==='怒羅炎門').length>=8")
+  check('第十一部 第三章「ひとりずつ止める」が始まり、敵が8人出る',r and r[0]==42,r)
+  if not r:await g.close();return
+  st=await g.E("(()=>{const G=__G;const h=G.hostiles().filter(a=>a.name==='怒羅炎門');const u=f=>[...new Set(h.map(f))];return {n:h.length,hp:u(a=>a.maxhp),dmg:u(a=>a.dmg),sl:u(a=>a.slots),want:[Math.round(156*G.FOE.hp),Math.round(14*G.FOE.dmg)]}})()")
+  check('敵は体力156・パンチ14（いつもの強さの倍率をかけて %s）、同時に詰める人数は3'%st['want'],st['n']==8 and st['hp']==[st['want'][0]] and st['dmg']==[st['want'][1]] and st['sl']==[3],st)
+  # 主人公は動かずに立っている（体力は毎フレーム戻す）。間合いに入っている敵の数を数える
+  c=await g.E("""(()=>{const G=__G,P=G.P;let f3=0,mx=0,N=180;for(let i=0;i<N;i++){__step(33);if(G.mode==='daily')document.getElementById('bDailyOk').click();P.hp=G.S.maxhp;
+    const n=G.hostiles().filter(a=>Math.hypot(a.x-P.x,a.z-P.z)<a.reach+.25).length;if(n>=3)f3++;mx=Math.max(mx,n);}return {f3:f3/N,mx}})()""")
+  check('3人が同時に間合いに入って殴りかかる（6秒のうち2割以上の時間）',c['f3']>=.2 and c['mx']>=3,c)
+  a=await g.E("""(()=>{const G=__G,P=G.P,A=G.ALLY[0];if(!A)return null;let pv=0,ts=[];for(let i=0;i<450;i++){__step(33);if(G.mode==='daily')document.getElementById('bDailyOk').click();P.hp=G.S.maxhp;
+    if(A.atkT>pv+.1)ts.push(G.S.t);pv=A.atkT;if(!G.hostiles().length)break;}const d=ts.slice(1).map((t,i)=>t-ts[i]);return {n:ts.length,avg:d.length?d.reduce((s,x)=>s+x,0)/d.length:0,name:A.name}})()""")
+  check('白バイ隊員 村上の手助けは半分（攻撃の間隔が平均2秒以上）',a and a['name']=='白バイ隊員 村上' and a['n']>=3 and a['avg']>=2.0,a)
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+async def main():
+  want=sys.argv[1:] or ['ped']
+  async with async_playwright() as p:
+    for name in want:
+      print('==',name,flush=True);await globals()['t_'+name](p)
+  ng=[n for n,o in R if not o];print('\n%d/%d OK'%(len(R)-len(ng),len(R)));sys.exit(1 if ng else 0)
+if __name__=="__main__":asyncio.run(main())
