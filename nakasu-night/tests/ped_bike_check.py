@@ -100,6 +100,13 @@ async def t_bike(p):
     for(let i=0;i<90;i++){__step(33);P.hp=G.S.maxhp;mn=Math.min(mn,c.v);const dx=c.x-pk.x,dz=c.z-pk.z,f=dx*Math.sin(pk.a)+dz*Math.cos(pk.a),l=Math.abs(dx*Math.cos(pk.a)-dz*Math.sin(pk.a));if(Math.abs(f)<H.z+.6)clr=Math.min(clr,l-H.x);}
     const past=(c.x-pk.x)*fx+(c.z-pk.z)*fz;G.removeCar(pk);delete window.__ob;return {mn:+mn.toFixed(1),past:+past.toFixed(1),clr:+clr.toFixed(2)}})()"""%(BIKES,SEG))
   check('前の止まった車の後ろで止まらず、車体を重ねずに横からすり抜けて追い越す（最低速度8以上）',o and o['mn']>=8 and o['past']>2 and o['clr']>.3,o)
+  # 主人公の乗り物は今まで通り：前にいたら横へ逃げずに減速する（横から当てて止める遊びを残す）
+  q=await g.E("""(()=>{const G=__G,P=G.P;const B=%s;let c=null;
+    for(let k=0;k<600&&!c;k++){__step(33);P.hp=G.S.maxhp;for(const b of B){const c0=b;{const c=c0;%s if(t>15&&t+40<L&&c.v>10&&c.whOn<=0){window.__ob={c,fx,fz,lat};break;}}}if(window.__ob)c=window.__ob.c;}
+    if(!c)return null;const {fx,fz,lat}=window.__ob;const mc=G.spawnCar(c.x+Math.sin(c.a)*12,c.z+Math.cos(c.a)*12,Math.atan2(fx,fz),'moto',{parked:true});mc.keep=true;G.enterCar(mc);
+    let mn=1e9;for(let i=0;i<90;i++){__step(33);P.hp=G.S.maxhp;mc.v=0;mn=Math.min(mn,c.v);}
+    const past=(c.x-mc.x)*fx+(c.z-mc.z)*fz;const inCar=P.car===mc;G.exitCar&&G.exitCar();G.removeCar(mc);delete window.__ob;return {mn:+mn.toFixed(1),past:+past.toFixed(1),inCar}})()"""%(BIKES,SEG))
+  check('主人公のバイクが前にいると、横へ逃げずに減速する（今まで通り）',q and q['inCar'] and q['mn']<4 and q['past']<0,q)
   # 1台を止める（体力0）→ 止まって、傾き・前輪上げも戻る
   s=await g.E("""(()=>{const G=__G,P=G.P;const c=%s[0];if(!c)return null;c.hp=0;for(let i=0;i<60;i++){__step(33);P.hp=G.S.maxhp;}
     return {drv:c.driver,v:+c.v.toFixed(2),rx:c.g.rotation.x,rz:c.g.rotation.z,y:c.g.position.y}})()"""%BIKES)
