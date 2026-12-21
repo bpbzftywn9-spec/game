@@ -77,7 +77,53 @@ async def t_area(p):
   check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
   await g.close()
 
-SECS={'wanted':t_wanted,'area':t_area}
+async def t_kai(p):
+  # 車の買取り屋「くるま買取 千代屋」：値段・売れない車・自分の高級車・査定の枠のボタン・5回に1回の手配・セーブ
+  g=await T.Game(p,w=390,h=700).open()
+  ok=await g.E("!!(__G.KAI&&__G.kaiQuote&&__G.kaiSell&&__G.openKaitori&&__G.inKaiBay)")
+  check('買取り屋の関数（KAI・kaiQuote・kaiSell・openKaitori・inKaiBay）がある',ok)
+  if not ok:
+    await g.close();return
+  q=await g.E("""(()=>{const G=__G,S=G.S;S.wanted=0;const mk=(k,hp)=>{const c=G.spawnCar(560,-170,0,k,{parked:true});if(hp!=null)c.hp=hp;return c;};
+    const q=c=>{const r=G.kaiQuote(c);G.removeCar(c);return r;};const r={car:q(mk('car')).yen,car75:q(mk('car',75)).yen,car0:q(mk('car',0)).yen,taxi:q(mk('taxi')).yen,van:q(mk('van')).yen,moto:q(mk('moto')).yen,scooter:q(mk('scooter')).yen};
+    const pc=q(mk('police')),bs=q(mk('bus'));r.police=[pc.ok,pc.why];r.bus=[bs.ok,bs.why];S.wanted=2;const w=q(mk('car'));S.wanted=0;r.wanted=[w.ok,w.why];return r})()""")
+  check('値段：乗用車 50,000・hp75 で 37,500・hp0 で 25,000・タクシー 40,000・バン 40,000・バイク 30,000・スクーター 10,000',
+    q['car']==50000 and q['car75']==37500 and q['car0']==25000 and q['taxi']==40000 and q['van']==40000 and q['moto']==30000 and q['scooter']==10000,q)
+  check('パトカー・バスは売れない（「パトカーは買えん！」「バスは引き取れん」）',q['police']==[False,'パトカーは買えん！'] and q['bus']==[False,'バスは引き取れん'],q)
+  check('手配中は売れない（「追われとる客とは取引せん」）',q['wanted']==[False,'追われとる客とは取引せん'],q)
+  r=await g.E("""(()=>{const G=__G,S=G.S;S.wanted=0;S.kai={n:2,hit:4};S.luxc.l_saloon=1;S.eq.car='l_saloon';const c=G.callMyCar('car');const q=G.kaiQuote(c);const m0=S.money;const s=G.kaiSell(c);
+    return {yen:q.yen,own:q.own,sold:!!s,dm:S.money-m0,lux:S.luxc.l_saloon||0,eq:S.eq.car||null,inCars:G.cars.includes(c),n:S.kai.n,wanted:S.wanted}})()""")
+  check('自分の高級車（サルーン 700万）は 420万（6割）で売れる',r['yen']==4200000 and r['own'] and r['sold'] and r['dm']==4200000,r)
+  check('売った高級車はマイカーから外れ、持ち物からも消え、街からも消える（呼んでも来ない）',r['lux']==0 and r['eq'] is None and not r['inCars'],r)
+  check('高級車を売っても5回の数は変わらず、手配もされない',r['n']==2 and r['wanted']==0,r)
+  r=await g.E("""(()=>{const G=__G,S=G.S;const id=Object.keys(G.PREM).find(k=>G.PREM[k].cat==='car');if(!id)return null;S.own[id]=1;S.eq.car=id;const c=G.callMyCar('car');const q=G.kaiQuote(c);
+    G.removeCar(c);S.eq.car=null;delete S.own[id];return [id,q.ok,q.why]})()""")
+  check('課金の車は売れない（「組の金庫の車は売れない」）',r and r[1] is False and r[2]=='組の金庫の車は売れない',r)
+  r=await g.E("""(()=>{const G=__G,S=G.S,P=G.P,K=G.KAI.bay;S.wanted=0;const c=G.spawnCar((K.x0+K.x1)/2,(K.z0+K.z1)/2,0,'car',{parked:true});P.x=c.x+3;P.z=c.z;G.enterCar(c);S.wanted=0;c.v=0;
+    G.updCtx();const a=[G.inKaiBay(c),G.ctxLabel];c.v=5;G.updCtx();a.push(G.ctxLabel);c.v=0;G.updCtx();
+    G.openKaitori(c);const sh=document.getElementById('shop');const txt=sh.textContent;a.push(sh.style.display,G.mode,/売る/.test(txt)&&/37,500|50,000/.test(txt.replace(/￥/g,'¥')),txt.slice(0,160));
+    const bt=[...document.querySelectorAll('#shopitems button')].find(b=>/やめる/.test(b.textContent));if(bt)bt.click();a.push(sh.style.display,G.mode,P.car===c);
+    c.x=521;c.z=-300;G.updCtx();a.push(G.inKaiBay(c),G.ctxLabel);G.exitCar(true);G.removeCar(c);return a})()""")
+  check('査定の枠に止まると、ボタンが「降りる」から「査定」に変わる（走っている時は「降りる」）',r[0] and r[1]=='査定' and r[2]=='降りる',r)
+  check('「査定」で値段と「売る」が出て、「やめる」で閉じて車に乗ったまま',r[3]=='flex' and r[4]=='shop' and r[5] and r[7]=='none' and r[8]=='play' and r[9],r)
+  check('枠の外ではボタンは「降りる」',r[10] is False and r[11]=='降りる',r)
+  r=await g.E("""(()=>{const G=__G,S=G.S,K=G.KAI.bay;S.kai={n:0,hit:Math.floor(Math.random()*5)};const h=[],w=[];let toast='';
+    for(let i=0;i<10;i++){S.wanted=0;const c=G.spawnCar((K.x0+K.x1)/2,(K.z0+K.z1)/2,0,'car',{parked:true});const r=G.kaiSell(c);h.push(!!(r&&r.police));w.push(S.wanted);if(r&&r.police)toast=document.getElementById('toast').textContent;if(G.cars.includes(c))h.push('残った');}
+    S.wanted=0;for(const a of G.actors.slice())if(a.type==='cop')G.rm(a);return {h,w,toast,first:h.slice(0,5).filter(x=>x===true).length,second:h.slice(5,10).filter(x=>x===true).length,kai:S.kai}})()""")
+  check('街の車を10回売ると、窃盗の疑いで手配されるのはちょうど2回（5回の組ごとに1回）',r['first']==1 and r['second']==1 and len(r['h'])==10,r)
+  check('当たった時は手配度★2以上・「窃盗の疑いで警察に追われている！」',all(w>=2 for x,w in zip(r['h'],r['w']) if x is True) and '窃盗の疑い' in r['toast'],r)
+  await g.E("(()=>{__G.S.kai={n:3,hit:4};__G.save();return 1})()")
+  await g.pg.reload(wait_until='domcontentloaded')
+  for i in range(1500):
+    if await g.E("!!window.__G&&!document.getElementById('bNew').disabled"):break
+    await g.E('window.__step&&__step(50)');await g.pg.wait_for_timeout(20)
+  await g.play()
+  k=await g.E("__G.S.kai")
+  check('セーブして読み直しても5回の数が続く（n・hit が同じ）',k=={'n':3,'hit':4},k)
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+SECS={'wanted':t_wanted,'area':t_area,'kai':t_kai}
 async def main():
   want=sys.argv[1:] or list(SECS)
   async with async_playwright() as p:
