@@ -2540,7 +2540,7 @@ function buildCasinoFront(){const D=CASINO_DOOR,nx=Math.sin(D.a),nz=Math.cos(D.a
   if(typeof LSRC!=='undefined'){const [x,z]=at(1.2,0);LSRC.push({x,y:3.4,z,c:0xffc870,i:1.6});}}
 function casinoVert(){return canvasTex(128,512,(g,W,H)=>{g.fillStyle='#14060a';g.fillRect(0,0,W,H);g.strokeStyle='#ffd84a';g.lineWidth=6;g.strokeRect(5,5,W-10,H-10);g.textAlign='center';g.textBaseline='middle';
   g.shadowColor='#ff3d8b';g.shadowBlur=18;g.fillStyle='#ffe6f0';g.font='bold 64px sans-serif';['カ','ジ','ノ'].forEach((c,i)=>g.fillText(c,W/2,80+i*92));g.shadowColor='#ffd84a';g.fillStyle='#ffe6a0';g.font='bold 40px serif';g.fillText('LUNA',W/2,H-70);});}
-async function enterCasino(){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const r=ROOMS.casino;r.out={x:CASINO_DOOR.x,z:CASINO_DOOR.z,a:CASINO_DOOR.a};
+async function enterCasino(){if(mission||S.room)return;/* 手配中でも入れる（2026年12月22日、オーナーの依頼） */if(P.car)exitCar(true);const r=ROOMS.casino;r.out={x:CASINO_DOOR.x,z:CASINO_DOOR.z,a:CASINO_DOOR.a};
   await enterRoom(r);casinoPop(r);Casino.expire();card('CASINO LUNA',S.chips?'チップ '+cn(S.chips)+' 枚。バカラとスロットで遊べる':'まず奥の両替所で、所持金をチップに替える（1枚＝1円）');refreshMarkers();}
 function buildConv(r){const {cx,cz,w,d}=r,G={};const put=(k,geo)=>(G[k]||(G[k]=[])).push(geo);const bx=(k,W,H,D,x,y,z)=>put(k,boxGeo(W,H,D,cx+x,y,cz+z));
   const cyl=(k,r1,r2,h,x,y,z,seg)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg||8);g.translate(cx+x,y,cz+z);put(k,g);};const blk=(x0,x1,z0,z1,h)=>BLD.push({x0:cx+x0,x1:cx+x1,z0:cz+z0,z1:cz+z1,h});
@@ -4502,7 +4502,7 @@ function czFanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'square',.07,0
 async function enterConv(m){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const r=ROOMS.conv,tj=m.p.x<0;
   r.out={x:m.p.x,z:m.p.z,a:tj?Math.PI/2:-Math.PI/2};r.n=tj?'ヨカマート 天神店':'ヨカマート 中洲店';await enterRoom(r);if(!r.clerk||!actors.includes(r.clerk)){r.clerk=npc('student',r.cx+r.w/2-1.6,r.cz-1.9,-Math.PI/2,'店員');}
   card(r.n,'24時間営業。レジで「買う」');refreshMarkers();}
-async function enterShopDoor(d){if(mission||S.room)return;if(S.wanted>0){toast('警察に追われている！ まず振り切れ',2);return;}if(P.car)exitCar(true);const out={x:d.x,z:d.z,a:d.ry};
+async function enterShopDoor(d){if(mission||S.room)return;if(S.wanted>0&&d.cat!=='chika'){toast('警察に追われている！ まず振り切れ',2);return;}/* 天神地下街の入口だけは手配中でも入れる（2026年12月22日、オーナーの依頼「警察に追われている時でも天神地下街とカジノには入れるように」。中まで警察は来ないので、隠れて振り切れる） */if(P.car)exitCar(true);const out={x:d.x,z:d.z,a:d.ry};
   if(d.cat==='chika'){await enterChika(d.ex);return;}
   if(d.cat==='izakaya'||d.cat==='bar'||d.cat==='snack'){const v='g_'+d.cat,V=VENUES[v],r=ROOMS[V.room];V.n=d.nm;r.out=out;setRoomSign(r,d.nm);await enterVenue(v);return;}
   if(d.cat==='mall'&&ROOMS.mall.katanaSign)ROOMS.mall.katanaSign.material=signTex(katanaOpen()?'刀剣 鷲尾':'COMING SOON','#ffffff',false).m;
