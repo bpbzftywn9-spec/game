@@ -81,17 +81,18 @@ async def t_bike(p):
   check('第十一部 第二章「天神〜博多の暴走」が始まり、暴走バイクが5台出る',r and r[0]==41,r)
   if not r:await g.close();return
   # 20秒見る：同じ道の上（角の近くは除く）で左右に1.5m以上切り返した回数・速さ・前輪上げ（rotation.x）・傾き（rotation.z）
-  m=await g.E("""(()=>{const G=__G,P=G.P;const B=%s;const st=B.map(()=>({ix:-1,mx:0,mn:0,dir:0,sw:0,v:0,rx:0,rz:0}));
+  m=await g.E("""(()=>{const G=__G,P=G.P;const B=%s;const st=B.map(()=>({ix:-1,mx:0,mn:0,dir:0,sw:0,v:0,rx:0,rz:0,wl:0}));
     for(let i=0;i<600;i++){__step(33);if(G.mode==='daily')document.getElementById('bDailyOk').click();P.hp=G.S.maxhp;
       B.forEach((c,k)=>{const s=st[k];if(c.driver!=='npc')return;%s
         if(s.ix!==c.idx){s.ix=c.idx;s.mx=s.mn=lat;s.dir=0;}else if(t>12&&t<L-12){if(lat>s.mx)s.mx=lat;if(lat<s.mn)s.mn=lat;
           if(s.dir>=0&&lat<s.mx-1.5){if(s.dir===1)s.sw++;s.dir=-1;s.mn=lat;}else if(s.dir<=0&&lat>s.mn+1.5){if(s.dir===-1)s.sw++;s.dir=1;s.mx=lat;}}
-        s.v=Math.max(s.v,c.v);s.rx=Math.min(s.rx,c.g.rotation.x);s.rz=Math.max(s.rz,Math.abs(c.g.rotation.z));});}
-    return st.map(s=>({sw:s.sw,v:+s.v.toFixed(1),rx:+s.rx.toFixed(2),rz:+s.rz.toFixed(2)}))})()"""%(BIKES,SEG))
+        s.v=Math.max(s.v,c.v);s.rx=Math.min(s.rx,c.g.rotation.x);s.rz=Math.max(s.rz,Math.abs(c.g.rotation.z));if(c.g.rotation.x<-.3&&Math.abs(c.g.rotation.z)>.45)s.wl++;});}
+    return st.map(s=>({sw:s.sw,v:+s.v.toFixed(1),rx:+s.rx.toFixed(2),rz:+s.rz.toFixed(2),wl:s.wl}))})()"""%(BIKES,SEG))
   check('車線をまたいで大きく蛇行する（同じ道の上で左右に1.5m以上の切り返し3回以上が3台以上）',sum(1 for s in m if s['sw']>=3)>=3,m)
   check('急加速する（速さ20超）',max(s['v'] for s in m)>20,[s['v'] for s in m])
   check('ウイリーする（前輪を上げる rotation.x < -0.2）',min(s['rx'] for s in m)<-.2,[s['rx'] for s in m])
   check('曲がるときに大きく傾く（|rotation.z| > 0.25）',max(s['rz'] for s in m)>.25,[s['rz'] for s in m])
+  check('深く傾いている時はウイリーしない',sum(s['wl'] for s in m)==0,[s['wl'] for s in m])
   # 道の途中（角から遠い所）で1台の正面12mに止まった車を置く → 止まらず、車体を重ねずに横からすり抜けて追い越す
   o=await g.E("""(()=>{const G=__G,P=G.P;const B=%s;let c=null;
     for(let k=0;k<600&&!c;k++){__step(33);P.hp=G.S.maxhp;for(const b of B){const c0=b;{const c=c0;%s if(t>15&&t+40<L&&c.v>10){window.__ob={c,fx,fz};break;}}}if(window.__ob)c=window.__ob.c;}
