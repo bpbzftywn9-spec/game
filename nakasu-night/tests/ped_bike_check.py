@@ -4,6 +4,7 @@
 #   python3 tests/ped_bike_check.py [ped|ch3|bike|snd]   （なしは全部）
 # - ped ：通行人のうち車道（ROADS の四角）の上にいる割合が 0.05 以下（直す前は 0.15〜0.22）。歩く人の数は今まで通り。
 # - ch3 ：第十一部 第三章の敵が体力156・パンチ14（倍率込み）、3人が同時に詰めて殴りかかる、白バイ隊員 村上の手助けは半分。
+# - bike：第十一部 第二章の暴走バイクが蛇行・急加速・ウイリー・傾き・止まった車のすり抜け。止めたら普通に止まる。
 import asyncio, os, json, sys, re
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import car_look_check as T
@@ -68,6 +69,39 @@ async def t_ch3(p):
   a=await g.E("""(()=>{const G=__G,P=G.P,A=G.ALLY[0];if(!A)return null;let pv=0,ts=[];for(let i=0;i<450;i++){__step(33);if(G.mode==='daily')document.getElementById('bDailyOk').click();P.hp=G.S.maxhp;
     if(A.atkT>pv+.1)ts.push(G.S.t);pv=A.atkT;if(!G.hostiles().length)break;}const d=ts.slice(1).map((t,i)=>t-ts[i]);return {n:ts.length,avg:d.length?d.reduce((s,x)=>s+x,0)/d.length:0,name:A.name}})()""")
   check('白バイ隊員 村上の手助けは半分（攻撃の間隔が平均2秒以上）',a and a['name']=='白バイ隊員 村上' and a['n']>=3 and a['avg']>=2.0,a)
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+BIKES="__G.cars.filter(c=>c.target&&c.kind==='moto'&&c.driver==='npc')"
+SEG="const p=c.path,Bp=p[c.idx],A=p[(c.idx-1+p.length)%p.length];let fx=Bp[0]-A[0],fz=Bp[1]-A[1];const L=Math.hypot(fx,fz)||1;fx/=L;fz/=L;const lat=(c.x-A[0])*fz-(c.z-A[1])*fx,t=(c.x-A[0])*fx+(c.z-A[1])*fz;"
+async def t_bike(p):
+  g=await game(p,st=41,w=390,h=700).open()
+  r=await story(g,BIKES+".length>=5")
+  check('第十一部 第二章「天神〜博多の暴走」が始まり、暴走バイクが5台出る',r and r[0]==41,r)
+  if not r:await g.close();return
+  # 20秒見る：同じ道の上（角の近くは除く）で左右に1.5m以上切り返した回数・速さ・前輪上げ（rotation.x）・傾き（rotation.z）
+  m=await g.E("""(()=>{const G=__G,P=G.P;const B=%s;const st=B.map(()=>({ix:-1,mx:0,mn:0,dir:0,sw:0,v:0,rx:0,rz:0}));
+    for(let i=0;i<600;i++){__step(33);if(G.mode==='daily')document.getElementById('bDailyOk').click();P.hp=G.S.maxhp;
+      B.forEach((c,k)=>{const s=st[k];if(c.driver!=='npc')return;%s
+        if(s.ix!==c.idx){s.ix=c.idx;s.mx=s.mn=lat;s.dir=0;}else if(t>12&&t<L-12){if(lat>s.mx)s.mx=lat;if(lat<s.mn)s.mn=lat;
+          if(s.dir>=0&&lat<s.mx-1.5){if(s.dir===1)s.sw++;s.dir=-1;s.mn=lat;}else if(s.dir<=0&&lat>s.mn+1.5){if(s.dir===-1)s.sw++;s.dir=1;s.mx=lat;}}
+        s.v=Math.max(s.v,c.v);s.rx=Math.min(s.rx,c.g.rotation.x);s.rz=Math.max(s.rz,Math.abs(c.g.rotation.z));});}
+    return st.map(s=>({sw:s.sw,v:+s.v.toFixed(1),rx:+s.rx.toFixed(2),rz:+s.rz.toFixed(2)}))})()"""%(BIKES,SEG))
+  check('車線をまたいで大きく蛇行する（同じ道の上で左右に1.5m以上の切り返し3回以上が3台以上）',sum(1 for s in m if s['sw']>=3)>=3,m)
+  check('急加速する（速さ20超）',max(s['v'] for s in m)>20,[s['v'] for s in m])
+  check('ウイリーする（前輪を上げる rotation.x < -0.2）',min(s['rx'] for s in m)<-.2,[s['rx'] for s in m])
+  check('曲がるときに大きく傾く（|rotation.z| > 0.25）',max(s['rz'] for s in m)>.25,[s['rz'] for s in m])
+  # 道の途中（角から遠い所）で1台の正面12mに止まった車を置く → 止まらず、車体を重ねずに横からすり抜けて追い越す
+  o=await g.E("""(()=>{const G=__G,P=G.P;const B=%s;let c=null;
+    for(let k=0;k<600&&!c;k++){__step(33);P.hp=G.S.maxhp;for(const b of B){const c0=b;{const c=c0;%s if(t>15&&t+40<L&&c.v>10){window.__ob={c,fx,fz};break;}}}if(window.__ob)c=window.__ob.c;}
+    if(!c)return null;const {fx,fz}=window.__ob;const pk=G.spawnCar(c.x+Math.sin(c.a)*12,c.z+Math.cos(c.a)*12,Math.atan2(fx,fz),'sedan',{parked:true});const H=G.carHalf(pk);let mn=1e9,clr=1e9;
+    for(let i=0;i<90;i++){__step(33);P.hp=G.S.maxhp;mn=Math.min(mn,c.v);const dx=c.x-pk.x,dz=c.z-pk.z,f=dx*Math.sin(pk.a)+dz*Math.cos(pk.a),l=Math.abs(dx*Math.cos(pk.a)-dz*Math.sin(pk.a));if(Math.abs(f)<H.z+.6)clr=Math.min(clr,l-H.x);}
+    const past=(c.x-pk.x)*fx+(c.z-pk.z)*fz;G.removeCar(pk);delete window.__ob;return {mn:+mn.toFixed(1),past:+past.toFixed(1),clr:+clr.toFixed(2)}})()"""%(BIKES,SEG))
+  check('前の止まった車の後ろで止まらず、車体を重ねずに横からすり抜けて追い越す（最低速度8以上）',o and o['mn']>=8 and o['past']>2 and o['clr']>.3,o)
+  # 1台を止める（体力0）→ 止まって、傾き・前輪上げも戻る
+  s=await g.E("""(()=>{const G=__G,P=G.P;const c=%s[0];if(!c)return null;c.hp=0;for(let i=0;i<60;i++){__step(33);P.hp=G.S.maxhp;}
+    return {drv:c.driver,v:+c.v.toFixed(2),rx:c.g.rotation.x,rz:c.g.rotation.z,y:c.g.position.y}})()"""%BIKES)
+  check('止めたバイクは止まり、傾きと前輪上げが戻る',s and s['drv'] is None and abs(s['v'])<.5 and s['rx']==0 and s['rz']==0 and s['y']==0,s)
   check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
   await g.close()
 
