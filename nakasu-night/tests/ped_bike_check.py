@@ -17,7 +17,8 @@ def check(name,cond,info=''):
 def roads_js():
   """ソースの ROADS の式をそのまま window.__RD に入れる（作りに頼らず、車道の上かどうかを数えるため）"""
   m=re.search(r'const ROADS=(\[.*?\]);',SRC,re.S)
-  return '(()=>{const XMIN=-760,XMAX=400,ZMIN=-600,ZMAX=760;window.__RD='+m.group(1)+';return __RD.length})()'
+  b=re.search(r'const XMIN=[^;]*;',SRC).group(0)  # 世界の端はソースから読む（2026年12月22日に東を千代まで広げた）
+  return '(()=>{'+b+'window.__RD='+m.group(1)+';return __RD.length})()'
 def game(p,st=None,**kw):
   """st を指定すると、第三部以降のその章の手前のセーブ（第二部クリア済み）で開く"""
   if st is None:T.INIT=T.INIT0
