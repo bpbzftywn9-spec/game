@@ -1337,7 +1337,7 @@ const LSRC=[],LAMPS=[],RSRC=[],LCONE=[];const SIGNGEO={};
 // 看板を置く（板の厚みの箱つき）。dbl＝壁から突き出す看板で、両面に文字を出す
 const addSign=(text,col,vert,x,y,z,ry,w,h,dbl)=>{const s=signTex(text,col,vert);const nx=Math.sin(ry),nz=Math.cos(ry);if(s.lit&&y<12&&Math.random()<.5)LSRC.push({x:x+nx*1.5,y,z:z+nz*1.5,c:parseInt(col.slice(1),16),i:1.6,sg:1});
   if(s.lit&&y<24)RSRC.push({x:x+nx*.4,y,z:z+nz*.4,w:Math.max(.6,Math.min(dbl?.8:w,5)),c:parseInt(col.slice(1),16),i:y>12?.7:1});
-  const push=g=>(SIGNGEO[s.key]||(SIGNGEO[s.key]={s,g:[]})).g.push(g);
+  const sk=s.key+(x>=CORE.x1?'@E':''),push=g=>(SIGNGEO[sk]||(SIGNGEO[sk]={s,g:[]})).g.push(g);/* 千代（石堂川より東）の看板は別にまとめる。まとめた範囲が千代まで広がると、天神・中洲で画面の外の看板まで描いてしまう */
   if(dbl){for(const sd of [1,-1]){const g=new THREE.PlaneGeometry(w,h);g.rotateY(ry+(sd<0?Math.PI:0));g.translate(x+nx*.13*sd,y,z+nz*.13*sd);push(g);}addGeo('sgnbox',boxGeo(w+.08,h+.08,.24,x,y,z,ry));}
   else{const g=new THREE.PlaneGeometry(w,h);g.rotateY(ry);g.translate(x+nx*.1,y,z+nz*.1);push(g);addGeo('sgnbox',boxGeo(w+.08,h+.08,.18,x,y,z,ry));}
 };
@@ -1621,7 +1621,7 @@ function buildWorld(){RESERVE.push({x0:-178.7,x1:-176.2,z0:-88,z1:-84});/* 天�
   for(const kk in GEO){const k=kk.split('@')[0];const isB=k[0]==='b'&&k.length<=3&&!MATS[k];const mat=isB?BMATS[+k.slice(1)]:MATS[k];if(!mat)continue;if(isB||WALLK.has(k))wallAO(mat);const me=new THREE.Mesh(mergeGeos(GEO[kk]),mat);const reg=kk.split('@')[1];if(isB||k==='wall'||k==='deck'||k==='deck2'||k==='vend'||k==='trunk'||k==='leaf'||k==='pole'){me.castShadow=true;me.receiveShadow=true;}if(k==='road'||k==='line'||k==='curb')me.receiveShadow=true;if(k==='upole'||k==='roof'||k==='stair'||k==='side1'||k==='side2'||k==='side3'||k==='glass'||k==='glass2'||k==='house'||k==='nsign1'||k==='nsign2'||k==='dept'||k==='apt'||k==='apt2'||k==='wood'||k==='tile'||k==='mallA'||k==='mallB'||k==='mallC'||k==='verm'||k==='roofT'||k==='stone'){me.castShadow=true;me.receiveShadow=true;}
     if(reg&&me.castShadow){me.castShadow=false;(REGM[reg]||(REGM[reg]=[])).push(me);}if(reg)(REGALL[reg]||(REGALL[reg]=[])).push(me);scene.add(me);}
   buildWet(WT2);
-  const sk=Object.keys(SIGNGEO);for(const k of sk){const e=SIGNGEO[k];e.mesh=new THREE.Mesh(mergeGeos(e.g),e.s.m);scene.add(e.mesh);}
+  const sk=Object.keys(SIGNGEO);for(const k of sk){const e=SIGNGEO[k];e.mesh=new THREE.Mesh(mergeGeos(e.g),e.s.m);if(k.endsWith('@E'))(REGALL.E||(REGALL.E=[])).push(e.mesh);scene.add(e.mesh);}
   flickerMats=sk.filter(k=>SIGNGEO[k].s.st==='neon').slice(0,6).map(k=>SIGNGEO[k].s.m);
   // rooms
   buildRoom(ROOMS.snack);buildRoom(ROOMS.bar);buildRoom(ROOMS.yahman);buildRoom(ROOMS.izakaya);buildRoom(ROOMS.club);for(const k of ['gIzakaya','gBar','gSnack','gRamen','gCafe','gShop','mall','dept','hbar','gSake','conv','casino','canal','chika'])buildRoom(ROOMS[k]);buildCasinoFront();buildStRooms();
