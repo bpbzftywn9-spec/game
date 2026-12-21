@@ -5,6 +5,7 @@
 # - ped ：通行人のうち車道（ROADS の四角）の上にいる割合が 0.05 以下（直す前は 0.15〜0.22）。歩く人の数は今まで通り。
 # - ch3 ：第十一部 第三章の敵が体力156・パンチ14（倍率込み）、3人が同時に詰めて殴りかかる、白バイ隊員 村上の手助けは半分。
 # - bike：第十一部 第二章の暴走バイクが蛇行・急加速・ウイリー・傾き・止まった車のすり抜け。止めたら普通に止まる。
+# - snd ：暴走バイクの排気音。近い2台だけ・速さで高さ・空ぶかし・こだま・消音や遠い時や止めた時は鳴らない。
 import asyncio, os, json, sys, re
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import car_look_check as T
@@ -94,7 +95,7 @@ async def t_bike(p):
   # 道の途中（角から遠い所）で1台の正面12mに止まった車を置く → 止まらず、車体を重ねずに横からすり抜けて追い越す
   o=await g.E("""(()=>{const G=__G,P=G.P;const B=%s;let c=null;
     for(let k=0;k<600&&!c;k++){__step(33);P.hp=G.S.maxhp;for(const b of B){const c0=b;{const c=c0;%s if(t>15&&t+40<L&&c.v>10){window.__ob={c,fx,fz};break;}}}if(window.__ob)c=window.__ob.c;}
-    if(!c)return null;const {fx,fz}=window.__ob;const pk=G.spawnCar(c.x+Math.sin(c.a)*12,c.z+Math.cos(c.a)*12,Math.atan2(fx,fz),'sedan',{parked:true});const H=G.carHalf(pk);let mn=1e9,clr=1e9;
+    if(!c)return null;const {fx,fz}=window.__ob;const pk=G.spawnCar(c.x+Math.sin(c.a)*12,c.z+Math.cos(c.a)*12,Math.atan2(fx,fz),'sedan',{parked:true});pk.keep=true;/* 主人公から190m より遠い車は消されるので残す */const H=G.carHalf(pk);let mn=1e9,clr=1e9;
     for(let i=0;i<90;i++){__step(33);P.hp=G.S.maxhp;mn=Math.min(mn,c.v);const dx=c.x-pk.x,dz=c.z-pk.z,f=dx*Math.sin(pk.a)+dz*Math.cos(pk.a),l=Math.abs(dx*Math.cos(pk.a)-dz*Math.sin(pk.a));if(Math.abs(f)<H.z+.6)clr=Math.min(clr,l-H.x);}
     const past=(c.x-pk.x)*fx+(c.z-pk.z)*fz;G.removeCar(pk);delete window.__ob;return {mn:+mn.toFixed(1),past:+past.toFixed(1),clr:+clr.toFixed(2)}})()"""%(BIKES,SEG))
   check('前の止まった車の後ろで止まらず、車体を重ねずに横からすり抜けて追い越す（最低速度8以上）',o and o['mn']>=8 and o['past']>2 and o['clr']>.3,o)
@@ -105,8 +106,41 @@ async def t_bike(p):
   check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
   await g.close()
 
+async def t_snd(p):
+  g=await game(p,st=41,w=390,h=700).open()
+  r=await story(g,BIKES+".length>=5")
+  check('第十一部 第二章が始まる（音のテスト）',r and r[0]==41,r)
+  if not r:await g.close();return
+  await g.E("document.getElementById('bMute').click();document.getElementById('bMute').click();")
+  SND="(()=>{const G=__G,S=G.BSND;return S?{n:S.v.filter(v=>v.tg>0).length,v:S.v.map(v=>({tg:+v.tg.toFixed(3),tf:+v.tf.toFixed(1),car:G.cars.indexOf(v.car)})),echo:S.echo?{delay:S.echo.delay,fb:S.echo.fb}:null}:null})()"
+  NEAR="""(()=>{const G=__G,P=G.P;const B=%s;const c=B[0];P.x=c.x+Math.cos(c.a)*5;P.z=c.z-Math.sin(c.a)*5;P._lx=P.x;P._lz=P.z;
+    B.slice(1).forEach((b,k)=>{b.x=c.x-Math.sin(c.a)*(4+k*3);b.z=c.z-Math.cos(c.a)*(4+k*3);b.a=c.a;});for(let i=0;i<15;i++){__step(33);P.hp=G.S.maxhp;}
+    const d=B.map(b=>Math.hypot(b.x-P.x,b.z-P.z));return {near:G.cars.indexOf(B[d.indexOf(Math.min(...d))]),d:d.map(x=>+x.toFixed(1))}})()"""%BIKES
+  q=await g.E(NEAR);sd=await g.E(SND)
+  check('近くに5台いても鳴らすのは2台まで、いちばん近いバイクの音は大きい',sd and sd['n']<=2 and any(v['car']==q['near'] and v['tg']>.05 for v in sd['v']),(q,sd))
+  check('ビルに反響するこだま（ディレイ 0.15〜0.3秒・はね返り 0.3〜0.45）',sd and sd['echo'] and .15<=sd['echo']['delay']<=.3 and .3<=sd['echo']['fb']<=.45,sd and sd['echo'])
+  # 1台に横から5mでついて走り、速さと音の高さを集める（空ぶかしも数える）
+  f=await g.E("""(()=>{const G=__G,P=G.P,S=G.BSND;const c=%s[0];const xs=[];let rev=0;for(let i=0;i<300;i++){P.x=c.x+Math.cos(c.a)*5;P.z=c.z-Math.sin(c.a)*5;P._lx=P.x;P._lz=P.z;__step(33);P.hp=G.S.maxhp;
+      const v=S.v.find(v=>v.car===c);if(v&&v.tg>0){xs.push([c.v,v.tf]);if(v.rev>0)rev++;}}
+    xs.sort((a,b)=>a[0]-b[0]);const k=Math.floor(xs.length/3);const m=a=>a.reduce((s,x)=>s+x[1],0)/Math.max(1,a.length);
+    return {n:xs.length,lo:+m(xs.slice(0,k)).toFixed(1),hi:+m(xs.slice(-k)).toFixed(1),vlo:xs.length?xs[0][0]:0,vhi:xs.length?xs[xs.length-1][0]:0,rev}})()"""%BIKES)
+  check('速いほど排気音が高い',f['n']>100 and f['hi']>f['lo']+8,f)
+  check('ときどき空ぶかし（音が一瞬高くなる）',f['rev']>0,f)
+  await g.E("document.getElementById('bMute').click();for(let i=0;i<10;i++)__step(33)")
+  sd=await g.E(SND);check('消音にすると鳴らない',sd and all(v['tg']==0 for v in sd['v']),sd)
+  await g.E("document.getElementById('bMute').click();for(let i=0;i<10;i++)__step(33)")
+  await g.E("(()=>{const G=__G,P=G.P;const B=%s;const c=B[0];P.x=c.x+Math.cos(c.a)*5;P.z=c.z-Math.sin(c.a)*5;P._lx=P.x;P._lz=P.z;c.hp=0;for(let i=0;i<20;i++){__step(33);P.hp=G.S.maxhp;}return 1})()"%BIKES)
+  sd=await g.E("(()=>{const G=__G;const c=G.cars.find(c=>c.kind==='moto'&&c.hp<=0&&c.driver===null&&c.npcRider==null&&!c.dead);if(!c)return null;return G.BSND.v.some(v=>v.car&&v.car===c&&v.tg>0)})()")
+  check('止めたバイクは鳴らない',sd is False,sd)
+  await g.E("(()=>{const G=__G,P=G.P;P.x+=150;P._lx=P.x;for(let i=0;i<15;i++){__step(33);P.hp=G.S.maxhp;}return 1})()")
+  sd=await g.E(SND);check('150m 離れると聞こえない',sd and all(v['tg']==0 for v in sd['v']),sd)
+  await g.E("(()=>{const G=__G,P=G.P;P.x-=150;P._lx=P.x;for(const c of %s)G.removeCar(c);for(let i=0;i<15;i++){__step(33);P.hp=G.S.maxhp;}return 1})()"%BIKES)
+  sd=await g.E(SND);check('バイクがいなくなると鳴らない',sd and all(v['tg']==0 for v in sd['v']),sd)
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
 async def main():
-  want=sys.argv[1:] or ['ped']
+  want=sys.argv[1:] or ['ped','ch3','bike','snd']
   async with async_playwright() as p:
     for name in want:
       print('==',name,flush=True);await globals()['t_'+name](p)

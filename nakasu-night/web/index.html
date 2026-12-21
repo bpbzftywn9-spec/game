@@ -3956,13 +3956,32 @@ function carPhys(c,dt){const ox=c.x,oz=c.z;c.x+=Math.sin(c.a)*c.v*dt;c.z+=Math.c
   for(let it=0;it<2;it++){const rh=railHit(c);if(!rh)break;c.x+=rh.nx*(rh.o+.01);c.z+=rh.nz*(rh.o+.01);if(it)continue;
     if(Math.abs(c.v)>7&&c.driver==='player'&&!(c.ccd>S.t)){c.ccd=S.t+.5;SFX.crash();shake=Math.max(shake,.25);c.hp-=Math.abs(c.v)*.5;burst(c.x+rh.nx*-1,.8,c.z+rh.nz*-1,6,0xffffff,5,.4,8,.3);}
     const f=Math.abs(Math.sin(c.a)*rh.nx+Math.cos(c.a)*rh.nz);c.v*=1-.6*f;c.railT=S.t;}
-  c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.a;c.g.rotation.z=c.driver==='player'?(c.bike?clamp(-c.steer*c.v*.03,-.55,.55):clamp(-c.steer*c.v*.004,-.05,.05)):0;if(c.bike&&c.driver==='player')updRider(c);}
+  const sk=c.stunt&&c.driver==='npc';c.g.position.set(c.x,sk?Math.sin(c.wh||0)*(c.len||1.2)*.5:0,c.z);c.g.rotation.y=c.a;c.g.rotation.x=sk?-(c.wh||0):0;c.g.rotation.z=c.driver==='player'?(c.bike?clamp(-c.steer*c.v*.03,-.55,.55):clamp(-c.steer*c.v*.004,-.05,.05)):sk?c.lean||0:0;if(c.bike&&c.driver==='player')updRider(c);}
 function driveNPC(c,dt){const p=c.path;const B=p[c.idx],A=p[(c.idx-1+p.length)%p.length];let fx=B[0]-A[0],fz=B[1]-A[1];const L=Math.hypot(fx,fz)||1;fx/=L;fz/=L;
+  if(c.stunt){stuntDrive(c,dt,A,B,fx,fz,L);return;}
   const tx=B[0]+fz*c.lane,tz=B[1]-fx*c.lane;const ta=Math.atan2(tx-c.x,tz-c.z);c.a=lerpAng(c.a,ta,Math.min(1,dt*2.2));
   let vt=c.bus?8:c.fast?17:11;const sa=Math.sin(c.a),ca=Math.cos(c.a);
   const obs=(o,r)=>{const dx=o.x-c.x,dz=o.z-c.z;const f=dx*sa+dz*ca;const l=Math.abs(dx*ca-dz*sa);const gap=(o.len||1.8)+(c.len||2.2);if(f>0&&f<r+gap&&l<2.2)vt=Math.min(vt,Math.max(0,(f-gap)*1.5));};
   for(const o of cars)if(o!==c)obs(o,10);if(!P.car)obs(P,9);for(const a of actors)if(!a.down&&a.type==='ped'&&Math.abs(a.x-c.x)<10&&Math.abs(a.z-c.z)<10)obs(a,7);
   c.v+=(vt-c.v)*Math.min(1,dt*(vt<c.v?3:1.2));if(Math.hypot(tx-c.x,tz-c.z)<5)c.idx=(c.idx+1)%p.length;}
+/* 暴走バイク（第十一部 第二章）の派手な動き（2026年12月21日、オーナーの指示「暴走するバイクをもっと派手な動きにして」）。暴走は迷惑な行為として描く。
+   車線をまたぐ蛇行・ときどき急加速（後輪から白い煙）・ウイリー・前の車は減速せずに横へすり抜け・カーブで深く傾く。人と歩いている主人公の前では今まで通り減速する */
+function stuntDrive(c,dt,A,B,fx,fz,L){const p=c.path;if(c.ph===undefined){c.ph=rand(0,TAU);c.bT=rand(1,3);c.whT=rand(1.5,4);c.wh=0;c.whOn=0;c.boost=0;c.lean=0;}
+  const sa=Math.sin(c.a),ca=Math.cos(c.a),t=(c.x-A[0])*fx+(c.z-A[1])*fz;
+  let dv=null,best=22;for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dz=o.z-c.z;if(Math.abs(dx)>20||Math.abs(dz)>20)continue;const f=dx*sa+dz*ca,l=Math.abs(dx*ca-dz*sa);
+    if(f>0&&f<best&&l<2.6){best=f;const lo=(o.x-A[0])*fz-(o.z-A[1])*fx;dv=clamp(lo>=c.lane?lo-3.6:lo+3.6,-1,5.6);}}
+  const lane=dv!==null?dv:c.lane+Math.sin(S.t*1.4+c.ph)*2.3;const ah=Math.min(L,Math.max(0,t)+(dv!==null?6:9));const tx=A[0]+fx*ah+fz*lane,tz=A[1]+fz*ah-fx*lane;
+  const a0=c.a,ta=Math.atan2(tx-c.x,tz-c.z);c.a=lerpAng(c.a,ta,Math.min(1,dt*(dv!==null?5:3.2)));
+  c.bT-=dt;if(c.bT<=0&&c.boost<=0){c.boost=rand(1,1.5);c.bT=rand(2.5,5);burst(c.x-sa*.7,.3,c.z-ca*.7,5,0xe8e8e8,2,1,-1,.9,true);}
+  if(c.boost>0){c.boost-=dt;if(Math.random()<dt*14)burst(c.x-sa*.7,.3,c.z-ca*.7,1,0xdedede,1.4,.9,-1,.8,true);}
+  let vt=c.boost>0?25:19;if(dv===null&&Math.abs(angDiff(c.a,ta))>.6)vt=Math.min(vt,14);/* 角の手前では少し落とす */
+  const obs=(o,r)=>{const dx=o.x-c.x,dz=o.z-c.z;const f=dx*sa+dz*ca;const l=Math.abs(dx*ca-dz*sa);const gap=(o.len||1.8)+(c.len||2.2);if(f>0&&f<r+gap&&l<1.6)vt=Math.min(vt,Math.max(0,(f-gap)*1.5));};
+  if(!P.car)obs(P,9);for(const a of actors)if(!a.down&&a.type==='ped'&&Math.abs(a.x-c.x)<10&&Math.abs(a.z-c.z)<10)obs(a,7);
+  c.v+=(vt-c.v)*Math.min(1,dt*(vt<c.v?3:c.boost>0?2.6:1.2));
+  const yr=angDiff(a0,c.a)/Math.max(dt,1e-3);c.lean+=(clamp(-Math.atan(c.v*yr/9.8)*1.3,-.62,.62)-c.lean)*Math.min(1,dt*6);
+  c.whT-=dt;if(c.whT<=0&&c.whOn<=0&&Math.abs(c.lean)<.2&&c.v>12&&dv===null){c.whOn=rand(1.2,2);c.whT=rand(3.5,7);}
+  if(c.whOn>0)c.whOn-=dt;const wt=c.whOn>0?.42:0;c.wh+=(wt-c.wh)*Math.min(1,dt*(wt>c.wh?4:6));
+  if(t>L-4||Math.hypot(tx-c.x,tz-c.z)<5&&ah>=L)c.idx=(c.idx+1)%p.length;}
 function drivePolice(c,dt){if(c.leave){c.v+=(14-c.v)*dt;if(c.railT>S.t-.1)c.a+=dt*1.5;return;}const T=P.car||P;const d=dist(c,T);let tx=T.x,tz=T.z;if(!P.car&&!S.room){const q=roadPt(P.x,P.z,2.4);if(q&&q.d<40){tx=q.x;tz=q.z;}}const dT=Math.hypot(tx-c.x,tz-c.z);const ta=Math.atan2(tx-c.x,tz-c.z);
   if(c.rev>0){c.rev-=dt;c.v+=(-7-c.v)*dt*3;c.a+=dt*1.2;return;}
   c.a=lerpAng(c.a,ta,Math.min(1,dt*(c.v>0?1.9:0)));const vt=P.car?22:(d<10||dT<3?0:dT<10?6:15);c.v+=(vt-c.v)*Math.min(1,dt*1.3);
@@ -5671,9 +5690,9 @@ ST[11]=[
   stDone('夜の警固公園に、全身青の集団。地元の人が不安の声','@天神の夜回り');},
  async tok=>{const q=stLoc();const o=npc('oldman',q.x+1.4,q.z+.6,0,'バイク屋の親父');o.m=true;await talk([['バイク屋の親父','あんたが乗るなら、これを使え。……暴走族を止めるためなら、うちのバイクも本望や。']]);removeActor(o);if(tok!==runToken)return;
   giveCar({x:q.x+3,z:q.z+3},'moto');const B=[];const pts=[[-60,-100+3.4,Math.PI/2,1],[60,-100+3.4,Math.PI/2,1],[140-3.4,-20,0,2],[60,90-3.4,-Math.PI/2,3],[-110+3.4,0,Math.PI,0]];
-  for(const [x,z,a,idx] of pts){const c=spawnCar(x,z,a,'moto',{path:PATHS[0],idx,lane:3.4,v:14});STCARS.push(c);c.keep=true;c.noEnter=true;c.target=true;c.fast=true;c.hp=45;c.track=true;blueRider(c);B.push(c);}
+  for(const [x,z,a,idx] of pts){const c=spawnCar(x,z,a,'moto',{path:PATHS[0],idx,lane:3.4,v:14});STCARS.push(c);c.keep=true;c.noEnter=true;c.target=true;c.fast=true;c.hp=45;c.track=true;c.stunt=true;c.g.rotation.order='YXZ';blueRider(c);B.push(c);}
   toast('ヒント：バイクに乗って、暴走するバイクに横から当てて止めろ',3.2);
-  await waitUntil(()=>{const live=B.filter(c=>c.hp>0);for(const c of B)if(c.hp<=0&&c.driver){c.driver=null;c.target=false;c.v=0;if(c.npcRider){c.g.remove(c.npcRider);rigRelease(c.npcRider);c.npcRider=null;}toast('1台止めた！',1.2);}
+  await waitUntil(()=>{const live=B.filter(c=>c.hp>0);for(const c of B)if(c.hp<=0&&c.driver){c.driver=null;c.target=false;c.v=0;c.stunt=false;if(c.npcRider){c.g.remove(c.npcRider);rigRelease(c.npcRider);c.npcRider=null;}toast('1台止めた！',1.2);}
     if(!live.length)return true;let n=live[0],bd=1e9;for(const c of live){const d=dist(P,c);if(d<bd){bd=d;n=c;}}if(S.goal!==n){setGoal(n,`暴走するバイクを止めろ（残り ${live.length}台）`);S.goal.track=true;}return false;});
   if(tok!==runToken)return;setGoal(null,'');if(P.car)exitCar(true);await talk([['白バイ隊員 村上（無線）','五台とも止まりました！ 逃げた連中は、中洲のほうへ……！']]);if(tok!==runToken)return;
   stDone('天神〜博多の大通りで暴走していたバイク、次々に止められる','@博多っ子速報');},
