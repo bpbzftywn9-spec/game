@@ -520,3 +520,4 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - テスト：`tests/chiyo_check.py`（`wanted` 5項目・`area` 17項目・`kai` 15項目。`python3 tests/chiyo_check.py [wanted|area|kai]`、なしは全部）。`tests/ped_bike_check.py` は世界の端をソースから読むようにした（前は `XMAX=400` を直書き）。
   - 結果：chiyo_check 37/37、perf 13/13、perf2 13/13（街で描く回数 616回・三角形 約125万。900回以下）、store_mock 43/43、flows 15/15、fullmap 12/12、chika 16/16、casino 24/24、car_look 37/37、car_rope 18/18、combat 7/7、ped_bike 28/28、story_3_15（START=40 END=45）4/4。ページのエラーなし。スクリーンショット（390×844）で県庁・東公園・崇福寺・千鳥橋・地下鉄の入口・買取り屋・査定の画面を確かめた。
   - まだ公開していない（公開はオーナーの承認後）。
+  - 公開（2026年12月22日 05:06 JST、オーナーの承認「公開してよい。」）：`claude/gta6-yakuza-mobile-game-yoz8wt` に反映（0200671）。本番の確認：https://nakasu-night.com/ のページが手元の `web/index.html` と1バイトも違わず同じ（「くるま買取 千代屋」を含む）。
