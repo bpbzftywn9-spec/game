@@ -570,8 +570,8 @@ const REGM={};let regNow='';// 広げた地区の影：その地区にいると�
 const REGALL={},REGBOX={E:{x0:400,x1:700,z0:-480,z1:470}};/* 千代（2026年12月22日）：カメラの届く330mより遠い時は千代の形を描かない（天神・中洲で描く回数を増やさない。地区の形が大きく、カメラの範囲の判定だけでは外れないため） */
 function updRegVis(){for(const k in REGBOX){const A=REGALL[k];if(!A)continue;const b=REGBOX[k],dx=Math.max(b.x0-P.x,0,P.x-b.x1),dz=Math.max(b.z0-P.z,0,P.z-b.z1),on=!S.room&&dx*dx+dz*dz<330*330;if(A[0].visible===on)continue;for(const m of A)m.visible=on;}}
 function updRegShadow(){const r=S.room?'':geoTile(P.x,P.z).slice(1);if(r===regNow)return;regNow=r;for(const k in REGM){const on=k===r;for(const m of REGM[k])m.castShadow=on;}}
-const GEO={};const geoTile=(x,z)=>x>CORE.x0&&x<CORE.x1&&z>CORE.z0&&z<CORE.z1?'':x>=CORE.x1?'@E':z<CORE.z0?(x<-400?'@NW':'@N'):x<CORE.x0?(z>CORE.z1?'@SW':'@W'):'@S';// 広げた地区は地区ごとに1つにまとめる（見えない地区は描かない。描く回数を増やしすぎない）
-const addGeo=(key,g)=>{const p=g.attributes.position,k=key+geoTile(p.getX(0),p.getZ(0));(GEO[k]||(GEO[k]=[])).push(g);};
+const GEO={};const geoTile0=(x,z)=>x>CORE.x0&&x<CORE.x1&&z>CORE.z0&&z<CORE.z1?'':z<CORE.z0?(x<-400?'@NW':'@N'):x<CORE.x0?(z>CORE.z1?'@SW':'@W'):'@S',geoTile=(x,z)=>x>=CORE.x1?'@E':geoTile0(x,z);// 広げた地区は地区ごとに1つにまとめる（見えない地区は描かない。描く回数を増やしすぎない）
+const addGeo=(key,g)=>{const p=g.attributes.position;let t=geoTile(p.getX(0),p.getZ(0));if(t==='@E')for(let i=1;i<p.count;i++)if(p.getX(i)<CORE.x1-.5){t=geoTile0(p.getX(0),p.getZ(0));break;}/* 千代（@E）は石堂川より東だけの形。博多側にかかる道や地面は前と同じ地区（遠くで消さない） */const k=key+t;(GEO[k]||(GEO[k]=[])).push(g);};
 const geoAll=base=>Object.keys(GEO).filter(k=>k===base||k.startsWith(base+'@')).flatMap(k=>GEO[k]);
 function boxGeo(w,h,d,x,y,z,ry){const g=new THREE.BoxGeometry(w,h,d);if(ry)g.rotateY(ry);g.translate(x,y,z);return g;}
 

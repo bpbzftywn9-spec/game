@@ -69,6 +69,10 @@ async def t_area(p):
   await g.step(40)
   hud=await g.E("[document.getElementById('arealb').textContent,document.querySelector('#areaname .a').textContent,document.querySelector('#areaname .e').textContent]")
   check('千代に立つと地名「千代」とエリア名「千代エリア／CHIYO」が出る',hud[0]=='千代' and hud[1]=='千代エリア' and hud[2]=='CHIYO',hud)
+  g2=await T.Game(p,w=390,h=700).open(play=False)  # 遊び始めると形の手元の写しを捨てるので、始める前に調べる
+  w=await g2.E("(()=>{const o=[];for(const m of __G.REGALL.E||[]){const g=m.geometry;g.computeBoundingBox();if(g.boundingBox.min.x<399)o.push([Math.round(g.boundingBox.min.x),Math.round(g.boundingBox.max.x)]);}return o})()")
+  await g2.close()
+  check('千代の地区「@E」の形は石堂川より東だけ（博多側の道や地面が混ざると、中洲で消えてしまう）',w==[],w)
   # 千代の形は、見えない所（カメラの届く330mより遠い）では描かない。天神・中洲で描く回数を増やさない
   v=await g.E("(()=>{const G=__G,A=G.REGALL&&G.REGALL.E;if(!A)return null;const on=()=>A.filter(m=>m.visible).length;const r={n:A.length,chiyo:on()};"
     "for(const [k,x,z] of [['tenjin',-110,-20],['nakasu',30,0],['nakasu_ne',68,-100]]){G.P.x=x;G.P.z=z;G.P._lx=x;G.P._lz=z;G.setYaw(Math.PI/2);for(let i=0;i<5;i++)__step(33);r[k]=on();}"
