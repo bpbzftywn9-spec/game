@@ -6423,6 +6423,10 @@ function frame(now){requestAnimationFrame(frame);const iv=1000/fpsCap();if(now-l
   Music.update(rdt);bgmTick();Ads.tick();Daily.tick();updVisBanner(rdt);updCamera(rdt);if(composer&&Q>0){finalPass.uniforms.time.value=(now/1000)%10;composer.render(rdt);}else R.render(scene,cam);
   if(snapCb){const cb=snapCb;snapCb=null;let url='';try{const src=R.domElement,sz=Math.min(src.width,src.height),c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(src,(src.width-sz)/2,(src.height-sz)/2,sz,sz,0,0,320,320);url=c.toDataURL('image/jpeg',.72);}catch(e){}cb(url);}}
 
+// ---- 裏ストーリー 留置場の二十日（2026年12月22日、オーナーの指示「この設計で作って公開して」）----
+/* からくり箱の10の並び。tools/karakuri_gen.py で作り、tests/karakuri_check.py で最短の手数（min）を確かめた。K=鍵2×2 V=縦1×2 B=横2×1 S=1×1、小文字はその駒の残りのマス、.=空き */
+const KARA=[{"w":4,"h":5,"b":".VBbSvSV.BbvKkVVkkvv","min":12},{"w":4,"h":5,"b":"SSVVVVvvvvKk.VkkSvS.","min":20},{"w":4,"h":5,"b":"BbVV.SvvKk..kkVVSSvv","min":30},{"w":4,"h":5,"b":"KkVVkkvvBbV.SSvV..Sv","min":40},{"w":4,"h":5,"b":"SSKkSSkkV.BbvSSVBb.v","min":50},{"w":4,"h":5,"b":"Bb.SVSBbvKkVSkkv.BbS","min":60},{"w":4,"h":5,"b":"KkVVkkvvBb.SVS.SvSBb","min":80},{"w":4,"h":5,"b":"S.Kk.SkkVSSVvBbvBbBb","min":88},{"w":4,"h":5,"b":"SS.VSKkvVkkSvBbV.Bbv","min":95},{"w":4,"h":5,"b":"V.KkvSkkBbSVSBbvBbS.","min":120}];
+
 // ================= START =================
 polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMaterial({color:0x2a6aff});
 (async()=>{try{// 看板に使う文字だけ、フォントを先に読み込む（読み込めなければ端末の文字で描く）
