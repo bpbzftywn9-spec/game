@@ -372,6 +372,7 @@ body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{dis
 <div class="ov" id="choice" style="z-index:38;background:rgba(0,0,0,.55)"><div class="panel"><h3 class="dg" id="chq" style="color:#ffd84a;font-size:17px;line-height:1.5"></h3><div id="chl" style="display:flex;flex-direction:column;gap:8px"></div><p class="pnote" id="chm" style="color:#ffb0a0;min-height:1.3em"></p></div></div>
 <div class="ov" id="timing" style="z-index:38;background:rgba(0,0,0,.45)"><div class="panel" style="text-align:center"><h3 class="dg" id="tmh" style="color:#ffd84a;font-size:17px"></h3><div style="position:relative;height:28px;border-radius:14px;background:#2a2433;margin:16px 4px;overflow:hidden"><div id="tmz" style="position:absolute;top:0;bottom:0;background:#3ad07a"></div><div id="tmk" style="position:absolute;top:0;width:8px;height:28px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 8px #fff"></div></div><p class="pnote" id="tmc" style="text-align:center"></p><button class="mbtn pri" id="bTm">今だ！</button></div></div>
 <div class="ov" id="karaov" style="z-index:36;background:rgba(10,7,4,.985);padding:12px 16px;justify-content:flex-start;padding-top:max(14px,env(safe-area-inset-top))"><h3 class="dg" id="karat" style="color:#f0d9a0;font-size:18px;margin:4px 0 2px;letter-spacing:.12em">からくり箱</h3><div id="karam" style="color:#d8c79a;font-size:15px;font-weight:700;margin-bottom:8px">手数 0</div><canvas id="karac" style="touch-action:none;display:block;border-radius:10px"></canvas><p style="color:#bfae84;font-size:12px;line-height:1.5;margin:8px 0 4px">朱い鍵の駒を、下の出口から出す。駒は指でなぞって動かす</p><div style="display:flex;gap:10px;justify-content:center;width:100%"><button class="mbtn" id="bKaraReset" style="width:auto;flex:1;max-width:160px;margin:4px 0;font-size:16px;padding:11px">最初から</button><button class="mbtn" id="bKaraClose" style="width:auto;flex:1;max-width:160px;margin:4px 0;font-size:16px;padding:11px">閉じる</button></div></div>
+<div class="ov" id="uraov" style="z-index:37;background:#000"><div class="dg" style="color:#cfc6b0;font-size:15px;letter-spacing:.35em">裏ストーリー</div><div class="dg" style="color:#fff;font-size:30px;letter-spacing:.14em;margin:8px 0 20px">留置場の二十日</div><div id="urab" style="display:none;flex-direction:column;align-items:center;width:100%"><p style="color:#cfc6b0;font-size:13px;line-height:1.7;max-width:330px;margin:0 0 10px">博多臨港警察署の留置場へ。二十日のうちに「からくり箱」を十箱開ければ、外に出られる。</p><button class="mbtn" id="bUraGo">裏ストーリーへ進む（留置場へ）</button><button class="mbtn" id="bUraSkip">今回は見送る（¥500）</button><p style="color:#8f8775;font-size:11px;max-width:330px;line-height:1.6;margin-top:6px">見送るには、組の金庫で ¥500（税込）の購入が必要です。</p></div></div>
 <div class="ov" id="kwait" style="z-index:40;background:rgba(0,0,0,.8)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#ffd84a">支払いを待っています</h3><p class="pnote" style="text-align:center">別のタブで支払い画面（Stripe）を開きました。支払いが終わると、ここに反映されます。</p><button class="mbtn" id="bKwaitNo">待つのをやめる</button></div></div>
 <div class="ov" id="barn" style="z-index:39;background:rgba(0,0,0,.78)"><div class="panel" style="text-align:center"><h3 class="dg" style="color:#ffd84a">自分のバーの名前</h3><p class="pnote" style="text-align:center">12文字まで。空のままなら「BAR 鉄二」。</p><input id="barnin" maxlength="12" autocomplete="off" placeholder="BAR 鉄二" style="width:100%;font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff;background:#0008;color:#fff;text-align:center"><div id="barnst" class="pnote" style="text-align:center;color:#ff8a8a;min-height:1.4em"></div><button class="mbtn pri" id="bBarnOk">この名前で開店する</button></div></div>
 <div class="ov" id="casino"><div class="czp" id="czBox"></div></div>
@@ -3542,7 +3543,7 @@ function carShape(pf){if(CARSHAPE[pf])return CARSHAPE[pf];const sp=pf==='sports'
   for(const k in parts){const g=mergeGeos(parts[k]);g.computeBoundingBox();g.computeBoundingSphere();g.userData.keep=1;parts[k]=g;}
   parts.dim={hl,W,ry};return CARSHAPE[pf]=parts;}
 function boxCarMesh(kind){const pf=kind==='sports'?'sports':kind==='van'?'van':'sedan',SH=carShape(pf),{hl,W,ry}=SH.dim,g=new THREE.Group();
-  const col=kind==='van'?0x0b0b0d:kind==='police'?0xf2f2f2:kind==='taxi'?pick([0xf0c020,0x2a6a3a,0xe8e8e8]):kind==='sports'?0xc4101c:kind==='vip'?0x050507:pick([0xd0d0d8,0x1a1a20,0x8a1020,0x203a6a,0xe8e8e8,0x5a5a60,0xc06020,0x2a2a2a]);
+  const col=kind==='van'?0x0b0b0d:kind==='police'?0xf2f2f2:kind==='taxi'?pick([0xf0c020,0x2a6a3a,0xe8e8e8]):kind==='sports'?0xc4101c:kind==='vip'?0x050507:kind==='fukumen'?0x14161a:pick([0xd0d0d8,0x1a1a20,0x8a1020,0x203a6a,0xe8e8e8,0x5a5a60,0xc06020,0x2a2a2a]);
   const paint=std(col,.28,.55,1.4),M={body:paint,lower:std(0x111111,.3,.5),glass:std(0x0a1018,.04,.9,1.8),tire:std(0x0d0d0f,.85,0,.3),rim:std(0x9ca1a8,.34,.6,1.1),trim:std(0x111214,.45,.3),head:bas(0xfff2c0),tail:bas(0xff2020)};
   for(const k in SH){if(k==='dim'||k==='lower'&&kind!=='police')continue;const m=new THREE.Mesh(SH[k],M[k]);m.userData.part=k;m.castShadow=k!=='head'&&k!=='tail';g.add(m);}
   if(kind==='vip')for(const s of [-1,1])box(.02,.035,hl*1.6,std(0xd8b048,.3,.8),s*(W/2+.01),.8,0,g);
@@ -3969,7 +3970,7 @@ function hurtActor(e,dmg,ang,kb,isKick,rk){if(e.dead)return;// 倒した相手�
   else if(e.type==='ped'&&!e.hostile){panic(e);if(e.tough&&e.hp>0){e.hostile=true;toughen(e);e.speed=3.6;toast(pick(['「なんしよっとかキサン！」','「やるんか、こら！」','「痛かろうが！」']),1.6);}else crimeSeen(1);}
   if(e.hp<=0)knockOut(e,ang);}
 /* 倒す（2026年12月12日）：前はその場で真後ろへ7m/sで滑りながら倒れていた。いまは一撃でよろけて2〜3歩下がり（koT 0.3秒）、ひざから崩れる。地面ではすぐ止まる（updActors の摩擦） */
-function knockOut(e,ang){e.fallS=Math.abs(angDiff(e.a,ang+Math.PI))<Math.PI/2?1:-1;const wasDown=e.down;e.dead=true;e.hp=0;e.deadT=0;e.wind=0;e.rush=0;e.getUp=0;e.downT=0;
+function knockOut(e,ang){uraNote(e);e.fallS=Math.abs(angDiff(e.a,ang+Math.PI))<Math.PI/2?1:-1;const wasDown=e.down;e.dead=true;e.hp=0;e.deadT=0;e.wind=0;e.rush=0;e.getUp=0;e.downT=0;
   if(wasDown||e.flying){e.down=true;e.kx=Math.sin(ang)*2;e.kz=Math.cos(ang)*2;}else{e.down=false;e.koT=.3;setReact(e,'heavy');e.kx=Math.sin(ang)*4.2;e.kz=Math.cos(ang)*4.2;}
   if(e.dealer)dealerBounty(e);
   else if(e.hostile&&e.type!=='cop'&&!e.npc){const m=addMoney(e.money,'enemy');toast(`${fmt(m)} 手に入れた`,1.4);SFX.coin();}
@@ -4641,7 +4642,7 @@ const Net={api:(DEV_API||(IS_LOCAL?'':NAKASU_API_URL)).replace(/\/$/,''),ready:f
         if(it.own&&PREM[it.own]){S.own[it.own]=1;equip(it.own,true);names.push(PREM[it.own].n);}
         if(it.chips>0){const exp=it.exp||Date.now()+CHIP_LIFE;if(exp>Date.now()){Casino.addChips(it.chips,exp);names.push('カジノチップ '+cn(it.chips)+' 枚');}}
         if(it.drink&&PREM[it.drink]){names.push(PREM[it.drink].n);const d=it.drink;fx.push(()=>applyDrink(d));}
-        if(it.kinko&&KINKO_ITEMS[it.kinko]){names.push(KINKO_ITEMS[it.kinko].n);got.push(g.orderId);if((it.kinko==='revive_1'&&g.orderId!==Kinko.waitOrder)||it.kinko==='starter'){Kinko.ent.revive_spare=(Kinko.ent.revive_spare|0)+1;Kinko.save();}}
+        if(it.kinko&&KINKO_ITEMS[it.kinko]){names.push(KINKO_ITEMS[it.kinko].n);got.push(g.orderId);if((it.kinko==='revive_1'&&g.orderId!==Kinko.waitOrder)||it.kinko==='starter'){Kinko.ent.revive_spare=(Kinko.ent.revive_spare|0)+1;Kinko.save();}if(it.kinko==='ura_skip'&&g.orderId!==Kinko.waitOrder)fx.push(()=>uraGrant(null));}
         if(it.pass&&KINKO_ITEMS[it.pass]){names.push(KINKO_ITEMS[it.pass].n);got.push(g.orderId);}
         if(it.treat&&VENUES[it.treat]){const V=VENUES[it.treat],n=it.n||V.cust[0];names.push(V.n+'でみんなに奢る');fx.push(()=>treatEffect(V,n,S.venue===it.treat));}}
       S.gotGrants=S.gotGrants.slice(-300);save();await this.saveNow();await this.req('POST','/api/grants/ack',{ids:grants.map(g=>g.id)});
@@ -4857,6 +4858,7 @@ const KINKO_ITEMS={shinogi_x2:{n:'シノギ倍増',yen:790,kind:'buy',d:'ゲー�
   taxi_1:{n:'タクシー回数券（1回）',yen:600,kind:'use',d:'タクシー乗り場やポーズ画面から、行きたいエリアへ1回移動できる。購入日から6か月有効。'},
   taxi_10:{n:'タクシー回数券（10回）',yen:5000,kind:'use',d:'タクシーで10回移動できる。購入日から6か月有効。'},
   taxi_unlimited:{n:'タクシー乗り放題',yen:8000,kind:'buy',d:'タクシーに何回でも乗れる（回数券は減らない）。'},
+  ura_skip:{n:'裏ストーリーを見送る',yen:500,kind:'use',d:'裏ストーリー（逮捕）を見送って、街に戻る。逮捕されたときの画面で買う。'},
   revive_1:{n:'その場で復活',yen:300,kind:'use',d:'倒れた場所で、体力満タンで立ち上がる。お金は減らず、ミッションも続く。倒れたときの画面で買う。'},
   own_bar:{n:'自分のバー開店',yen:6000,kind:'shop',d:'自分のバーを1店開く（1店目はぼったくりバー「BAR 玄」の跡地、2店目からは中洲の空き店舗。最大5店）。常連と売上（ゲームの中のお金だけ。現金や景品には換えられない）が時間で増える。'},
   own_yatai:{n:'自分の屋台開店',yen:1800,kind:'shop',d:'自分の屋台を1軒出す（1軒目は中洲の屋台通りの端、2軒目からは那珂川の向かいの天神側。最大7軒）。話しかけると何度でも体力が全回復。'}};
@@ -4876,7 +4878,7 @@ const MockPay={name:'mock',
 // 別のタブが開けないブラウザでは、今までと同じくページごと支払い画面へ移る（その場で復活だけは、戻るとやり直しになるので移らない）
 const StripePay={name:'stripe',win:null,
   async purchase(id){const w=this.win;this.win=null;const tab=!!(w&&!w.closed);
-    if(!tab&&id==='revive_1')return {ok:false,error:'別のタブが開けませんでした。ポップアップを許可してから、もう一度お試しください'};
+    if(!tab&&(id==='revive_1'||id==='ura_skip'))return {ok:false,error:'別のタブが開けませんでした。ポップアップを許可してから、もう一度お試しください'};
     if(!tab){save();try{await Net.saveNow();}catch(_){}try{sessionStorage.setItem('nakasu_ret',JSON.stringify(retPos()));}catch(_){}}
     let r;try{r=await Net.req('POST','/api/checkout',{product:id,consent:true,lang:'ja',tab});}catch(e){try{w&&w.close();}catch(_){}return {ok:false,error:e.message};}
     if(!tab){toast('決済画面へ移動します…',3);location.href=r.url;return {ok:false,redirect:true};}// 支払いが終わるとゲームに戻り、「つづきから」で受け取れる
@@ -4891,7 +4893,7 @@ const Kinko={mock:storeMockAllowed(location.hostname,location.search)&&!DEV_API,
   provider(){return this.mock?MockPay:StripePay;},
   now(){return Date.now()+this.clockOff;},
   load(){let e=null;try{e=JSON.parse(localStorage.getItem(KINKO_KEY)||'null');}catch(_){}
-    e=Object.assign({shinogi_x2:false,taxi_unlimited:false,taxi_tickets:0,taxi_exp:null,taxi_batches:[],bars:[],yatai:0,revive_spare:0,history:[],starter:false,pass_active:false,pass_until:null,pass_cancel:false,pass_status:'none',pass_months:[]},e||{});
+    e=Object.assign({shinogi_x2:false,taxi_unlimited:false,taxi_tickets:0,taxi_exp:null,taxi_batches:[],bars:[],yatai:0,revive_spare:0,ura_spare:0,history:[],starter:false,pass_active:false,pass_until:null,pass_cancel:false,pass_status:'none',pass_months:[]},e||{});
     if(e.own_bar&&e.own_bar.opened&&!e.bars.length)e.bars.push(e.own_bar);delete e.own_bar;if(e.own_yatai===true&&!e.yatai)e.yatai=1;delete e.own_yatai;// 1店だけだった前の形から
     if(e.taxi_tickets>0&&!e.taxi_batches.length&&!e.taxi_exp)e.taxi_batches.push({n:e.taxi_tickets,exp:Date.now()+TICKET_MS});
     this.ent=e;this.tickets();return e;},
@@ -4979,7 +4981,7 @@ function openKinko(){if(!Kinko.on){toast('組の金庫は準備中です',2);ret
   const box=shopPanel('🏦 組の金庫','現金（日本円・税込）で買えるアイテム。権利はセーブとは別に保存され、新しく始めても消えない。'+(Kinko.mock?'今はテスト購入（実際には請求されません）。':'支払いは別のタブ（Stripe）で行います。'));if(shopRet)$('pause').style.display='none';
   if(!Kinko.has('starter')&&!S.own.o_leather)kinkoRow(box,'starter',openKinko);/* 初回限定は買える人にだけ、いちばん上に出す */
   kinkoRow(box,'nakasu_pass',openKinko);
-  for(const id in KINKO_ITEMS)if(id!=='starter'&&id!=='nakasu_pass')kinkoRow(box,id,openKinko);
+  for(const id in KINKO_ITEMS)if(id!=='starter'&&id!=='nakasu_pass'&&id!=='ura_skip')kinkoRow(box,id,openKinko);/* 裏ストーリーの見送りは逮捕されたときの画面でだけ買う（隠しの物語なので一覧に出さない） */
   itemBtn(box,'購入を復元','買い切りのアイテムと、開いた店（バー・屋台）を、購入の記録から元に戻す','復元',async()=>{await Kinko.restore();openKinko();});}
 // ---- 中洲パス（月額）：加入・解約・解約の取り消し。特典は passOn() で見る ----
 function passOn(){const e=Kinko.ent;return !!(Kinko.on&&e&&e.pass_active&&(!e.pass_until||e.pass_until>Kinko.now()));}
@@ -6341,7 +6343,7 @@ function updPlayer(dt){P.fightT=hostiles().some(h=>dist(h,P)<9)?1:Math.max(0,(P.
 
 // ================= CAMERA =================
 const camPos=new THREE.Vector3(),camTgt=new THREE.Vector3();let camInit=false;
-function updCamera(dt){{const f=FOV0-fovKick;if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}}if(window.__cam){cam.position.copy(window.__cam.p);cam.lookAt(window.__cam.t);return;}// テスト用（スクリーンショット）
+function updCamera(dt){{const f=FOV0-fovKick;if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix();}}if(window.__cam){cam.position.copy(window.__cam.p);cam.lookAt(window.__cam.t);return;}if(Ura.cam){const c=Ura.cam;cam.position.set(c.x,c.y,c.z);cam.lookAt(c.tx,c.ty,c.tz);return;}// テスト用（スクリーンショット）
   if(mode==='title'||mode==='loading'){const t=performance.now()/1000*.07;camPos.set(-20+Math.sin(t)*60,26+Math.sin(t*1.7)*4,-20+Math.cos(t)*60);cam.position.copy(camPos);cam.lookAt(-6,6,-20);return;}
   if(keys.ArrowLeft){camYaw+=dt*2;camLookT=1.5;}if(keys.ArrowRight){camYaw-=dt*2;camLookT=1.5;}camLookT-=dt;
   const T=P.car||P;let D=S.room?(S.room.fh?4.4:3.6):P.car?(P.car.bike?5.6:9.5):4.4,h=S.room?2.2:P.car?(P.car.bike?2.5:3.6):2.15;
@@ -6364,11 +6366,11 @@ let areaT=0;function update(dt){S.t+=dt;
   if(S.room&&S.room.disco)S.room.disco.forEach((l,i)=>{const a=S.t*1.3+i*2.1;l.position.set(S.room.cx+Math.cos(a)*5,3.4,S.room.cz+Math.sin(a*1.2)*3.5);l.intensity=1.1+Math.sin(S.t*8+i)*.5;});
   if(S.room&&S.room.tiles&&Math.floor(S.t*4)!==S.tileT){S.tileT=Math.floor(S.t*4);for(const m of S.room.tiles)m.material=pick(S.room.tileM);}if(S.room&&S.room.upd)S.room.upd(dt);updPlayer(dt);updActors(dt);sepActors();updCars(dt);updCrowd(dt);updWanted(dt);
   updTrain(dt);updDealer(dt);updRegShadow();updRegVis();updRopeKeep(dt);kinkoT-=dt;if(kinkoT<=0){kinkoT=1;kinkoTick();}S.clock+=dt;if(S.clock>=30*60){S.clock=20*60;S.dealTip=0;post('夜が明けた。……そして、また次の夜がくる','@博多っ子速報');}
-  popAcc+=dt;if(popAcc>1){popAcc=0;managePop();swapAICars();kegoPop();busStopPop();manageDealers();updEncounter();if(!S.room&&Math.random()<.04)post(pick(['中洲の屋台、今日も最高','天神のイルミ綺麗かった','那珂川の夜景、何回見てもよか','明太子おにぎり最強説','中洲で飲みすぎた。帰れん','博多ラーメンはバリカタ一択']));}
+  popAcc+=dt;if(popAcc>1){popAcc=0;uraCheck();managePop();swapAICars();kegoPop();busStopPop();manageDealers();updEncounter();if(!S.room&&Math.random()<.04)post(pick(['中洲の屋台、今日も最高','天神のイルミ綺麗かった','那珂川の夜景、何回見てもよか','明太子おにぎり最強説','中洲で飲みすぎた。帰れん','博多ラーメンはバリカタ一択']));}
   checkWaiters();updCtx();
   if(S.targetT>0)S.targetT-=dt;
   for(const m of markers)if(m.on){if(m.fl!==undefined){const v=m.fl===(P.fl|0)&&(!m.vd||Math.abs(m.p.z-P.z)<m.vd);m.sp.visible=v;m.pil.visible=v;}m.sp.position.set(m.p.x,(m.p.y||0)+2.6+Math.sin(S.t*3)*.2,m.p.z);}
-  if(AC&&sirenG){const on=S.wanted>0&&!muted&&mode==='play';sirenG.gain.setTargetAtTime(on?.022:0,AC.currentTime,.1);if(on)sirenO.frequency.setTargetAtTime(Math.sin(S.t*7)>0?960:680,AC.currentTime,.03);}}
+  if(AC&&sirenG){const on=(S.wanted>0&&mode==='play'||Ura.siren)&&!muted;sirenG.gain.setTargetAtTime(on?.022:0,AC.currentTime,.1);if(on)sirenO.frequency.setTargetAtTime(Math.sin(S.t*7)>0?960:680,AC.currentTime,.03);}}
 const TLA=new THREE.MeshBasicMaterial({color:0x30ff90}),TLB=new THREE.MeshBasicMaterial({color:0xff3020});let tlT=0,tlS=0;
 const LPOOL=[];let lpT=0;const _lc=new THREE.Color();
 function initLights(){const n=Math.max(5,[3,6,8][Q]);for(let i=0;i<n;i++){const l=new THREE.PointLight(0xffffff,0,17,2);l.position.set(0,-50,0);scene.add(l);LPOOL.push({l,tgt:0});}
@@ -6418,7 +6420,7 @@ function frame(now){requestAnimationFrame(frame);const iv=1000/fpsCap();if(now-l
   if(AVLM){const k=Math.sin(now/650)>.35?1:.15;AVLM.color.setRGB(k,k*.06,k*.04);}// 航空障害灯の点滅
   S.flicker-=rdt;if(S.flicker<=0){S.flicker=rand(.05,.4);for(const m of flickerMats)m.color.setScalar(Math.random()<.15?.25:1);}
   if(visionTex)drawVision(rdt);
-  goalPil.material.opacity=.2+.1*Math.sin(now/200);
+  goalPil.material.opacity=.2+.1*Math.sin(now/200);if(URA_CARS.length)uraTick(now);
   if(P&&mode!=='title'&&mode!=='loading'){updObjective();if(mode==='play')updRoute(rdt);updHUD();drawMap();updWP();}
   if(S.goal)goalPil.position.set(S.goal.x,20,S.goal.z);
   Music.update(rdt);bgmTick();Ads.tick();Daily.tick();updVisBanner(rdt);updCamera(rdt);if(mode==='kara'){}/* からくり箱の画面が街をほとんど隠している間は街を描かない（端末が熱くならないように） */else if(composer&&Q>0){finalPass.uniforms.time.value=(now/1000)%10;composer.render(rdt);}else R.render(scene,cam);
@@ -6475,6 +6477,64 @@ const Kara={i:-1,b:'',moves:0,w:4,h:5,cellPx:0,done:false,onSolve:null,onChange:
   $('bKaraReset').onclick=()=>Kara.reset();$('bKaraClose').onclick=()=>Kara.close();
   addEventListener('resize',()=>{if(mode==='kara'){Kara.fit();Kara.draw();}});})();
 
+/* ---- 逮捕：手配★5のあいだに警官を100人倒すと、覆面パトカー8台に囲まれて芦塚刑事に逮捕される（数は保存しない・手配0で0。100人に届いたら、外の道に出た時に始まる）---- */
+const URA_KO=100,URA_CAR_N=8,Ura={busy:false,choosing:false,paying:false,res:null,cam:null,orbit:null,siren:false,ashi:null,pl:null};let URA_CARS=[],URA_X=null,URA_LM=null;
+const uraWait=ms=>new Promise(r=>setTimeout(r,ms));
+function uraNote(e){if(!e||e.type!=='cop'||e.npc||e.uraC)return;e.uraC=true;if(S.wanted>=5&&!mission&&!Ura.busy&&!(S.ura&&S.ura.jail))S.uraKO=(S.uraKO|0)+1;}
+function uraCheck(){if(Ura.busy||S.ura&&S.ura.jail)return;if((S.uraKO|0)<URA_KO){if(!S.wanted)S.uraKO=0;return;}
+  if(mode!=='play'||S.room||mission||S.cine||P.rope||(P.y||0)>=1||P.downT>0||P.down||P.hp<=0)return;arrest();}
+function uraCross(){if(URA_X)return URA_X;URA_X=[];const H=ROADS.filter(r=>r.x1-r.x0>r.z1-r.z0),V=ROADS.filter(r=>r.x1-r.x0<=r.z1-r.z0);
+  for(const h of H)for(const v of V){const x0=Math.max(h.x0,v.x0),x1=Math.min(h.x1,v.x1),z0=Math.max(h.z0,v.z0),z1=Math.min(h.z1,v.z1);if(x0<x1&&z0<z1)URA_X.push({x:(x0+x1)/2,z:(z0+z1)/2});}return URA_X;}
+function uraFits(x,z,a){for(const t of [-2.3,0,2.3])if(!walkable(x+Math.sin(a)*t,z+Math.cos(a)*t))return false;return true;}
+function uraRing(cx,cz){const out=[];for(let k=0;k<URA_CAR_N;k++){const a0=k*Math.PI*2/URA_CAR_N;let got=null;
+    for(const da of [0,.18,-.18,.34,-.34,.5,-.5]){for(const r of [12,10.5,13.5,9.5,15]){const a=a0+da,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r,fa=Math.atan2(cx-x,cz-z);
+        if(uraFits(x,z,fa)&&out.every(o=>Math.hypot(o.x-x,o.z-z)>5)){got={x,z,a:fa};break;}}if(got)break;}
+    if(!got)return null;out.push(got);}return out;}
+function uraSpot(){const L=[{x:P.x,z:P.z},...uraCross().filter(q=>Math.hypot(q.x-P.x,q.z-P.z)<260).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))];
+  for(const q of L){if(!walkable(q.x,q.z))continue;const ring=uraRing(q.x,q.z);if(ring)return {x:q.x,z:q.z,ring};}
+  const ring=[];for(let k=0;k<URA_CAR_N;k++){const a=k*Math.PI*2/URA_CAR_N,x=P.x+Math.sin(a)*12,z=P.z+Math.cos(a)*12;ring.push({x,z,a:Math.atan2(P.x-x,P.z-z)});}return {x:P.x,z:P.z,ring};}
+function uraLight(c){if(!URA_LM)URA_LM={base:new THREE.MeshBasicMaterial({color:0x111111}),dome:new THREE.MeshBasicMaterial({color:0xff2414}),beam:new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),
+    gB:new THREE.CylinderGeometry(.17,.19,.07,12),gD:new THREE.SphereGeometry(.15,12,6,0,Math.PI*2,0,Math.PI/2),gBeam:new THREE.PlaneGeometry(2.2,.16)};
+  const g=c.g,ry=g.rotation.y,px=g.position.clone();g.rotation.y=0;g.position.set(0,0,0);g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g);g.rotation.y=ry;g.position.copy(px);
+  const L=new THREE.Group();L.position.set(bb.min.x*.42,bb.max.y,bb.max.z*.12);/* 日本の覆面パトカーは運転席（右）側の屋根に赤色灯を出す。前を +z に向けると右は -x */
+  L.add(new THREE.Mesh(URA_LM.gB,URA_LM.base));const d=new THREE.Mesh(URA_LM.gD,URA_LM.dome);d.position.y=.035;L.add(d);
+  const bm=new THREE.Group();bm.position.y=.12;for(const r of [0,Math.PI/2]){const q=new THREE.Mesh(URA_LM.gBeam,URA_LM.beam);q.rotation.y=r;bm.add(q);}L.add(bm);g.add(L);c.light={L,bm};}
+function uraTick(now){const t=now/1000;for(const c of URA_CARS)if(c.light)c.light.bm.rotation.y=t*9+c.x;if(URA_LM)URA_LM.dome.color.setHex(Math.sin(t*18)>0?0xff2414:0x7a0c06);
+  if(Ura.pl)Ura.pl.intensity=1.4+Math.sin(t*9)*1.1;
+  if(Ura.orbit){const o=Ura.orbit,a=o.a+(t-o.t0)*.22;Ura.cam={x:o.x+Math.sin(a)*21,y:10.5,z:o.z+Math.cos(a)*21,tx:o.x,ty:1,tz:o.z};}}
+function uraCuffs(){try{noise(.05,.35,4200,0,1);tone(2400,.06,'triangle',.07,1900);const t=AC.currentTime+.16;noise(.05,.3,4600,t,1);tone(2600,.05,'triangle',.06,2000,t);}catch(e){}}
+function uraClear(){for(const c of URA_CARS)removeCar(c);URA_CARS=[];if(Ura.ashi){removeActor(Ura.ashi);Ura.ashi=null;}if(Ura.pl){scene.remove(Ura.pl);Ura.pl=null;}Ura.cam=null;Ura.orbit=null;Ura.siren=false;
+  for(const a of actors.slice())if(a.type==='cop'&&!a.npc)removeActor(a);for(const c of cars.slice())if(c.police&&!c.keep&&c!==P.car)removeCar(c);}
+async function arrest(){if(Ura.busy)return;Ura.busy=true;mode='ura';let spot=null;
+  await fadeTo(()=>{if(P.car)exitCar(true);P.act=null;P.react=null;P.hitT=0;P.inv=1e9;P.vy=0;P.crouch=false;
+    spot=uraSpot();P.x=spot.x;P.z=spot.z;P.y=0;P.gy=0;P.cy=0;P.g.position.set(P.x,0,P.z);
+    for(const a of actors)if(a.type==='cop'&&!a.npc){a.hostile=false;a.chase=false;}for(const c of cars)if(c.police)c.v=0;
+    URA_CARS=spot.ring.map(q=>{const c=spawnCar(q.x,q.z,q.a,'fukumen',{parked:true});Object.assign(c,{keep:true,noEnter:true,fukumen:true,hp:1e9,v:0});c.g.position.set(q.x,0,q.z);c.g.rotation.y=q.a;uraLight(c);return c;});
+    Ura.pl=new THREE.PointLight(0xff2010,1.5,34,1.6);Ura.pl.position.set(P.x,4,P.z);scene.add(Ura.pl);
+    Ura.orbit={x:P.x,z:P.z,a:camYaw+Math.PI*.15,t0:performance.now()/1000};uraTick(performance.now());Ura.siren=true;});
+  mode='ura';await uraWait(2600);
+  /* 芦塚刑事が前の車から降りてくる（場面を切り替えて、目の前に立つ） */
+  const c0=URA_CARS[0],dx=c0.x-P.x,dz=c0.z-P.z,dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,ax=P.x+ux*2.3,az=P.z+uz*2.3;
+  Ura.ashi=npc('salary',ax,az,Math.atan2(-ux,-uz),'芦塚刑事');Ura.ashi.g.position.set(ax,0,az);Ura.ashi.g.rotation.y=Math.atan2(-ux,-uz);
+  P.a=Math.atan2(ux,uz);P.g.rotation.y=P.a;Ura.orbit=null;Ura.siren=false;
+  Ura.cam={x:P.x-ux*2.6-uz*.85,y:1.85,z:P.z-uz*2.6+ux*.85,tx:ax,ty:1.5,tz:az};
+  await talk([['芦塚刑事','黒田……警官百人は、やりすぎだ。'],['芦塚刑事','公務執行妨害の現行犯で逮捕する。']]);mode='ura';
+  uraCuffs();await uraWait(350);$('fade').style.opacity='1';await uraWait(700);uraClear();
+  $('urab').style.display='none';$('uraov').style.display='flex';await uraWait(2200);
+  const v=await uraChoice();
+  if(v==='skip')uraSkip();else uraGo();}
+function uraLbl(){const b=$('bUraSkip');if(b)b.textContent=Kinko.ent&&Kinko.ent.ura_spare>0?'今回は見送る（予備を使う）':'今回は見送る（¥500）';}
+function uraChoice(){return new Promise(res=>{Ura.choosing=true;Ura.res=v=>{if(!Ura.choosing)return;Ura.choosing=false;Ura.res=null;res(v);};uraLbl();$('urab').style.display='flex';});}
+function uraGrant(orderId){if(orderId&&orderId===Kinko.waitOrder)return;Kinko.ent.ura_spare=(Kinko.ent.ura_spare|0)+1;Kinko.save();
+  if(Ura.choosing&&!Ura.paying){Kinko.ent.ura_spare--;Kinko.save();Ura.res('skip');}else uraLbl();}
+function uraSkip(){$('uraov').style.display='none';uraClear();S.wanted=0;S.uraKO=0;S.lostT=0;S.crimeCd=0;P.inv=2;$('fade').style.opacity='0';mode='play';Ura.busy=false;toast('裏ストーリーを見送った',2.6);save();}
+function uraGo(){$('uraov').style.display='none';uraClear();S.wanted=0;S.uraKO=0;P.inv=2;if(typeof jailStart==='function')jailStart();else{$('fade').style.opacity='0';mode='play';Ura.busy=false;}}
+$('bUraGo').onclick=()=>{if(Ura.choosing&&!Ura.paying)Ura.res('go');};
+$('bUraSkip').onclick=async()=>{if(!Ura.choosing||Ura.paying)return;
+  if(Kinko.ent.ura_spare>0){Kinko.ent.ura_spare--;Kinko.save();Ura.res('skip');return;}
+  if(!Kinko.on){toast('今は支払いができません。少し待ってからもう一度お試しください',3);return;}
+  Ura.paying=true;let ok=false;try{ok=await Kinko.buy('ura_skip');}finally{Ura.paying=false;}if(ok&&Ura.choosing)Ura.res('skip');};
+
 // ================= START =================
 polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMaterial({color:0x2a6aff});
 (async()=>{try{// 看板に使う文字だけ、フォントを先に読み込む（読み込めなければ端末の文字で描く）
@@ -6494,7 +6554,7 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
   if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
 requestAnimationFrame(frame);
-window.__G={Kara,KARA,karaMove,karaSolved,kaiQuote,kaiSell,openKaitori,inKaiBay,save,REGALL,REGBOX,CHIYO,CHIYO_LM,HIGASHI,KAI,ROADS,RIVERS,PATHS,geoTile,onRoad,BSND,CARM,AISTAT,aiAvail,swapAICars,AIERR,MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,ring,roomFoeOK,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get composer(){return composer},get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},set mode(v){mode=v},advance,Ref,A2HS,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,BGM_VOL,talkMood,talk,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
+window.__G={Ura,get URA_CARS(){return URA_CARS},uraCheck,uraNote,uraGrant,arrest,spawnActor,get dlg(){return dlg},set mission(v){mission=v},Kara,KARA,karaMove,karaSolved,kaiQuote,kaiSell,openKaitori,inKaiBay,save,REGALL,REGBOX,CHIYO,CHIYO_LM,HIGASHI,KAI,ROADS,RIVERS,PATHS,geoTile,onRoad,BSND,CARM,AISTAT,aiAvail,swapAICars,AIERR,MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,ring,roomFoeOK,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get composer(){return composer},get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},set mode(v){mode=v},advance,Ref,A2HS,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,BGM_VOL,talkMood,talk,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
 }
 </script>
 </body></html>

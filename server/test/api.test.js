@@ -164,6 +164,8 @@ test('仁義 中洲ナイト: own products, own limit, CORS, redirect back to it
   assert.equal(me.monthlyLimit, 5000);
   const prods = (await call('GET', '/api/products?game=nakasu')).body.products;
   assert.equal(prods.find(p => p.id === 'd_ytower').price, 12200);
+  assert.equal(prods.find(p => p.id === 'ura_skip')?.price, 500, '裏ストーリーを見送る（¥500）');
+  assert.equal(prods.find(p => p.id === 'ura_skip').name, '裏ストーリーを見送る');
   assert.ok(!prods.some(p => p.id === 'fan'));
 
   assert.equal((await call('POST', '/api/checkout', { product: 'fan', consent: true }, tok)).status, 400, 'jingi items are not sold to nakasu players');
