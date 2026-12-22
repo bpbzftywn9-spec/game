@@ -4,14 +4,16 @@ D=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,D)
 # 広告に出さない言葉：薬物の言葉（多くの媒体で使えない）、警察を敵に見せる言葉、第十三部の黒幕の名前（結末を見せない）
 BAN=['大麻','トクリュウ','警察に追われ','凪']
-NEED={'r_':'組織を叩け編','g_':'カラーギャング編','f_':'濡れ衣編'}
+NEED={'r_':'組織を叩け編','g_':'カラーギャング編','f_':'濡れ衣編','a_':'逮捕編','e_':'脱出編'}
+# 裏ストーリーの2本（a_・e_）：入る条件はぼかす（警官を倒すと書かない）。見送りの課金にも触れない（2026年12月22日、オーナーが選んだ案A）
+URA_BAN=['警官','100人','百人','500','¥','見送']
 def text_of(html):return re.sub(r'<[^>]+>','',html)
 def check_words():
   from overlays import OV
   ng=[]
   for k,v in OV.items():
     t=text_of(v)
-    for w in BAN:
+    for w in BAN+(URA_BAN if k[:2] in ('a_','e_') else []):
       if w in t:ng.append('%s に「%s」'%(k,w))
   for p,n in NEED.items():
     c=sum(1 for k in OV if k.startswith(p))

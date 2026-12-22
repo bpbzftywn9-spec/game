@@ -36,6 +36,13 @@ def label(a,e,top=300):
   return '<div class="w" style="top:%dpx"><div class="lab"><div class="dg a">%s</div><div class="e">%s</div></div></div>'%(top,a,e)
 def tag(t,top=300):
   return '<div class="w" style="top:%dpx"><span class="tag">%s</span></div>'%(top,t)
+# 裏ストーリーの「STEP 1」などの札と、その下の大きな文字（2026年12月22日）
+def step_(n,t,top=250,cls='',sub=None):
+  return '<div class="w" style="top:%dpx"><div><span class="tag">STEP %d</span></div><div class="dg main %s" style="margin-top:30px">%s</div>%s</div>'%(top,n,cls,t,('<div class="sub">%s</div>'%sub) if sub else '')
+# 裏ストーリーの題字（画面のまん中）
+URA_TITLE='''<div class="w" style="top:610px"><div><span class="tag">裏ストーリー</span></div>
+<div class="dg main big gold" style="margin-top:40px;font-size:150px;line-height:1.08">留置場の<br>二十日</div>
+<div class="sub" style="margin-top:34px">博多臨港警察署・留置場</div></div>'''
 END='''<div class="w end" style="top:420px">
 <h1 class="dg"><small>仁義</small><em>中洲</em>ナイト</h1>
 <div class="en">JINGI NAKASU NIGHT</div>
@@ -93,6 +100,23 @@ OV={
  'f_5':main_('信じてくれる<br>仲間がいる。',top=250,cls='gold'),
  'f_6':main_('すべての糸は、<br>ひとりにつながる。',top=250),
  'f_7':main_('顔のない指示役の<br>正体は……',top=300,cls='gold'),
+ # 7 逮捕編（裏ストーリー「留置場の二十日」。2026年12月22日）。入る条件はぼかす。警官を倒す場面は映さない。見送りの課金に触れない
+ 'a_hook':main_('手配度★5のまま、<br>暴れ続けると――',top=262,sub='福岡・中洲が舞台の3Dアクション'),
+ 'a_2':main_('ある夜、<br>突然の逮捕。',top=250,cls='big'),
+ 'a_title':URA_TITLE,
+ 'a_3':main_('ここから、<br>二十日間。',top=250),
+ 'a_4':main_('同じ房の老人が<br>差し出したのは――',top=250),
+ 'a_5':main_('からくり箱。',top=150,cls='gold',sub='駒を動かして、鍵を出口へ'),
+ 'a_6':main_('二十日で、十箱。<br>開けられるか。',top=150,cls='gold'),
+ # 8 脱出編（裏ストーリーの進め方）
+ 'e_hook':main_('中洲ナイトには、<br>裏ストーリーがある。',top=262,sub='福岡・中洲が舞台の3Dアクション'),
+ 'e_1':step_(1,'手配度★5のまま<br>暴れ続けると、逮捕'),
+ 'e_2':step_(2,'留置場で、<br>1日1箱。'),
+ 'e_3':main_('駒を動かして、<br>鍵を出口へ。',top=150),
+ 'e_4':step_(3,'大人でも<br>手こずる難しさ',top=120,cls='gold',sub='最後の箱は、最短でも120手'),
+ 'e_5':main_('箱の中のメモが、<br>事件を動かす。',top=250),
+ 'e_6':step_(4,'20日以内に10箱で、<br>釈放。',cls='gold'),
+ 'e_7':main_('出られるかは、<br>指先しだい。',top=300),
  'end':END,
  'lbl_play':'<div class="corner">実際のプレイ画面</div>',
  'lbl_movie':'<div class="corner">ゲーム内ムービー</div>',
