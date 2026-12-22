@@ -43,7 +43,7 @@ docs/
   unity-appstore-plan.md  Unity版・App Store公開までの指示書（ストーリー全文、仕様、フェーズ、審査の注意）
   cloudflare-pages.md     Web版を Cloudflare Pages で公開する手順
   premium.md              課金アイテムの仕様（商品・価格・決済の状態）
-ads/                縦型の広告動画のサンプル6本（nakasu_ad_story・battle・city.mp4 と、第十部〜第十三部の raid・gang・framed.mp4、1080×1920。web/ の外なので公開されない）
+ads/                縦型の広告動画のサンプル8本（nakasu_ad_story・battle・city.mp4、第十部〜第十三部の raid・gang・framed.mp4、裏ストーリーの arrest・escape.mp4、1080×1920。web/ の外なので公開されない）
 tools/ads/          広告動画を作るスクリプト（プレイ画面の撮影・文字の絵・ffmpeg での組み立て。使い方は tools/ads/README.md）
 tools/icons/        ホーム画面のアイコンを作るスクリプト
 tools/karakuri_gen.py  からくり箱10箱の並びを作り、最短手数を調べるスクリプト（結果を index.html の `KARA` に貼る）
@@ -541,3 +541,10 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - テスト：`tests/ura_check.py`（73項目。`kara`・`trigger`・`arrest`・`skip`・`jail`・`box`・`days`・`release`）・`tests/karakuri_check.py`（28項目）。決済サーバーの `npm test` に `ura_skip` を足した。
   - 結果：ura_check 73/73、karakuri_check 28/28、server `npm test` 20/20、flows 15/15、fullmap 12/12、chika 16/16、casino 24/24、car_look 37/37、car_rope 18/18、combat 7/7、chiyo 37/37、store_mock 43/43、story_3_15（START=40 END=45）4/4、perf 13/13、perf2 13/13（街で描く回数 612回・三角形 約126万）、ped_bike 28項目すべて（1回目は ch3 の「3人が同時に殴りかかる」とバイクの追い越しが NG。ch3・bike だけをもう一度流して15/15。どちらも時間の取り方で結果がゆれる項目で、今回の変更は戦い・バイクの動きに触れていない）。combat と car_look は、ほかのテストと同時に流した時に NG・時間切れになったので、1つずつ流し直して通った。ページのエラーなし。スクリーンショット（390×844・2倍）で覆面パトカーの輪・逮捕・選ぶ画面・取調室・留置室・からくり箱（1箱目・10箱目）・面会室・釈放を確かめた。
   - 公開（2026年12月22日 23:35 JST、オーナーの承認「この設計で作って公開して」）：`claude/gta6-yakuza-mobile-game-yoz8wt` に反映（e71f9c0）。本番の確認：https://nakasu-night.com/ のページが手元の `web/index.html` と1バイトも違わず同じ（「留置場の二十日」を含む）。決済サーバー（https://jingi-sunshine.onrender.com/api/products?game=nakasu）に `ura_skip`（500円）が出た。
+- 裏ストーリー「留置場の二十日」を紹介する縦型の広告動画を2本作った（2026年12月22日、オーナーの依頼「裏ストーリーの存在と進め方について軽く紹介する縦の広告動画を二本作って」、案の承認「作ってよい」）。入る条件の書き方はオーナーが A（ぼかす）を選んだ。設計メモ `docs/superpowers/specs/2026-12-22-ads-ura-design.md`、作業手順 `docs/superpowers/plans/2026-12-22-ads-ura.md`。AIの生成は使っていない（クレジットなし）。どこにも投稿・公開していない。
+  - ファイル：`ads/nakasu_ad_arrest.mp4`（逮捕編・22.4秒・曲 tension）、`ads/nakasu_ad_escape.mp4`（脱出編・21.7秒・曲 talk_warm）。どちらも 1080×1920・30fps・H.264・AAC、音量は約 −14 LUFS、約12.5MB。終わりの画面は前と同じ（「※ゲーム内に有料アイテムがあります」を含む）。
+  - 逮捕編：中洲の雨の通りを走る「手配度★5のまま、暴れ続けると――」→ 天神の広場で覆面パトカー8台の輪（真上から回りながら降りるカメラ）「ある夜、突然の逮捕。」→ 芦塚刑事「公務執行妨害の現行犯で逮捕する。」→ 題字「裏ストーリー　留置場の二十日」→ 取調室「ここから、二十日間。」→ 留置室の宗七「同じ房の老人が差し出したのは――」→ 一の箱を解いて鍵が出口から出る「からくり箱。」→ 十の箱「二十日で、十箱。開けられるか。」。
+  - 脱出編：覆面パトカーの輪「中洲ナイトには、裏ストーリーがある。」→ STEP 1「手配度★5のまま暴れ続けると、逮捕」→ STEP 2「留置場で、1日1箱。」（点呼）→「駒を動かして、鍵を出口へ。」（一の箱）→ STEP 3「大人でも手こずる難しさ」「最後の箱は、最短でも120手」（十の箱）→「箱の中のメモが、事件を動かす。」→ STEP 4「20日以内に10箱で、釈放。」（面会室の芦塚刑事「処分保留で釈放だ。」）→ 福岡県庁の前を歩き出す「出られるかは、指先しだい。」。
+  - 言葉の決まり：入る条件は「手配度★5のまま、暴れ続けると」とぼかし、「警官」「100人」「百人」「500」「¥」「見送」を逮捕編・脱出編の文字に出さない（`tools/ads/check.py words` の `URA_BAN`）。警官を倒す場面、選ぶ画面（「今回は見送る（¥500）」）、芦塚刑事の「警官百人は、やりすぎだ。」の行は撮っていない。
+  - 撮影：`tools/ads/ura_shots.py`（使い方は `tools/ads/README.md`）。撮影中だけタイマーを仮の時間で進め、`#fade` の transition を切る。からくり箱は撮影の時だけ8/3倍で描き、文字を上に置くため箱を下へずらし、下の説明とボタンを隠した（ゲームは変えていない）。中洲の狭い道ではゲームの輪のカメラが建物の中を通ったので、輪は天神の広場で撮り直した。
+

@@ -1,4 +1,4 @@
-# 縦型広告動画（1080×1920・30fps）を組み立てる。引数：story / battle / city（2026年12月18日）、raid / gang / framed（第十部〜第十三部、12月20日）
+# 縦型広告動画（1080×1920・30fps）を組み立てる。引数：story / battle / city（2026年12月18日）、raid / gang / framed（第十部〜第十三部、12月20日）、arrest / escape（裏ストーリー、12月22日）
 import subprocess,os,sys,json
 D=os.path.dirname(os.path.abspath(__file__))
 WEB=os.path.normpath(os.path.join(D,'..','..','web'))
@@ -12,6 +12,8 @@ def run(cmd):
 def play(shot,f0,f1,ov=()):return dict(k='play',shot=shot,f0=f0,f1=f1,dur=(f1-f0)/FPS,ov=list(ov))
 def clip(name,ss,dur,cx=.5,ov=()):return dict(k='clip',name=name,ss=ss,dur=dur,cx=cx,ov=list(ov))
 def end(bg_shot,bg_f,dur=3.3):return dict(k='end',shot=bg_shot,f=bg_f,dur=dur,ov=[])
+# 題字の画面：プレイ画面の1コマをぼかして暗くし、ゆっくり寄る（終わりの画面と同じ絵の作り方。文字は ov）
+def card(bg_shot,bg_f,dur,ov=()):return dict(k='card',shot=bg_shot,f=bg_f,dur=dur,ov=list(ov))
 def seg_video(i,s,tmp):
   out=os.path.join(tmp,'seg%02d.mp4'%i)
   enc=['-c:v','libx264','-preset','medium','-crf','15','-pix_fmt','yuv420p','-r',str(FPS),'-an']
@@ -50,7 +52,7 @@ def build(name,segs,music,out):
     if s['k']=='play' and s['ov']:ovs.append(('shade_top',t,t+s['dur']))
     for (n,a,b) in s['ov']:ovs.append((n,t+a,t+b))
     # 隅の札：HUD のあるプレイ画面は、ゲームのボタンが見えるので札を付けない（地図と重なるため）
-    if s['k']=='play' and not s['shot'].startswith('fighthud'):ovs.append(('lbl_play',t,t+s['dur']))
+    if s['k']=='play' and not s['shot'].startswith('fighthud'):ovs.append(('lbl_play_k' if s['shot'].startswith('ura_box') else 'lbl_play',t,t+s['dur']))
     if s['k']=='clip':ovs.append(('lbl_movie',t,t+s['dur']))
     if s['k']=='end':ovs.append(('end',t+.15,t+s['dur']+1))
     t+=s['dur']
@@ -137,6 +139,29 @@ AD={
    clip('p13c2',1.0,2.0,.65,[('f_6',.1,1.9)]),
    clip('p13c5',1.5,3.3,.5,[('f_7',.3,3.3)]),
    end('rainwalk',74)]),
+ # --- 裏ストーリー「留置場の二十日」（2026年12月22日）。すべて実際のプレイ画面（tools/ads/ura_shots.py）---
+ # 逮捕編：入る条件はぼかし、警官を倒す場面は映さない。選ぶ画面（¥500）は映さない
+ 'arrest':(dict(music='tension'),[
+   play('ura_walk',4,70,[('a_hook',.15,2.1)]),
+   play('ura_ring',0,84,[('a_2',.25,2.7)]),
+   play('ura_arrest',0,66),
+   card('ura_tori',30,2.0,[('a_title',.1,2.0)]),
+   play('ura_tori',4,64,[('a_3',.1,1.9)]),
+   play('ura_cell',0,75,[('a_4',.1,2.4)]),
+   play('ura_box1',24,113,[('a_5',.15,2.9)]),
+   play('ura_box10',0,72,[('a_6',.1,2.3)]),
+   end('ura_cell',40)]),
+ # 脱出編：進め方を STEP 1〜4 で。一の箱は 113 コマ目までがパズルの画面（114 から留置室）
+ 'escape':(dict(music='talk_warm'),[
+   play('ura_ring',14,84,[('e_hook',.15,2.2)]),
+   play('ura_arrest',6,66,[('e_1',.1,1.9)]),
+   play('ura_tenko',0,54,[('e_2',.1,1.75)]),
+   play('ura_box1',10,113,[('e_3',.1,3.3)]),
+   play('ura_box10',0,72,[('e_4',.1,2.3)]),
+   play('ura_memo',0,60,[('e_5',.1,1.9)]),
+   play('ura_final',6,72,[('e_6',.1,2.1)]),
+   play('ura_out',0,66,[('e_7',.1,2.1)]),
+   end('ura_out',80)]),
 }
 if __name__=='__main__':
   os.makedirs(os.path.join(D,'out'),exist_ok=True)

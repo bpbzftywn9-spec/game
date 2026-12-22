@@ -119,6 +119,8 @@ OV={
  'e_7':main_('出られるかは、<br>指先しだい。',top=300),
  'end':END,
  'lbl_play':'<div class="corner">実際のプレイ画面</div>',
+ # からくり箱の画面は文字を上に置き、箱が下いっぱいまであるので、札は文字よりさらに上に
+ 'lbl_play_k':'<div class="corner" style="top:44px">実際のプレイ画面</div>',
  'lbl_movie':'<div class="corner">ゲーム内ムービー</div>',
 }
 def shade_top():
