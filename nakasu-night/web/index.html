@@ -2853,6 +2853,8 @@ const LOOK={
   onyo:()=>({shirt:0xeef0e0,pants:0xeef0e0,cap:0x141414,hair:0x111111,skin:0xf0c8a8,shoes:0xf4f4f4,scale:1.05}),
   blue:()=>({shirt:0x1f4fd8,jacket:0x163a9e,pants:0x163a9e,hair:pick([0x111111,0xd8c070]),skin:pick(SKIN),shoes:0x0e2060,shades:Math.random()<.4}),// 第十一部の怒羅炎門（全身青）
   work:()=>({shirt:0x3a4a5a,pants:0x2a3440,hair:0x222222,skin:pick(SKIN),cap:0x2a3a4a,shoes:0x1a1a1a}),// 港の作業着
+  keiji:()=>({shirt:0xf0f0f0,jacket:0x2a2e36,pants:0x2a2e36,hair:0x141010,skin:0xdeb08a,tie:0x1a2a4a,shoes:0x111111}),/* 裏ストーリーの芦塚刑事 */
+  soushichi:()=>({shirt:0xd0c8b0,jacket:0x5a4a3a,pants:0x40403a,hair:0xe0e0e0,skin:0xc89070,scale:.94}),/* 裏ストーリーの宗七（留置場なので帽子なし） */
   lawyer:()=>({shirt:0xf4f4f4,jacket:0x3a4250,pants:0x3a4250,hair:0x2a1c12,skin:0xe0b490,tie:0x6a1020,shoes:0x1a1210}),/* 裏ストーリーの瀬尾弁護士（灰青の背広） */
   happi:()=>({shirt:0xf4f4f4,jacket:0x1a2a6a,pants:0xf4f4f4,hair:0x111111,skin:pick(SKIN),shoes:0x8a6a4a}),// 祭りの法被
 };
@@ -2906,6 +2908,7 @@ const FACES_F=[{id:'f1',fskin:0},{id:'f2',fskin:[226,182,150],plain:1},
 const FACE_MAMA={id:'mama',fskin:[230,190,160],fh:'bun',hc:0x1a0a0a};
 function faceFor(lk,fem){if(fem)return lk==='mama'?FACE_MAMA:pk(FACES_F);
   if(lk==='player')return FACE_PLAYER;if(lk==='gen')return FACE_GEN;if(lk==='taiki'||lk==='onyo')return null;// 実在の二人の見た目は変えない
+  {const fx={keiji:'m1',lawyer:'m2',soushichi:'m12'}[lk];if(fx)return FACES_M.find(f=>f.id===fx);}/* 裏ストーリーの芦塚刑事・瀬尾弁護士・宗七は、場面が変わっても同じ顔 */
   const pool=lk==='oldman'?FACES_M.filter(f=>f.age==='o'):lk==='student'?FACES_M.filter(f=>f.age==='y'):FACES_M.filter(f=>f.age!=='o'||Math.random()<.3);return pk(pool);}
 // 顔のテクスチャ（頭のUV：眉 y≈141、目 y≈158、鼻 y≈212、口 y≈246、あご y≈290、左右の中心 x=256）
 function faceTex(F){const key='face'+F.id;if(RIG.tex[key])return RIG.tex[key];const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.drawImage(RIG.img.head,0,0,512,512);
@@ -2979,6 +2982,8 @@ function rigLook0(lk){const fem=lk==='ol'||lk==='hostess'||lk==='mama';
     gen:{j:0xeeeeea,v:0xdcdcd4,s:0xf4f4f0,t:0x2a2a2a,p:0x2a2a2e,f:0x2a1a10,beard:1},
     blue:{j:0x163a9e,v:0x163a9e,s:0x1f4fd8,t:0x0e2a7a,p:0x163a9e,f:0x0e2060,hair:0x111111},work:{j:0x3a4a5a,v:0x3a4a5a,s:0x4a5a6a,t:0x3a4a5a,p:0x2a3440,f:0x1a1a1a,hair:0x222222},
     happi:{j:0x1a2a6a,v:0x1a2a6a,s:0xf4f4f4,t:0x1a2a6a,p:0xf4f4f4,f:0x8a6a4a,hair:0x111111},
+    keiji:{j:0x2a2e36,v:0x2a2e36,s:0xf0f0f0,t:0x1a2a4a,p:0x2a2e36,f:0x111111,hair:0x141010},
+    soushichi:{j:0x5a4a3a,v:0x3a3026,s:0xd0c8b0,t:0x3a2a20,p:0x40403a,f:0x2a1a10,beard:1},
     lawyer:{j:0x3a4250,v:0x3a4250,s:0xf2f2f2,t:0x6a1020,p:0x3a4250,f:0x1a1210,hair:0x2a1c12,glasses:1}};/* 裏ストーリーの瀬尾弁護士：灰青の背広・眼鏡 */
   if(fem){const pants={ol:[0x1a1a22,0x3a3a46],hostess:[0xd8206a,0x111111,0x7a2ad0,0xf0f0f0],mama:[0x5a1460]}[lk];
     const O=lk==='mama'?FOUT[2]:Math.random()<.15?null:pk(lk==='hostess'?[FOUT[1],FOUT[2],FOUT[4],FOUT[5]]:[FOUT[0],FOUT[3],FOUT[5],FOUT[6],FOUT[7],FOUT[4]]);
@@ -6562,7 +6567,7 @@ async function arrest(){if(Ura.busy)return;Ura.busy=true;mode='ura';let spot=nul
   mode='ura';await uraWait(2600);
   /* 芦塚刑事が前の車から降りてくる（場面を切り替えて、目の前に立つ） */
   const c0=URA_CARS[0],dx=c0.x-P.x,dz=c0.z-P.z,dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,ax=P.x+ux*2.3,az=P.z+uz*2.3;
-  Ura.ashi=npc('salary',ax,az,Math.atan2(-ux,-uz),'芦塚刑事');Ura.ashi.g.position.set(ax,0,az);Ura.ashi.g.rotation.y=Math.atan2(-ux,-uz);
+  Ura.ashi=npc('keiji',ax,az,Math.atan2(-ux,-uz),'芦塚刑事');Ura.ashi.g.position.set(ax,0,az);Ura.ashi.g.rotation.y=Math.atan2(-ux,-uz);
   P.a=Math.atan2(ux,uz);P.g.rotation.y=P.a;Ura.orbit=null;Ura.siren=false;
   Ura.cam={x:P.x-ux*2.6-uz*.85,y:1.85,z:P.z-uz*2.6+ux*.85,tx:ax,ty:1.5,tz:az};
   await talk([['芦塚刑事','黒田……警官百人は、やりすぎだ。'],['芦塚刑事','公務執行妨害の現行犯で逮捕する。']]);mode='ura';
@@ -6596,7 +6601,7 @@ function jailDiff(a,b){const f=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'
 function jailDay(){return S.ura&&S.ura.start?Math.max(1,jailDiff(S.ura.start,jstDay())+1):1;}
 function jailOpened(){const U=S.ura;return !!(U&&U.last&&U.last>=jstDay());}/* 今日（か、時計を戻した時はそれより先の日）に箱を開けた */
 function jailPut(e,x,z,a){e.x=x;e.z=z;e.a=a;if(e===P){P.y=0;P.vy=0;P.cy=0;P.gy=0;P.act=null;P.react=null;}if(e.g){e.g.position.set(x,0,z);e.g.rotation.y=a;}}
-function jailCast(){const R=ROOMS.jail;if(!J.sou||!actors.includes(J.sou)){J.sou=npc('oldman',R.cx+.7,R.cz-1.65,0,'宗七');}if(!J.guard||!actors.includes(J.guard)){J.guard=npc('cop',R.cx+1.8,R.cz+4.95,Math.PI,'看守');J.guard.faceP=false;}}
+function jailCast(){const R=ROOMS.jail;if(!J.sou||!actors.includes(J.sou)){J.sou=npc('soushichi',R.cx+.7,R.cz-1.65,0,'宗七');}if(!J.guard||!actors.includes(J.guard)){J.guard=npc('cop',R.cx+1.8,R.cz+4.95,Math.PI,'看守');J.guard.faceP=false;}}
 function jailFace(e){if(!e)return;const a=Math.atan2(e.x-P.x,e.z-P.z);P.a=a;camYaw=a;P.g.rotation.y=a;e.a=a+Math.PI;if(e.g)e.g.rotation.y=e.a;camInit=false;}/* 主人公を相手に向かせ、カメラを背中側へ */
 function jailUncast(){for(const e of [J.sou,J.guard,...J.ppl])if(e)removeActor(e);J.sou=J.guard=null;J.ppl=[];}
 function jailMarks(){const b=markers.find(m=>m.id==='j_box');if(b)b.label=jailOpened()?'明日':'からくり箱';}
@@ -6608,7 +6613,7 @@ function jailSet(k,cast){const R=ROOMS.jail,o=JAIL[k],x=R.cx+o.x,z=R.cz;if(!J.re
 function jailBack(){return fadeTo(()=>{const R=ROOMS.jail;for(const e of J.ppl)removeActor(e);J.ppl=[];Ura.cam=null;RL.position.set(R.cx,2.7,R.cz);
   const r=J.ret||{x:R.cx+JAIL.in.x,z:R.cz+JAIL.in.z,a:JAIL.in.a};J.ret=null;jailPut(P,r.x,r.z,r.a);camYaw=r.a;camInit=false;jailCast();});}
 async function jailScene(k,cast,lines){await fadeTo(()=>jailSet(k,cast));mode='ura';await talk(lines);mode='ura';await jailBack();mode='ura';}
-const JAIL_ASHI=[['salary','芦塚刑事',0,-1.05,0]];
+const JAIL_ASHI=[['keiji','芦塚刑事',0,-1.05,0]];
 /* 「裏ストーリーへ進む」：取調室で芦塚刑事 → 留置室で宗七 */
 async function jailStart(){const t=jstDay(),R=ROOMS.jail,o=JAIL.tori;J.busy=true;Ura.busy=true;mode='ura';
   S.ura={jail:true,start:t,round:1,opened:0,last:'',board:null,moves:0,hand:0,seen:t};S.wanted=0;S.uraKO=0;S.lostT=0;if(P.car)exitCar(true);save();
@@ -6648,7 +6653,7 @@ async function jailSolved(i){const U=S.ura;if(!jailOn()||i!==U.opened||J.busy)re
   }finally{if(jailOn()){mode='play';J.busy=false;}}}
 /* 10箱そろった：面会室で瀬尾弁護士と芦塚刑事 → 釈放。10箱目のあと釈放の前にゲームを閉じた時も、開き直した時にここから */
 async function jailFinal(){const U=S.ura;U.hand=10;save();mode='ura';
-  await jailScene('men',[['lawyer','瀬尾弁護士',-.55,-.95,0],['salary','芦塚刑事',.6,-1.15,-.25]],[['瀬尾弁護士','黒田さん。芦塚刑事も来てくれました。'],['芦塚刑事','宗七さんのメモで、真壁を挙げられる。'],['芦塚刑事','お前の協力は検察にも伝えた。処分保留で釈放だ。'],['鉄二','……宗七さんは。'],['瀬尾弁護士','ラーメン代は、私が払っておきました。あの方も、今日出られますよ。']]);
+  await jailScene('men',[['lawyer','瀬尾弁護士',-.55,-.95,0],['keiji','芦塚刑事',.6,-1.15,-.25]],[['瀬尾弁護士','黒田さん。芦塚刑事も来てくれました。'],['芦塚刑事','宗七さんのメモで、真壁を挙げられる。'],['芦塚刑事','お前の協力は検察にも伝えた。処分保留で釈放だ。'],['鉄二','……宗七さんは。'],['瀬尾弁護士','ラーメン代は、私が払っておきました。あの方も、今日出られますよ。']]);
   mode='ura';await jailRelease();}
 /* 釈放：署の外（千代の福岡県庁の前）へ。手配0。SNS に投稿1つ */
 function jailOutSpot(){const k=CHIYO_LM.kencho;for(let r=10;r<=38;r+=2)for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=k.x+Math.sin(a)*r,z=k.z+Math.cos(a)*r;if(walkable(x,z)&&walkable(x+Math.sin(a)*3,z+Math.cos(a)*3))return {x,z,a:a+Math.PI};}return {x:k.x,z:k.z+30,a:Math.PI};}/* 県庁のほうを向いて立つ（カメラは道の側） */
