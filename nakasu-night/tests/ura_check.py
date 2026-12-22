@@ -349,6 +349,16 @@ async def t_release(p):
   await g.pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'),'ura_release.png'))
   check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
   await g.close()
+  # 10箱目を解いた直後（釈放の前）にゲームを閉じた時：開き直すと、閉じ込められたままにならず釈放まで進む
+  g=await T.Game(p,w=390,h=700).open()
+  await to_jail(g)
+  await g.E("(()=>{const G=__G,U=G.S.ura,t=G.jstDay();Object.assign(U,{opened:10,hand:10,last:t,seen:t,board:null,moves:0});G.save();window.__lines=[];return 1})()")
+  await reload(g)
+  ok=await until(g,"__G.mode==='play'&&!!__G.S.ura&&!__G.S.ura.jail&&!__G.S.room&&!__G.J.busy",600)
+  r=await g.E("({jail:__G.S.ura.jail,room:__G.S.room&&__G.S.room.n,lines:(window.__lines||[]).slice()})")
+  check('10箱を開けたあと釈放の前に閉じても、開き直すと「処分保留で釈放だ。」まで進んで外に出る',ok and not r['jail'] and r['room'] is None and any(l.endswith('処分保留で釈放だ。') for l in r['lines']),{'ok':ok,'jail':r['jail'],'room':r['room'],'lines':r['lines'][-3:]})
+  check('ページのエラーなし（開き直し）',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
 
 SECS={'kara':t_kara,'trigger':t_trigger,'arrest':t_arrest,'skip':t_skip,'jail':t_jail,'box':t_box,'days':t_days,'release':t_release}
 async def main():

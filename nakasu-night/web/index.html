@@ -6621,7 +6621,7 @@ async function jailStart(){const t=jstDay(),R=ROOMS.jail,o=JAIL.tori;J.busy=true
 /* 留置中にゲームを開いた時（「つづきから」も）：留置室から始めて、日が変わっていれば点呼など */
 async function jailResume(){if(J.busy)return;J.busy=true;const R=ROOMS.jail;J.ret=null;J.pend=null;
   await enterRoom(R,{x:R.cx+JAIL.in.x,z:R.cz+JAIL.in.z,a:JAIL.in.a});J.busy=false;mode='play';
-  card('博多臨港警察署 留置場','勾留 '+jailDay()+'日目／20日　からくり箱 '+S.ura.opened+'／10');jailTick();}
+  card('博多臨港警察署 留置場','勾留 '+jailDay()+'日目／20日　からくり箱 '+S.ura.opened+'／10');if(S.ura.opened>=10){J.busy=true;try{await jailFinal();}finally{if(jailOn()){mode='play';J.busy=false;}}}else jailTick();}
 /* その日の最初：21日目ならやり直し（取調室）→ 前の日に開けた箱のメモを面会室で瀬尾弁護士へ → 点呼と宗七のひとこと */
 async function jailTick(){const U=S.ura;if(!jailOn()||J.busy||U.seen===jstDay())return;J.busy=true;mode='ura';
   try{
@@ -6644,10 +6644,12 @@ function jailOpenBox(){const U=S.ura;if(!jailOn()||J.busy||U.opened>=10)return;i
 async function jailSolved(i){const U=S.ura;if(!jailOn()||i!==U.opened||J.busy)return;J.busy=true;U.opened=i+1;U.last=jstDay();U.board=null;U.moves=0;Kara.close();save();jailMarks();mode='ura';
   try{
     await talk([['','箱の底に、小さく折りたたんだ紙が入っていた。'],['',KNUM[i+1]+'枚目のメモ「'+JAIL_MEMO[i]+'」'],['宗七',i<9?'……そいつは、お前さんが預かっとき。次の箱は、今夜わしが棚に置いとく。':'……それで全部たい。よう開けたな、若いの。']]);mode='ura';
-    if(U.opened>=10){U.hand=10;save();
-      await jailScene('men',[['lawyer','瀬尾弁護士',-.55,-.95,0],['salary','芦塚刑事',.6,-1.15,-.25]],[['瀬尾弁護士','黒田さん。芦塚刑事も来てくれました。'],['芦塚刑事','宗七さんのメモで、真壁を挙げられる。'],['芦塚刑事','お前の協力は検察にも伝えた。処分保留で釈放だ。'],['鉄二','……宗七さんは。'],['瀬尾弁護士','ラーメン代は、私が払っておきました。あの方も、今日出られますよ。']]);
-      mode='ura';await jailRelease();}
+    if(U.opened>=10)await jailFinal();
   }finally{if(jailOn()){mode='play';J.busy=false;}}}
+/* 10箱そろった：面会室で瀬尾弁護士と芦塚刑事 → 釈放。10箱目のあと釈放の前にゲームを閉じた時も、開き直した時にここから */
+async function jailFinal(){const U=S.ura;U.hand=10;save();mode='ura';
+  await jailScene('men',[['lawyer','瀬尾弁護士',-.55,-.95,0],['salary','芦塚刑事',.6,-1.15,-.25]],[['瀬尾弁護士','黒田さん。芦塚刑事も来てくれました。'],['芦塚刑事','宗七さんのメモで、真壁を挙げられる。'],['芦塚刑事','お前の協力は検察にも伝えた。処分保留で釈放だ。'],['鉄二','……宗七さんは。'],['瀬尾弁護士','ラーメン代は、私が払っておきました。あの方も、今日出られますよ。']]);
+  mode='ura';await jailRelease();}
 /* 釈放：署の外（千代の福岡県庁の前）へ。手配0。SNS に投稿1つ */
 function jailOutSpot(){const k=CHIYO_LM.kencho;for(let r=10;r<=38;r+=2)for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=k.x+Math.sin(a)*r,z=k.z+Math.cos(a)*r;if(walkable(x,z)&&walkable(x+Math.sin(a)*3,z+Math.cos(a)*3))return {x,z,a:a+Math.PI};}return {x:k.x,z:k.z+30,a:Math.PI};}/* 県庁のほうを向いて立つ（カメラは道の側） */
 async function jailRelease(){J.busy=true;const R=ROOMS.jail;R.out=jailOutSpot();Object.assign(S.ura,{jail:false,board:null,moves:0});S.wanted=0;S.uraKO=0;Ura.busy=false;Ura.cam=null;Kara.onSolve=Kara.onChange=Kara.onClose=null;
