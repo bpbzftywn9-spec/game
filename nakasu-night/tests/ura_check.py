@@ -7,6 +7,10 @@
 # - trigger：★5のあいだ・ミッション外で倒した警官だけ数える。手配0で0。100人で逮捕が始まる（部屋・ロープ・屋上では待つ）。
 # - arrest ：覆面パトカー8台が輪になって囲む・芦塚刑事のセリフ・選ぶ画面。車に乗ったままでも降ろされる。
 # - skip   ：見送り（¥500・モック決済）・やめると選ぶ画面のまま・支払いができない時・予備・遅れて届いた品・何度押しても1回・選ぶ画面で読み直し。
+# - jail   ：留置場へ（芦塚刑事・宗七のセリフ）・出口なし・外へ歩けない・電話とタクシーは使えない・左上の日数・保存と読み込み・古いセーブ。
+# - box    ：1日1箱・「次の箱は明日」・駒の位置の保存・次の日の面会室（瀬尾弁護士）。
+# - days   ：20日目はそのまま・21日目でやり直し（開けた数は残る）・時計を戻した時・日本時間の日付。
+# - release：10箱目で釈放・県庁の前・手配0・SNSの投稿。
 import asyncio, json, os, subprocess, sys
 HERE=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,HERE);sys.path.insert(0,os.path.join(HERE,'..','tools'))
@@ -202,7 +206,151 @@ async def T_confirm(g,yes):
   else:await g.E("document.getElementById('bPcNo').click()")
   await g.pg.wait_for_timeout(120)
 
-SECS={'kara':t_kara,'trigger':t_trigger,'arrest':t_arrest,'skip':t_skip}
+JAILED="(__G.mode==='play'&&!!__G.S.ura&&__G.S.ura.jail&&__G.S.room===__G.ROOMS.jail&&!__G.J.busy)"
+async def to_jail(g,via_choice=False):
+  await g.E(CALM)
+  if via_choice:
+    await to_choice(g);await g.E("document.getElementById('bUraGo').click()")
+  else:await g.E("(()=>{__G.Ura.busy=true;__G.jailStart();return 1})()")
+  return await until(g,JAILED,600)
+NODAILY="(()=>{for(let i=0;i<3&&__G.mode==='daily';i++)document.getElementById('bDailyOk').click();return __G.mode})()"
+DAYS="((n)=>new Date(Date.parse(__G.jstDay()+'T00:00:00Z')+n*864e5).toISOString().slice(0,10))"
+async def cont(g):
+  await g.E("document.getElementById('bCont').click()")
+  for i in range(300):
+    if await g.E("__G.mode!=='title'&&__G.mode!=='loading'"):break
+    await g.E('__step(50)');await g.pg.wait_for_timeout(20)
+async def reload(g):
+  await g.pg.reload(wait_until='domcontentloaded')
+  for i in range(1500):
+    if await g.E("!!window.__G&&!document.getElementById('bNew').disabled"):break
+    await g.E('window.__step&&__step(50)');await g.pg.wait_for_timeout(20)
+  await cont(g)
+async def solve_box(g,i,upto=None):
+  mv=replay()[i]['moves'][:upto]
+  return await g.E("""((mv)=>{const K=__G.Kara;let bad=-1;for(let n=0;n<mv.length;n++){const [x,y,dx,dy,c]=mv[n];if(!K.tryMove(x,y,dx,dy,c)){bad=n;break;}}return bad})""",mv)
+BOX="(()=>{const G=__G;G.useMarker(G.markers.find(m=>m.id==='j_box'));return G.mode})()"
+
+async def t_jail(p):
+  g=await T.Game(p,w=390,h=700).open()
+  ok=await to_jail(g,True)
+  r=await g.E("""(()=>{const G=__G,U=G.S.ura||{};return {jail:U.jail,room:G.S.room===G.ROOMS.jail,start:U.start===G.jstDay(),w:G.S.wanted,lines:window.__lines.slice()}})()""")
+  check('「裏ストーリーへ進む」で留置場へ（留置中・留置場の部屋・始まりの日が今日・手配0）',ok and r['jail'] and r['room'] and r['start'] and r['w']==0,r)
+  check('取調室で芦塚刑事「二十日のうちに、起訴するかどうかが決まる。」','芦塚刑事：二十日のうちに、起訴するかどうかが決まる。' in r['lines'],r['lines'])
+  check('宗七「若いの、暇なら箱でも開けてみんね。十個ぜんぶ開けたら、中のもんは全部やる。」「一日一個。わしが毎晩、次の箱を棚に置いとく。」','宗七：若いの、暇なら箱でも開けてみんね。十個ぜんぶ開けたら、中のもんは全部やる。' in r['lines'] and '宗七：一日一個。わしが毎晩、次の箱を棚に置いとく。' in r['lines'],r['lines'])
+  await g.pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'),'ura_jail.png'))
+  r=await g.E("""(()=>{const G=__G,on=G.markers.filter(m=>m.on);return {ids:on.map(m=>m.id),exit:on.some(m=>m.k==='exit')}})()""")
+  check('留置室に出口の印がなく、宗七と棚のからくり箱の印がある',not r['exit'] and 'j_sou' in r['ids'] and 'j_box' in r['ids'],r)
+  # 4つの向きへ歩いても、留置室（約6×5m）の外へ出られない
+  far=0
+  for yaw in [0,1.5708,3.1416,-1.5708]:
+    await g.E(f"(()=>{{const G=__G,R=G.ROOMS.jail;G.P.x=R.cx;G.P.z=R.cz;camYaw={yaw};return 1}})()")
+    await g.pg.keyboard.down('KeyW')
+    for i in range(12):await g.E('__step(250)')
+    await g.pg.keyboard.up('KeyW')
+    far=max(far,await g.E("(()=>{const G=__G,R=G.ROOMS.jail;return Math.max(Math.abs(G.P.x-R.cx)/3.2,Math.abs(G.P.z-R.cz)/2.7)})()"))
+  check('鉄格子と壁で、留置室の外へは歩けない',far<1,far)
+  await g.E("(()=>{const G=__G,R=G.ROOMS.jail;G.P.x=R.cx;G.P.z=R.cz;return 1})()")
+  # 電話・ポーズ・左上
+  await g.E(NODAILY)
+  await g.E("(()=>{const G=__G;G.Kinko.mock=true;G.S.eq.car='car_x';G.S.eq.bike='bike_x';document.getElementById('bPhone').click();return 1})()")
+  r=await g.E("[__G.mode,document.getElementById('toast').textContent,document.getElementById('phone').style.display]")
+  check('電話を押すと「電話は預けている」で、電話は開かない',r[0]=='play' and '電話は預けている' in r[1] and r[2]!='flex',r)
+  await g.E("document.getElementById('bPause').click()")
+  r=await g.E("['bTaxi','bMyCar','bMyBike','bSave','bKinko'].map(k=>document.getElementById(k).style.display)")
+  check('ポーズでタクシー・マイカー・バイクが出ない（保存と組の金庫は出る）',r[:3]==['none']*3 and r[3]!='none' and r[4]=='block',r)
+  await g.E("document.getElementById('bResume').click()")
+  r=await g.E("(async()=>{const G=__G,t=await G.taxiGo({n:'中洲',x:0,z:0});return [t,document.getElementById('toast').textContent,G.S.room===G.ROOMS.jail]})()")
+  check('タクシーでは出られない',r[0] is False and r[2],r)
+  await g.E("(()=>{const G=__G;G.S.eq.car=null;G.S.eq.bike=null;return 1})()")
+  await g.E('__step(100)')
+  r=await g.E("document.getElementById('objt').textContent+' / '+document.getElementById('objx').textContent")
+  check('左上に「勾留 1日目／20日　からくり箱 0／10」','勾留 1日目／20日　からくり箱 0／10' in r,r)
+  # 保存して読み直すと留置場から
+  await g.E("__G.save()");await reload(g);ok=await until(g,JAILED,300)
+  r=await g.E("[__G.S.ura.start===__G.jstDay(),__G.S.ura.opened,document.getElementById('objt').textContent]")
+  check('保存して「つづきから」で読み込むと、留置場から始まる',ok and r[0] and r[1]==0,r)
+  # 古いセーブ（ura なし）は留置されない
+  await g.E("(()=>{const d=JSON.parse(localStorage.getItem('nakasu_night_v1'));delete d.ura;localStorage.setItem('nakasu_night_v1',JSON.stringify(d));return 1})()")
+  await reload(g);await g.E('__step(100)')
+  r=await g.E("[!!(__G.S.ura&&__G.S.ura.jail),__G.S.room?__G.S.room.n:null]")
+  check('古いセーブ（ura なし）は留置されず、街から始まる',r==[False,None],r)
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+async def t_box(p):
+  g=await T.Game(p,w=390,h=844).open()
+  await to_jail(g)
+  m=await g.E(BOX)
+  r=await g.E("[__G.Kara.i,__G.mode]")
+  check('1日目に1箱目を開けられる',r==[0,'kara'],[m,r])
+  await g.E("window.__lines=[]");bad=await solve_box(g,0)
+  ok=await until(g,"__G.mode==='play'&&__G.S.ura.opened===1&&!__G.J.busy",300)
+  r=await g.E("(()=>{const U=__G.S.ura;return {o:U.opened,last:U.last===__G.jstDay(),b:U.board,mv:U.moves,lines:window.__lines.slice()}})()")
+  check('解くと開けた数1・最後に開けた日が今日、真壁のメモの会話が出る',bad<0 and ok and r['o']==1 and r['last'] and any('真壁' in l for l in r['lines']),r)
+  await g.E("document.getElementById('toast').textContent=''")
+  m=await g.E(BOX)
+  r=await g.E("[__G.mode,document.getElementById('toast').textContent,(__G.markers.find(m=>m.id==='j_box')||{}).label]")
+  check('同じ日にもう1箱は開けられず「次の箱は明日」（印も「明日」）',r[0]=='play' and '次の箱は明日' in r[1] and r[2]=='明日',r)
+  await g.E(f"(()=>{{__G.S.ura.last={DAYS}(-1);__G.S.ura.seen=__G.S.ura.last;return 1}})()")
+  m=await g.E(BOX)
+  r=await g.E("[__G.Kara.i,__G.mode]")
+  check('最後に開けた日を前の日にすると、2箱目を開けられる',r==[1,'kara'],r)
+  await solve_box(g,1,3)
+  b=await g.E("[__G.Kara.b,__G.Kara.moves]")
+  await g.E("document.getElementById('bKaraClose').click()")
+  await g.E("__G.save()");await reload(g);await until(g,JAILED,300)
+  r=await g.E("[__G.S.ura.board,__G.S.ura.moves]")
+  await g.E(BOX);r2=await g.E("[__G.Kara.b,__G.Kara.moves,__G.mode]")
+  check('途中で閉じて保存・読み込みしても、駒の位置と手数が残る',r==b and r2[:2]==b and r2[2]=='kara',[b,r,r2])
+  await g.E("__G.Kara.close()")
+  # 次の日の最初：面会室で瀬尾弁護士にメモを渡す（1回だけ）
+  await g.E(f"(()=>{{const U=__G.S.ura;U.seen={DAYS}(-1);U.hand=0;window.__lines=[];__G.jailTick();return 1}})()")
+  ok=await until(g,"__G.mode==='play'&&!__G.J.busy",300)
+  r=await g.E("[__G.S.ura.hand,__G.S.ura.seen===__G.jstDay(),window.__lines.slice()]")
+  check('次の日の最初に、点呼と面会室の場面（瀬尾弁護士）が出て、渡したメモの数が増える',ok and r[0]==1 and r[1] and any(l.startswith('瀬尾弁護士：') for l in r[2]) and any(l.startswith('看守：') for l in r[2]),r)
+  await g.E("(()=>{window.__lines=[];__G.jailTick();return 1})()");await g.E('__step(200)')
+  r=await g.E("[__G.mode,window.__lines.length,__G.S.ura.hand]")
+  check('同じ日にはもう出ない',r==['play',0,1],r)
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+async def t_days(p):
+  g=await T.Game(p,w=390,h=700).open()
+  await to_jail(g)
+  await g.E(f"(()=>{{const U=__G.S.ura;U.start={DAYS}(-19);U.seen='';U.opened=3;U.hand=3;window.__lines=[];__G.jailTick();return 1}})()")
+  await until(g,"__G.mode==='play'&&!__G.J.busy",300)
+  r=await g.E(f"[__G.S.ura.round,__G.S.ura.start==={DAYS}(-19),__G.jailDay(),window.__lines.slice()]")
+  check('20日目はやり直さない',r[0]==1 and r[1] and r[2]==20 and not any('あと二十日' in l for l in r[3]),r)
+  await g.E(f"(()=>{{const U=__G.S.ura;U.start={DAYS}(-20);U.seen='';window.__lines=[];__G.jailTick();return 1}})()")
+  await until(g,"__G.mode==='play'&&!__G.J.busy",300)
+  r=await g.E("(()=>{const U=__G.S.ura;return {round:U.round,start:U.start===__G.jstDay(),opened:U.opened,day:__G.jailDay(),lines:window.__lines.slice()}})()")
+  check('21日目になると、芦塚刑事「別の件でも話を聞くことになった。……あと二十日だ。」で今日が新しい1日目（2回目）、開けた箱の数は残る',r['round']==2 and r['start'] and r['opened']==3 and r['day']==1 and '芦塚刑事：別の件でも話を聞くことになった。……あと二十日だ。' in r['lines'],r)
+  r=await g.E(f"(()=>{{const U=__G.S.ura;U.start={DAYS}(1);return __G.jailDay()}})()")
+  check('端末の日付を戻しても（始まりが明日）、1日目より前にならない',r==1,r)
+  r=await g.E("(()=>{const U=__G.S.ura;U.start=new Date(Date.now()+9*3600e3-24*3600e3).toISOString().slice(0,10);return __G.jailDay()})()")
+  check('jst_day：日本時間で24時間前の日付を始まりにすると2日目',r==2,r)
+  await g.E("__G.S.ura.start=__G.jstDay()");await g.E('__step(100)')
+  r=await g.E("document.getElementById('objt').textContent")
+  check('左上も「勾留 1日目／20日　からくり箱 3／10」','勾留 1日目／20日　からくり箱 3／10' in r,r)
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+async def t_release(p):
+  g=await T.Game(p,w=390,h=700).open()
+  await to_jail(g)
+  await g.E("(()=>{const U=__G.S.ura;U.opened=9;U.hand=9;U.last='';U.board=null;U.moves=0;__G.S.wanted=0;window.__lines=[];__G.TL.length=0;return 1})()")
+  await g.E(BOX);i=await g.E("__G.Kara.i")
+  bad=await solve_box(g,9)
+  ok=await until(g,"__G.mode==='play'&&!__G.S.ura.jail&&!__G.S.room&&!__G.J.busy",600)
+  r=await g.E("""(()=>{const G=__G,P=G.P,k=G.CHIYO_LM.kencho;return {i:%d,d:Math.round(Math.hypot(P.x-k.x,P.z-k.z)),walk:G.walkable(P.x,P.z),w:G.S.wanted,room:G.S.room,posts:G.TL.filter(t=>t.txt.includes('博多臨港署から、あの男が出てきたらしい')).length,lines:window.__lines.slice(),opened:G.S.ura.opened,sou:G.actors.some(a=>a.name==='宗七')}})()"""%i)
+  check('10箱目を解くと「処分保留で釈放だ。」のあとで釈放（留置されず部屋の外）',i==9 and bad<0 and ok and any(l.endswith('処分保留で釈放だ。') for l in r['lines']) and any(l.endswith('宗七さんのメモで、真壁を挙げられる。') for l in r['lines']),r)
+  check('福岡県庁の前（40m以内の歩ける所）に出て、手配0、SNSの投稿1つ、宗七はいない',r['d']<=40 and r['walk'] and r['w']==0 and r['posts']==1 and not r['sou'],r)
+  await g.pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'),'ura_release.png'))
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+SECS={'kara':t_kara,'trigger':t_trigger,'arrest':t_arrest,'skip':t_skip,'jail':t_jail,'box':t_box,'days':t_days,'release':t_release}
 async def main():
   want=sys.argv[1:] or list(SECS)
   async with async_playwright() as p:
