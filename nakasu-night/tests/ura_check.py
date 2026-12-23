@@ -385,7 +385,7 @@ async def t_look(p):
   f=await g.E("""(()=>{const G=__G,F=G.faceFor('keiji'),H=G.FACE_PLAYER,L=G.faceFor('lawyer'),S=G.faceFor('soushichi'),j=G.rigLook('keiji').pal.j;return {id:F.id,hair:F.hair,hc:F.hc,gl:!!F.gl,beard:F.beard||null,
     ph:H.hair,phc:H.hc,law:L.id,sou:S.id,j:[j>>16&255,j>>8&255,j&255]}})()""")
   gray=lambda c:((c>>16&255)+(c>>8&255)+(c&255))/3
-  check('芦塚刑事は専用の顔：短い角刈り・白髪まじり（主人公の黒いリーゼントと違う）・眼鏡もひげもなし',f['id']=='ashi' and f['hair']=='buzz' and f['hair']!=f['ph'] and gray(f['hc'])>=70 and gray(f['phc'])<40 and not f['gl'] and f['beard'] is None,f)
+  check('芦塚刑事は専用の顔：短い髪・白髪まじり（主人公の黒いリーゼントと違う）・眼鏡もひげもなし',f['id']=='ashi' and f['hair']=='short' and f['hair']!=f['ph'] and gray(f['hc'])>=70 and gray(f['phc'])<40 and not f['gl'] and f['beard'] is None,f)
   check('芦塚刑事の顔は瀬尾弁護士・宗七とも違う',f['id'] not in (f['law'],f['sou']),f)
   check('芦塚刑事の背広は明るい灰色（各色 0x70 以上で色みが少ない）',min(f['j'])>=0x70 and max(f['j'])-min(f['j'])<=24,f['j'])
   check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])

@@ -2853,7 +2853,7 @@ const LOOK={
   onyo:()=>({shirt:0xeef0e0,pants:0xeef0e0,cap:0x141414,hair:0x111111,skin:0xf0c8a8,shoes:0xf4f4f4,scale:1.05}),
   blue:()=>({shirt:0x1f4fd8,jacket:0x163a9e,pants:0x163a9e,hair:pick([0x111111,0xd8c070]),skin:pick(SKIN),shoes:0x0e2060,shades:Math.random()<.4}),// 第十一部の怒羅炎門（全身青）
   work:()=>({shirt:0x3a4a5a,pants:0x2a3440,hair:0x222222,skin:pick(SKIN),cap:0x2a3a4a,shoes:0x1a1a1a}),// 港の作業着
-  keiji:()=>({shirt:0xf0f0f0,jacket:0x2a2e36,pants:0x2a2e36,hair:0x141010,skin:0xdeb08a,tie:0x1a2a4a,shoes:0x111111}),/* 裏ストーリーの芦塚刑事 */
+  keiji:()=>({shirt:0xf0f0f0,jacket:0x8a8c90,pants:0x7c7e82,hair:0x8a8a86,skin:0xd6aa8c,tie:0x1a2a4a,shoes:0x111111}),/* 裏ストーリーの芦塚刑事（灰色の背広・白髪まじり） */
   soushichi:()=>({shirt:0xece8de,jacket:0xece8de,pants:0xa2a2a0,hair:0xe0e0e0,skin:0xc89070,scale:.94}),/* 裏ストーリーの宗七（留置場なので帽子なし。白いタンクトップとグレーのスウェット） */
   lawyer:()=>({shirt:0xf4f4f4,jacket:0x3a4250,pants:0x3a4250,hair:0x2a1c12,skin:0xe0b490,tie:0x6a1020,shoes:0x1a1210}),/* 裏ストーリーの瀬尾弁護士（灰青の背広） */
   happi:()=>({shirt:0xf4f4f4,jacket:0x1a2a6a,pants:0xf4f4f4,hair:0x111111,skin:pick(SKIN),shoes:0x8a6a4a}),// 祭りの法被
@@ -2901,6 +2901,8 @@ const FACES_M=[
   {id:'m11',skin:[226,186,162],hair:'twoblock',hc:0x2a1c14,brow:[3,0x2a1a10,.05],smile:.15,hs:[.97,1.02,.99],age:'y'},
   {id:'m12',skin:[170,120,92],hair:'short',hc:0xe8e8e8,brow:[6,0xd0d0d0,0],beard:'mus',wr:2,b:[.96,.96],age:'o'}];
 const FACE_PLAYER={id:'hero',skin:[196,146,112],hair:'pomp',hc:0x0c0a08,brow:[9,0x0c0806,.15],beard:'stubble',scar:2,hs:[1.03,1.01,1.02]};
+/* 裏ストーリーの芦塚刑事（2026年12月23日、オーナーの依頼「相手の刑事の顔を主人公と被らないように」）：白髪まじりの短い髪・太い眉・しわ・がっしりした体。眼鏡なし（瀬尾弁護士と分ける）・ひげなし（宗七と分ける） */
+const FACE_ASHI={id:'ashi',skin:[214,170,140],hair:'short',hc:0x8a8a86,brow:[9,0x4a4642,.06],wr:2,hs:[1.04,.98,1.02],b:[1.08,1.01],age:'m'};
 const FACE_GEN={id:'gen',skin:[204,156,124],hair:'bald',hc:0xaaaaaa,brow:[6,0xb0b0b0,0],wr:2,smile:.3,age:'o'};
 const FACES_F=[{id:'f1',fskin:0},{id:'f2',fskin:[226,182,150],plain:1},
   {id:'f3',fskin:[240,206,182],fh:'bob',hc:0x0c0a08},{id:'f4',fskin:[226,182,150],fh:'long',hc:0x4a2c18},{id:'f5',fskin:[240,206,182],fh:'pony',hc:0x6a3a1c},
@@ -2908,7 +2910,7 @@ const FACES_F=[{id:'f1',fskin:0},{id:'f2',fskin:[226,182,150],plain:1},
 const FACE_MAMA={id:'mama',fskin:[230,190,160],fh:'bun',hc:0x1a0a0a};
 function faceFor(lk,fem){if(fem)return lk==='mama'?FACE_MAMA:pk(FACES_F);
   if(lk==='player')return FACE_PLAYER;if(lk==='gen')return FACE_GEN;if(lk==='taiki'||lk==='onyo')return null;// 実在の二人の見た目は変えない
-  {const fx={keiji:'m1',lawyer:'m2',soushichi:'m12'}[lk];if(fx)return FACES_M.find(f=>f.id===fx);}/* 裏ストーリーの芦塚刑事・瀬尾弁護士・宗七は、場面が変わっても同じ顔 */
+  if(lk==='keiji')return FACE_ASHI;{const fx={lawyer:'m2',soushichi:'m12'}[lk];if(fx)return FACES_M.find(f=>f.id===fx);}/* 裏ストーリーの芦塚刑事・瀬尾弁護士・宗七は、場面が変わっても同じ顔 */
   const pool=lk==='oldman'?FACES_M.filter(f=>f.age==='o'):lk==='student'?FACES_M.filter(f=>f.age==='y'):FACES_M.filter(f=>f.age!=='o'||Math.random()<.3);return pk(pool);}
 // 顔のテクスチャ（頭のUV：眉 y≈141、目 y≈158、鼻 y≈212、口 y≈246、あご y≈290、左右の中心 x=256）
 function faceTex(F){const key='face'+F.id;if(RIG.tex[key])return RIG.tex[key];const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.drawImage(RIG.img.head,0,0,512,512);
@@ -2982,7 +2984,7 @@ function rigLook0(lk){const fem=lk==='ol'||lk==='hostess'||lk==='mama';
     gen:{j:0xeeeeea,v:0xdcdcd4,s:0xf4f4f0,t:0x2a2a2a,p:0x2a2a2e,f:0x2a1a10,beard:1},
     blue:{j:0x163a9e,v:0x163a9e,s:0x1f4fd8,t:0x0e2a7a,p:0x163a9e,f:0x0e2060,hair:0x111111},work:{j:0x3a4a5a,v:0x3a4a5a,s:0x4a5a6a,t:0x3a4a5a,p:0x2a3440,f:0x1a1a1a,hair:0x222222},
     happi:{j:0x1a2a6a,v:0x1a2a6a,s:0xf4f4f4,t:0x1a2a6a,p:0xf4f4f4,f:0x8a6a4a,hair:0x111111},
-    keiji:{j:0x2a2e36,v:0x2a2e36,s:0xf0f0f0,t:0x1a2a4a,p:0x2a2e36,f:0x111111,hair:0x141010},
+    keiji:{j:0x8a8c90,v:0x8a8c90,s:0xf0f0f0,t:0x1a2a4a,p:0x7c7e82,f:0x111111},/* 芦塚刑事：明るい灰色の背広（主人公の濃い上着と見分ける。髪の色は顔 FACE_ASHI から） */
     soushichi:{j:0xece8de,v:0xece8de,s:0xece8de,t:0xece8de,p:0xa2a2a0,f:0x2a1a10,beard:1,tank:[170,120,92]},/* 留置場の宗七：白いタンクトップ（tank＝腕と首の肌の色）とグレーのスウェット（2026年12月23日、オーナーの依頼） */
     lawyer:{j:0x3a4250,v:0x3a4250,s:0xf2f2f2,t:0x6a1020,p:0x3a4250,f:0x1a1210,hair:0x2a1c12,glasses:1}};/* 裏ストーリーの瀬尾弁護士：灰青の背広・眼鏡 */
   if(fem){const pants={ol:[0x1a1a22,0x3a3a46],hostess:[0xd8206a,0x111111,0x7a2ad0,0xf0f0f0],mama:[0x5a1460]}[lk];
