@@ -1,5 +1,5 @@
 # 裏ストーリー「留置場の二十日」の広告用プレイ画面（1コマずつ。2026年12月22日）
-# 引数：出力の親フォルダ 部（A＝街→逮捕→取調室→留置室→一の箱、B＝面会室→点呼→十の箱→釈放、K＝一の箱と十の箱だけ撮り直す、O＝釈放だけ撮り直す、R＝天神の広場で輪と逮捕を撮り直す）
+# 引数：出力の親フォルダ 部（A＝街→逮捕→連行→取調室→留置室→一の箱、B＝面会室→点呼→十の箱→釈放、K＝一の箱と十の箱だけ撮り直す、O＝釈放だけ撮り直す、R＝天神の広場で輪と逮捕を撮り直す）
 # 逮捕と留置場の場面は setTimeout・setInterval で進むので、撮影のあいだはタイマーも仮の時間で進める（ゲームのコードは変えない）
 import asyncio,sys,os,json,subprocess
 D=os.path.dirname(os.path.abspath(__file__))
@@ -77,21 +77,29 @@ async def part_a(r):
   # 選ぶ画面（¥500 が出るので撮らない）→ 裏ストーリーへ進む
   await r.until("__G.Ura.choosing",adv=True)
   await r.E("document.getElementById('bUraGo').click()")
-  # 4. 取調室の芦塚刑事
+  # 4. 連行：後ろ手に手錠の主人公を、芦塚刑事が腕をつかんで覆面パトカーへ（2026年12月23日）→「乗れ。」→ 走り去る
+  await r.until("!!__G.Ura.rk&&__G.Ura.rk.ph==='walk'")
+  await r.need("__G.P.cuff&&__G.URA_CARS.length===3&&!!__G.Ura.ashi&&__G.Ura.ashi.hold===__G.P",'連行の場面（手錠・覆面パトカー3台・芦塚刑事）')
+  await r.shoot('ura_renkou',110)
+  await r.advto('乗れ。')
+  await r.shoot('ura_nore',36)
+  await r.until("!!__G.Ura.rk&&__G.Ura.rk.ph==='drive'&&document.getElementById('fade').style.opacity==='0'",adv=True)
+  await r.shoot('ura_drive',90)
+  # 5. 取調室の芦塚刑事
   await r.advto('ここは博多臨港署だ')
   await r.need("__G.S.room===__G.ROOMS.jail&&__G.actors.some(a=>a.name==='芦塚刑事')",'取調室に芦塚刑事')
   await r.shoot('ura_tori',72)
-  # 5. 留置室の宗七「十個ぜんぶ開けたら」
+  # 6. 留置室の宗七「十個ぜんぶ開けたら」
   await r.advto('若いの、暇なら')
   await r.need("__G.actors.some(a=>a.name==='宗七')&&__G.dlg.lines[__G.dlg.i][0]==='宗七'",'留置室で宗七が話している')
   await r.shoot('ura_cell',84)
   await r.until("__G.mode==='play'&&!__G.J.busy",adv=True);await r.step(10)
-  # 6. 一の箱を解く（駒を1手ずつ滑らせる）→ 鍵が出口から出る
+  # 7. 一の箱を解く（駒を1手ずつ滑らせる）→ 鍵が出口から出る
   await r.E(KHI);await r.E("(()=>{const G=__G;G.useMarker(G.markers.find(m=>m.id==='j_box'));return G.mode})()")
   await r.need("__G.mode==='kara'&&__G.Kara.i===0",'一の箱が開いた画面')
   res=await r.shoot('ura_box1',len(mv)*7+44,KP,[mv,5,2])
   await r.need(json.dumps('bad' not in res),'一の箱の手順がすべて動いた')
-  # 7. 一枚目のメモ
+  # 8. 一枚目のメモ
   await r.advto('一枚目のメモ')
   await r.shoot('ura_memo',72)
 async def part_b(r):

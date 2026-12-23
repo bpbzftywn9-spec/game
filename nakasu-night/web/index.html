@@ -203,6 +203,7 @@ body.incar #bA,body.incar #bD,body.incar #bH,body.incar #bJ,body.incar #bC{displ
 #loading{font-size:14px;color:var(--cyan);margin-top:8px}
 @media (max-height:460px){#title h1{font-size:44px}#title p{font-size:12px;margin-bottom:8px;line-height:1.5}.mbtn{padding:9px;margin:5px auto;font-size:16px}#feed{top:30%}#map{width:96px;height:96px}#topbtns{right:calc(114px + env(safe-area-inset-right))}}
 body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{display:none}
+body.uracine #hud,body.uracine #mapw,body.uracine #topbtns,body.uracine #btns,body.uracine #feed{display:none}/* 連行の場面のあいだ */
 @media (max-aspect-ratio:1/1){#topbtns{right:calc(10px + env(safe-area-inset-right));top:calc(176px + env(safe-area-inset-top));flex-direction:column}#toast{top:auto;bottom:calc(270px + env(safe-area-inset-bottom))}}
 #cut{position:fixed;inset:0;z-index:15;background:#000;display:none;opacity:0;transition:opacity .5s;overflow:hidden}
 #cut.on{opacity:1}
@@ -3369,6 +3370,7 @@ function animRig(e,dt,rig){const g=e.g;let y=e.y,rx=0,rz=0;if(e._ph)e._ph.visibl
   if(e._up>0&&!e.act){g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);upPose(e,rig);if(rig.fon)fist(rig,false);return;}
   if(e.seat){g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);const T=e.seat;rotC(rig,B.Spine,AX,T.lean);for(const [up,lo,sd] of [[B.RightUpLeg,B.RightLeg,-1],[B.LeftUpLeg,B.LeftLeg,1]]){rotC(rig,up,AX,T.thigh);rotC(rig,up,AY,sd*.08);rotC(rig,lo,AX,T.knee);}
     for(const [ar,fo] of [[B.RightArm,B.RightForeArm],[B.LeftArm,B.LeftForeArm]]){rotC(rig,ar,AX,-.3);rotC(rig,fo,AX,-1.0);}return;}// 席に座った客（居酒屋）
+  if(e.cuff||e.hold){g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);cfr(e,rig);if(e.cuff)cuffPose(rig);if(e.hold)holdPose(rig,e.hold);if(rig.fon)fist(rig,false);return;}/* 連行：後ろ手に手錠・腕をつかむ */
   const air=e===P&&e.y>(e.gy||0)+.05,crouch=e===P&&!!e.crouch&&!air;let any=e.act||e.wind>0||e.atkT>0||e.hitT>0||e.react||e.dodge>0||air||crouch||(e===P&&!!P.rope);const guard=!e.npc&&!e.down&&mv<2.5&&((e.hostile&&e!==P)||(e===P&&P.fightT>0));
   const fight=!!(e.act||e.wind>0||e.atkT>0||guard||(e.react&&!e.npc&&(e.hostile||e===P)));if(!any&&!guard){if(rig.fon)fist(rig,false);if(e!==P&&!e.hostile&&dc<(Q===0?14:e.umb&&e.gait&&e.gait.st==='umb'?35:24))pedPose(e,rig,mv,dt,dc);return;}g.updateMatrixWorld(true);g.getWorldQuaternion(rig.gq);
   if(e===P&&P.rope){cfr(e,rig);ropePose(e,rig);fist(rig,true);return;}
@@ -6506,6 +6508,7 @@ let lastDraw=-1e9,DRAWN=0;
 function frame(now){requestAnimationFrame(frame);const iv=1000/fpsCap();if(now-lastDraw<iv-2)return;lastDraw=now-lastDraw<iv*2?lastDraw+iv:now;DRAWN++;if(!LEAN&&mode==='play'&&DRAWN>90)leanMem();/* 遊び始めて約3秒で、GPU に送り済みの絵と形の写しを捨てる */ /* 平均がちょうど上限になるように、描いた時刻ではなく予定の時刻を進める */let rdt=Math.min(SLOWM.has(mode)?.1:.05,(now-last)/1000);/* 1秒15回のときも表示の時間（お知らせ・カード）が遅れないように */last=now;updRain(rdt);updLights(rdt);updWet(rdt);tlT+=rdt;if(tlT>9){tlT=0;tlS^=1;TLA.color.setHex(tlS?0xff3020:0x30ff90);TLB.color.setHex(tlS?0x30ff90:0xff3020);}if(P&&mode!=='title'&&mode!=='loading'){const T=P.car||P;moonL.position.set(T.x-45,95,T.z+35);moonL.target.position.set(T.x,0,T.z);}else{moonL.position.set(-65,95,15);moonL.target.position.set(-20,0,-20);}
   if(mode==='play'){let dt=rdt;if(hitstop>0){hitstop-=rdt;dt=0;}updCine(rdt);if(dt>0)update(dt*tScale);}
   else if(mode==='talk'||mode==='shop'||mode==='fade'){for(const a of actors){a.mv=0;animHuman(a,rdt*.3);}}
+  else if(mode==='ura'&&Ura.anim)Ura.anim(rdt);/* 裏ストーリーの場面（連行）の動き */
   if(toastT>0){toastT-=rdt;if(toastT<=0)$('toast').style.display='none';}
   if(cardT>0){cardT-=rdt;if(cardT<=0)$('card').style.display='none';}
   updFX(rdt);updBikeSnd(rdt);for(const r of reflections){r.ph+=rdt*2;r.m.material.opacity=r.b*(.6+.4*Math.sin(r.ph));r.m.scale.x=1+.25*Math.sin(r.ph*1.3);}
@@ -6570,7 +6573,7 @@ const Kara={i:-1,b:'',moves:0,w:4,h:5,cellPx:0,done:false,onSolve:null,onChange:
   addEventListener('resize',()=>{if(mode==='kara'){Kara.fit();Kara.draw();}});})();
 
 /* ---- 逮捕：手配★5のあいだに警官を100人倒すと、覆面パトカー8台に囲まれて芦塚刑事に逮捕される（数は保存しない・手配0で0。100人に届いたら、外の道に出た時に始まる）---- */
-const URA_KO=100,URA_CAR_N=8,Ura={busy:false,choosing:false,paying:false,res:null,cam:null,orbit:null,siren:false,ashi:null,pl:null};let URA_CARS=[],URA_X=null,URA_LM=null;
+const URA_KO=100,URA_CAR_N=8,Ura={busy:false,choosing:false,paying:false,res:null,cam:null,orbit:null,siren:false,ashi:null,pl:null,spot:null,rk:null,anim:null};/* spot＝逮捕した場所（連行の場面で使う）・rk＝連行の場面の段階・anim＝場面の毎フレームの動き */let URA_CARS=[],URA_X=null,URA_LM=null;
 const uraWait=ms=>new Promise(r=>setTimeout(r,ms));
 function uraNote(e){if(!e||e.type!=='cop'||e.npc||e.uraC)return;e.uraC=true;if(S.wanted>=5&&!mission&&!Ura.busy&&!(S.ura&&S.ura.jail))S.uraKO=(S.uraKO|0)+1;}
 function uraCheck(){if(Ura.busy||S.ura&&S.ura.jail)return;if((S.uraKO|0)<URA_KO){if(!S.wanted)S.uraKO=0;return;}
@@ -6599,7 +6602,7 @@ function uraClear(){for(const c of URA_CARS)removeCar(c);URA_CARS=[];if(Ura.ashi
   for(const a of actors.slice())if(a.type==='cop'&&!a.npc)removeActor(a);for(const c of cars.slice())if(c.police&&!c.keep&&c!==P.car)removeCar(c);}
 async function arrest(){if(Ura.busy)return;Ura.busy=true;mode='ura';let spot=null;
   await fadeTo(()=>{if(P.car)exitCar(true);P.act=null;P.react=null;P.hitT=0;P.inv=1e9;P.vy=0;P.crouch=false;
-    spot=uraSpot();P.x=spot.x;P.z=spot.z;P.y=0;P.gy=0;P.cy=0;P.g.position.set(P.x,0,P.z);
+    spot=uraSpot();Ura.spot={x:spot.x,z:spot.z};P.x=spot.x;P.z=spot.z;P.y=0;P.gy=0;P.cy=0;P.g.position.set(P.x,0,P.z);
     for(const a of actors)if(a.type==='cop'&&!a.npc){a.hostile=false;a.chase=false;}for(const c of cars)if(c.police)c.v=0;
     URA_CARS=spot.ring.map(q=>{const c=spawnCar(q.x,q.z,q.a,'fukumen',{parked:true});Object.assign(c,{keep:true,noEnter:true,fukumen:true,hp:1e9,v:0});c.g.position.set(q.x,0,q.z);c.g.rotation.y=q.a;uraLight(c);return c;});
     Ura.pl=new THREE.PointLight(0xff2010,1.5,34,1.6);Ura.pl.position.set(P.x,4,P.z);scene.add(Ura.pl);
@@ -6615,11 +6618,52 @@ async function arrest(){if(Ura.busy)return;Ura.busy=true;mode='ura';let spot=nul
   $('urab').style.display='none';$('uraov').style.display='flex';await uraWait(2200);
   const v=await uraChoice();
   if(v==='skip')uraSkip();else uraGo();}
+/* ---- 連行（2026年12月23日、オーナーの依頼「連行されるシーンも追加して」）----
+   「裏ストーリーへ進む」のあと、取調室の前。逮捕した場所の道に覆面パトカー3台を並べ、後ろ手に手錠の主人公を芦塚刑事が腕をつかんで車の後ろの扉まで歩かせる。
+   「乗れ。」のあと暗転して戸が閉まる音。少し離れたところから、覆面パトカーが赤い光を回して走り去るのを見せる。見送りを選んだ人には出ない */
+function cuffPose(rig){handTo(rig,1,cpt(_u1,.05,CF.hip+.03,-.16),cdir(_pr,.9,-.3,-.3),1);handTo(rig,-1,cpt(_u2,-.05,CF.hip+.03,-.16),cdir(_pl,-.9,-.3,-.3),1);}/* 両手を背中の腰の高さで合わせる */
+function holdPose(rig,t){const r=t&&t.g.userData.rig;if(!r||!r.b.RightArm||!r.b.RightForeArm)return;r.b.RightArm.getWorldPosition(_u1);r.b.RightForeArm.getWorldPosition(_u2);_u1.lerp(_u2,.6);handTo(rig,-1,_u1,cdir(_pl,-.5,-.7,-.3),1);}/* 左手で相手の右のひじの上をつかむ */
+function cuffOn(on){if(P.cuffM){for(const m of P.cuffM)if(m.parent)m.parent.remove(m);P.cuffM=null;}P.cuff=!!on;if(!on)return;const r=P.g.userData.rig;if(!r)return;const L=limbs(r),mt=std(0xc8ccd2,.25,.9,.6);P.cuffM=[];
+  for(const h of [L.RH,L.LH]){if(!h)continue;const m=new THREE.Mesh(new THREE.TorusGeometry(.042,.011,6,14),mt);m.rotation.x=Math.PI/2;m.scale.setScalar(HS(h));h.add(m);P.cuffM.push(m);}}/* 手首の銀の輪 */
+/* 逮捕した場所に近い道の、左の車線。3台の車・歩く道・カメラの場所が道の上にある並べ方を探す */
+function uraLane(sp){const on=ROADS.filter(r=>sp.x>=r.x0-2&&sp.x<=r.x1+2&&sp.z>=r.z0-2&&sp.z<=r.z1+2).sort((a,b)=>Math.max(b.x1-b.x0,b.z1-b.z0)-Math.max(a.x1-a.x0,a.z1-a.z0));let first=null;
+  for(const r of on){const H=r.x1-r.x0>r.z1-r.z0,hw=(H?r.z1-r.z0:r.x1-r.x0)/2,lw=clamp(hw*.5,1.6,3.2);
+    for(const sg of [1,-1])for(const off of [4,-8,10,-14,16]){const a=H?(sg>0?Math.PI/2:-Math.PI/2):(sg>0?0:Math.PI),fx=Math.sin(a),fz=Math.cos(a),lx=fz,lz=-fx;
+      const bx=H?sp.x:(r.x0+r.x1)/2,bz=H?(r.z0+r.z1)/2:sp.z,q={x:bx+fx*off+lx*lw,z:bz+fz*off+lz*lw,a};if(!first)first=q;
+      const at=(df,dl)=>[q.x+fx*df+lx*dl,q.z+fz*df+lz*dl];
+      if(uraFits(q.x,q.z,a)&&uraFits(...at(7,0),a)&&uraFits(...at(-6.5,0),a)&&[at(-5.1,-1.3),at(-2.8,-1.3),at(-.5,-1.3),at(-5.4,-1.95),at(2.3,-3.7),at(-12,-3.4)].every(([x,z])=>walkable(x,z)))return q;}}
+  return first||{x:sp.x,z:sp.z,a:0};}
+/* 場面の動きを secs 秒ぶん毎フレーム動かす（描いたコマの時間で進めるので、重い端末でも歩き切ってから次へ。画面を隠してコマが止まった時は、そこで終える） */
+function uraPlay(secs,fn){return new Promise(res=>{let t=0,n=0,seen=-1,done=false;const end=()=>{if(done)return;done=true;clearInterval(iv);if(Ura.anim===step)Ura.anim=null;res();},step=dt=>{n++;t+=dt;fn(t,dt);if(t>=secs)end();},
+  iv=setInterval(()=>{if(n===seen)end();seen=n;},2000);Ura.anim=step;fn(0,0);});}
+async function uraRenkou(sp){const L=uraLane(sp),f={x:Math.sin(L.a),z:Math.cos(L.a)},l={x:f.z,z:-f.x},at=(o,df,dl)=>({x:o.x+f.x*df+l.x*dl,z:o.z+f.z*df+l.z*dl});
+  const door=at(L,-.5,-1.3),st=at(door,-4.6,0),hid=[],dist=4.6,dur=3.6;let ash=null;Ura.rk={ph:'set',car:null};mode='ura';document.body.classList.add('uracine');
+  try{
+    await fadeTo(()=>{
+      for(const c of cars)if(!c.fukumen&&c!==P.car&&c.g.visible&&Math.hypot(c.x-L.x,c.z-L.z)<28){c.g.visible=false;hid.push(c.g);}/* 止まっている街の車と人は、場面のあいだ見せない */
+      for(const a of actors)if(a!==P&&!a.npc&&a.g.visible&&Math.hypot(a.x-L.x,a.z-L.z)<18){a.g.visible=false;hid.push(a.g);}
+      URA_CARS=[at(L,7,0),L,at(L,-6.5,0)].map(q=>{const c=spawnCar(q.x,q.z,L.a,'fukumen',{parked:true});Object.assign(c,{keep:true,noEnter:true,fukumen:true,hp:1e9,v:0});c.g.position.set(q.x,0,q.z);c.g.rotation.y=L.a;uraLight(c);return c;});
+      Ura.rk.car=URA_CARS[1];P.act=null;P.react=null;P.crouch=false;P.hitT=0;jailPut(P,st.x,st.z,L.a);cuffOn(true);
+      const s2=at(st,-.35,-.62);ash=Ura.ashi=npc('keiji',s2.x,s2.z,L.a,'芦塚刑事');ash.faceP=false;ash.hold=P;jailPut(ash,s2.x,s2.z,L.a);
+      Ura.pl=new THREE.PointLight(0xff2010,1.3,30,1.6);Ura.pl.position.set(L.x,3.5,L.z);scene.add(Ura.pl);
+      Ura.cam=null;Ura.rk.cp=at(door,2.8,-2.4);});
+    const cp=Ura.rk.cp;mode='ura';Ura.rk.ph='walk';
+    await uraPlay(dur+.5,(t,dt)=>{const d=dist*Math.min(1,t/dur),p=at(st,d,0),q=at(p,-.35,-.62);P.x=p.x;P.z=p.z;P.mv=t<dur?dist/dur:0;ash.x=q.x;ash.z=q.z;ash.mv=P.mv;ash.a=L.a;
+        if(t>=dur)P.a=lerpAng(P.a,Math.atan2(L.x-P.x,L.z-P.z),Math.min(1,dt*4));animHuman(P,dt);animHuman(ash,dt);
+        Ura.cam={x:cp.x,y:1.65,z:cp.z,tx:(P.x+ash.x)/2,ty:1.15,tz:(P.z+ash.z)/2};});
+    Ura.rk.ph='talk';await talk([['芦塚刑事','乗れ。']]);mode='ura';
+    Ura.anim=null;$('fade').style.opacity='1';await uraWait(420);
+    P.g.visible=false;if(ash)ash.g.visible=false;try{noise(.08,.6,480);tone(70,.14,'sine',.3,45);}catch(e){}/* 戸が閉まる音 */
+    const C=URA_CARS.slice(),o=C.map(c=>({x:c.x,z:c.z})),cp2=at(L,-12,-3.4),drv=t2=>{C.forEach((c,i)=>{const s0=i===2?.9:i===0?.15:.3,d=t2>s0?3.2*(t2-s0)**2:0;c.x=o[i].x+f.x*d;c.z=o[i].z+f.z*d;c.g.position.set(c.x,0,c.z);});
+      const c1=C[1];if(Ura.pl)Ura.pl.position.set(c1.x,3.5,c1.z);Ura.cam={x:cp2.x,y:2.3,z:cp2.z,tx:c1.x+f.x*2,ty:1,tz:c1.z+f.z*2};Ura.rk.mv=Math.hypot(c1.x-o[1].x,c1.z-o[1].z);};
+    drv(0);Ura.rk.ph='drive';$('fade').style.opacity='0';await uraPlay(3.2,drv);
+    $('fade').style.opacity='1';await uraWait(420);
+  }finally{document.body.classList.remove('uracine');Ura.anim=null;Ura.rk=null;cuffOn(false);P.g.visible=true;if(ash)ash.hold=null;for(const g of hid)g.visible=true;uraClear();P.mv=0;}}
 function uraLbl(){const b=$('bUraSkip');if(b)b.textContent=Kinko.ent&&Kinko.ent.ura_spare>0?'今回は見送る（予備を使う）':'今回は見送る（¥500）';}
 function uraChoice(){return new Promise(res=>{Ura.choosing=true;Ura.res=v=>{if(!Ura.choosing)return;Ura.choosing=false;Ura.res=null;res(v);};uraLbl();$('urab').style.display='flex';});}
 function uraGrant(orderId){if(orderId&&orderId===Kinko.waitOrder)return;Kinko.ent.ura_spare=(Kinko.ent.ura_spare|0)+1;Kinko.save();
   if(Ura.choosing&&!Ura.paying){Kinko.ent.ura_spare--;Kinko.save();Ura.res('skip');}else uraLbl();}
-function uraSkip(){$('uraov').style.display='none';uraClear();S.wanted=0;S.uraKO=0;S.lostT=0;S.crimeCd=0;P.inv=2;$('fade').style.opacity='0';mode='play';Ura.busy=false;toast('裏ストーリーを見送った',2.6);save();}
+function uraSkip(){$('uraov').style.display='none';uraClear();Ura.spot=null;S.wanted=0;S.uraKO=0;S.lostT=0;S.crimeCd=0;P.inv=2;$('fade').style.opacity='0';mode='play';Ura.busy=false;toast('裏ストーリーを見送った',2.6);save();}
 function uraGo(){$('uraov').style.display='none';uraClear();S.wanted=0;S.uraKO=0;P.inv=2;if(typeof jailStart==='function')jailStart();else{$('fade').style.opacity='0';mode='play';Ura.busy=false;}}
 $('bUraGo').onclick=()=>{if(Ura.choosing&&!Ura.paying)Ura.res('go');};
 $('bUraSkip').onclick=async()=>{if(!Ura.choosing||Ura.paying)return;
@@ -6657,6 +6701,7 @@ const JAIL_ASHI=[['keiji','芦塚刑事',0,-1.05,0]];
 /* 「裏ストーリーへ進む」：取調室で芦塚刑事 → 留置室で宗七 */
 async function jailStart(){const t=jstDay(),R=ROOMS.jail,o=JAIL.tori;J.busy=true;Ura.busy=true;mode='ura';
   S.ura={jail:true,start:t,round:1,opened:0,last:'',board:null,moves:0,hand:0,seen:t};S.wanted=0;S.uraKO=0;S.lostT=0;if(P.car)exitCar(true);save();
+  {const sp=Ura.spot;Ura.spot=null;if(sp)await uraRenkou(sp);}/* 逮捕から来た時だけ、連行の場面（留置の記録は先に保存したので、途中で閉じても留置場から） */
   J.ret={x:R.cx+JAIL.in.x,z:R.cz+JAIL.in.z,a:JAIL.in.a};J.pend=()=>jailSet('tori',JAIL_ASHI);
   await enterRoom(R,{x:R.cx+o.x+o.p[0],z:R.cz+o.p[1],a:o.p[2]});mode='ura';
   await talk([['芦塚刑事','……座れ、黒田。'],['芦塚刑事','ここは博多臨港署だ。しばらく、ここで寝起きしてもらう。'],['芦塚刑事','二十日のうちに、起訴するかどうかが決まる。'],['鉄二','……ああ。']]);mode='ura';

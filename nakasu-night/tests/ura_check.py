@@ -3,6 +3,7 @@
 #   「裏ストーリーを拒否するなら500円の課金をしなければならないように設定して。」「20日経ってもクリアできなかったらAでいきましょう。」
 #   「この設計で作って公開して」（設計：docs/superpowers/specs/2026-12-22-ura-ryuchijo-design.md）
 #   python3 tests/ura_check.py [look|kara|trigger|arrest|renkou|skip|jail|box|days|release]   （なしは全部）
+# - renkou ：「進む」のあと連行（後ろ手に手錠・芦塚刑事・覆面パトカー3台・「乗れ。」・走り去る）→取調室。途中で閉じても留置場から。見送りでは出ない（12月23日）。
 # - look   ：宗七のタンクトップとグレーのスウェット・芦塚刑事の顔（主人公・瀬尾弁護士・宗七と違う）と灰色の背広（12月23日）。
 # - kara   ：からくり箱のパズル画面（最短の解き方で10箱とも解ける・動けない動き・最初から・スマホの縦画面に収まり指でなぞって動く）。
 # - trigger：★5のあいだ・ミッション外で倒した警官だけ数える。手配0で0。100人で逮捕が始まる（部屋・ロープ・屋上では待つ）。
@@ -12,7 +13,7 @@
 # - box    ：1日1箱・「次の箱は明日」・駒の位置の保存・次の日の面会室（瀬尾弁護士）。
 # - days   ：20日目はそのまま・21日目でやり直し（開けた数は残る）・時計を戻した時・日本時間の日付。
 # - release：10箱目で釈放・県庁の前・手配0・SNSの投稿。
-import asyncio, json, os, subprocess, sys
+import asyncio, json, math, os, subprocess, sys
 HERE=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,HERE);sys.path.insert(0,os.path.join(HERE,'..','tools'))
 import car_look_check as T
@@ -391,7 +392,65 @@ async def t_look(p):
   check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
   await g.close()
 
-SECS={'look':t_look,'kara':t_kara,'trigger':t_trigger,'arrest':t_arrest,'skip':t_skip,'jail':t_jail,'box':t_box,'days':t_days,'release':t_release}
+# renkou：「裏ストーリーへ進む」のあと、取調室の前に連行の場面（2026年12月23日、オーナーの依頼「連行されるシーンも追加して」）
+RK="""(()=>{const G=__G,P=G.P,U=G.Ura,r=U.rk,a=U.ashi,sv=JSON.parse(localStorage.getItem('nakasu_night_v1')||'{}');return {ph:r?r.ph:null,cuff:!!P.cuff,car:!!P.car,vis:P.g.visible,
+  n:G.URA_CARS.length,lit:G.URA_CARS.every(c=>c.light),d:a?Math.round(Math.hypot(a.x-P.x,a.z-P.z)*100)/100:null,hold:!!(a&&a.hold===P),saved:!!(sv.ura&&sv.ura.jail),
+  cx:r&&r.car?r.car.x:null,cz:r&&r.car?r.car.z:null,room:G.S.room?G.S.room.n:null,spot:!!U.spot,hud:getComputedStyle(document.getElementById('btns')).display!=='none'}})()"""
+async def step_until(g,js,n=300,adv=True):
+  for i in range(n):
+    r=await g.E(js)
+    if r:return r
+    if adv:await g.E(ADV)
+    await g.E('__step(100)');await g.pg.wait_for_timeout(30)
+  return None
+async def t_renkou(p):
+  g=await T.Game(p,w=390,h=700).open()
+  await to_choice(g);await g.E("(()=>{window.__lines=[];document.getElementById('bUraGo').click();return 1})()")
+  ok=await step_until(g,"__G.Ura.rk&&__G.Ura.rk.ph==='walk'",120,False)
+  for i in range(8):await g.E('__step(100)')
+  r=await g.E(RK)
+  await g.pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'),'ura_renkou_walk.png'))
+  check('「進む」のあと、街で連行の場面が始まる（留置の記録は先に保存済み）',ok and r['saved'] and r['room'] is None,r)
+  check('主人公は後ろ手に手錠で、車に乗らず歩く。芦塚刑事が横（2m以内）で腕をつかむ',r['cuff'] and not r['car'] and r['d'] is not None and r['d']<2 and r['hold'],r)
+  check('覆面パトカー3台が道に並び、屋根に赤い回転灯',r['n']==3 and r['lit'],r)
+  check('場面のあいだはボタンと地図を隠す',not r['hud'],r)
+  ok=await step_until(g,"__G.Ura.rk&&__G.Ura.rk.ph==='drive'",200)
+  r0=await g.E(RK)
+  mv=0;r1=r0
+  for i in range(160):
+    q=await g.E("[__G.Ura.rk&&__G.Ura.rk.ph==='drive'?__G.Ura.rk.mv:null,"+RK+"]")
+    if q[0] is None:break
+    mv=max(mv,q[0]);r1=q[1]
+    if i==30:await g.pg.screenshot(path=os.path.join(os.environ.get('SHOTS','/tmp'),'ura_renkou_drive.png'))
+    await g.E('__step(100)')
+  L=await g.E("window.__lines.slice()")
+  check('芦塚刑事「乗れ。」のあと、主人公を乗せた覆面パトカーが走り去る（10m以上）',ok and '芦塚刑事：乗れ。' in L and not r1['vis'] and r1['ph']=='drive' and mv>=10,[r0,r1,mv,L[-3:]])
+  ok=await until(g,JAILED,600)
+  r=await g.E(RK);L=await g.E("window.__lines.slice()")
+  check('連行のあとは今までどおり取調室→留置室（手錠なし・見える・覆面パトカーなし・ボタンが戻る）',ok and r['hud'] and not r['cuff'] and r['vis'] and r['n']==0 and r['ph'] is None and not r['spot'] and '芦塚刑事：ここは博多臨港署だ。しばらく、ここで寝起きしてもらう。' in L,[r,L[-6:]])
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+  # 連行の途中で閉じて開き直すと、留置場から
+  g=await T.Game(p,w=390,h=700).open()
+  await to_choice(g);await g.E("document.getElementById('bUraGo').click()")
+  await step_until(g,"__G.Ura.rk&&__G.Ura.rk.ph==='walk'",120,False)
+  await reload(g);ok=await until(g,JAILED,400)
+  r=await g.E(RK)
+  check('連行の途中で閉じて開き直すと、留置場から始まる（手錠なし）',ok and r['room'] is not None and not r['cuff'] and r['n']==0,r)
+  await g.close()
+  # 見送り（予備）では連行が出ない
+  g=await T.Game(p,w=390,h=700).open()
+  await to_choice(g)
+  await g.E("(()=>{const G=__G;window.__lines=[];window.__rk=0;G.Kinko.ent.ura_spare=1;G.Kinko.save();document.getElementById('bUraSkip').click();return 1})()")
+  for i in range(40):
+    if await g.E("__G.Ura.rk?(window.__rk=1):0"):break
+    await g.E(ADV);await g.E('__step(100)')
+  r=await g.E(RK);L=await g.E("window.__lines.slice()")
+  check('見送りを選ぶと連行は出ず、街に戻る',not await g.E('window.__rk') and '芦塚刑事：乗れ。' not in L and r['room'] is None and not r['cuff'] and r['n']==0 and not r['spot'] and await g.E("__G.mode==='play'"),[r,L])
+  check('ページのエラーなし（見送り）',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+SECS={'look':t_look,'kara':t_kara,'trigger':t_trigger,'arrest':t_arrest,'renkou':t_renkou,'skip':t_skip,'jail':t_jail,'box':t_box,'days':t_days,'release':t_release}
 async def main():
   want=sys.argv[1:] or list(SECS)
   async with async_playwright() as p:
