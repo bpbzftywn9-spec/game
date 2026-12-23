@@ -556,3 +556,4 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - 連行（約10秒）：「裏ストーリーへ進む」のあと、取調室の前。逮捕した道に覆面パトカー3台（赤色灯）。後ろ手に手錠（手首に銀の輪）の主人公を、芦塚刑事が右ひじをつかんで真ん中の車の後ろの扉まで歩かせる → 芦塚刑事「乗れ。」（新しいセリフはこの1行だけ）→ 暗転・戸が閉まる音 → 少し離れた後ろから、3台が赤い光を回して走り去る → 暗転 → 今までどおり取調室。留置の記録は場面の前に保存（途中で閉じても留置場から）。見送り（¥500）では出ない。場面のあいだはボタンと地図を隠す。動きは描いたコマの時間で進め（重い端末でも歩き切る）、画面を隠してコマが2秒止まった時はそこで終える。
   - テスト：`tests/ura_check.py` に `look`（8項目）・`renkou`（10項目）を足した。結果：ura_check 全部（look・kara・trigger・arrest・renkou・skip・jail・box・days・release）91/91、flows 15/15、people 16/16。
   - 広告2本を撮り直した：`ads/nakasu_ad_arrest.mp4`（23.9秒・−13.8 LUFS）、`ads/nakasu_ad_escape.mp4`（23.2秒・−13.7 LUFS）。逮捕編は逮捕のあとに連行（歩く・走り去る）、脱出編は逮捕のあとに連行（歩く）。言葉の確かめ（`check.py words`）と動画の確かめ（`check.py video`）は OK。AI の生成は使っていない。
+  - 公開（2026年12月24日 02:38 JST、オーナーの承認「公開してよい」）：`claude/gta6-yakuza-mobile-game-yoz8wt` に反映（c85c584）。本番の確認：https://nakasu-night.com/ のページが手元の `web/index.html` と1バイトも違わず同じ（`uraRenkou` あり）。
