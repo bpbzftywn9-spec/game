@@ -201,6 +201,10 @@ body.incar #bA,body.incar #bD,body.incar #bH,body.incar #bJ,body.incar #bC{displ
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:25;transition:opacity .35s}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 120px rgba(255,0,30,0);transition:box-shadow .25s}
 #loading{font-size:14px;color:var(--cyan);margin-top:8px}
+#loadbar{width:min(240px,70vw);height:4px;margin:6px auto 0;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}#loadbar i{display:block;height:100%;width:0;background:var(--cyan);transition:width .3s}
+#boothelp{max-width:340px;margin:10px auto 0;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.72);border:1px solid rgba(255,80,140,.7);font-size:13px;line-height:1.6;text-align:left;text-shadow:none}
+#boothelp b{display:block;color:#ffd84a;font-size:15px;margin-bottom:4px}#boothelp p{margin:0 0 8px;font-size:13px;line-height:1.6}#boothelp ul{margin:0 0 8px;padding-left:18px}
+#boothelp .mbtn{width:100%;box-sizing:border-box;font-size:15px;padding:9px;margin:6px 0 0}#bBootLite{border-color:#3de0ff;color:#bff4ff}#boothelp small{display:block;opacity:.55;font-size:10px;word-break:break-all;margin-top:4px}
 @media (max-height:460px){#title h1{font-size:44px}#title p{font-size:12px;margin-bottom:8px;line-height:1.5}.mbtn{padding:9px;margin:5px auto;font-size:16px}#feed{top:30%}#map{width:96px;height:96px}#topbtns{right:calc(114px + env(safe-area-inset-right))}}
 body.ttl #hud,body.ttl #mapw,body.ttl #topbtns,body.ttl #btns,body.ttl #feed{display:none}
 body.uracine #hud,body.uracine #mapw,body.uracine #topbtns,body.uracine #btns,body.uracine #feed{display:none}/* 連行の場面のあいだ */
@@ -365,7 +369,8 @@ body.uracine #hud,body.uracine #mapw,body.uracine #topbtns,body.uracine #btns,bo
   <button class="mbtn" id="bRef2" style="display:none;font-size:14px;padding:9px">紹介コードを入力</button>
   <button class="mbtn" id="bKinko2" style="display:none;font-size:14px;padding:9px;border-color:#ffd84a;color:#ffe9a0">🏦 組の金庫</button>
   <div id="refok" style="display:none;font-size:12px;opacity:.85;margin:4px 0;text-shadow:0 1px 2px #000"></div>
-  <div id="loading">街を組み立て中…</div>
+  <div id="loading"><span id="loadtx">起動中…</span> <b id="loadpct">0%</b><div id="loadbar"><i></i></div></div>
+  <div id="boothelp" style="display:none"><b id="boothd"></b><p id="boottx"></p><button class="mbtn" id="bBootLite">軽量で起動</button><button class="mbtn" id="bBootRe">読み込み直す</button><small id="booterr"></small></div>
   <div class="hint">スマホ：左半分ドラッグで移動／右半分ドラッグで視点／右下ボタンで攻撃<br>PC：WASD移動・マウスドラッグか←→で視点・J殴る・K蹴る・L回避・H極・Spaceジャンプ（車は急ブレーキ）・Cしゃがむ・E乗る/話す</div>
   <a href="about.html" style="display:inline-block;margin-top:10px;font-size:13px;color:#bff4ff;text-shadow:0 1px 2px #000">このゲームについて・遊び方・料金</a>
 </div>
@@ -439,6 +444,40 @@ body.uracine #hud,body.uracine #mapw,body.uracine #topbtns,body.uracine #btns,bo
   <button class="mbtn" id="bSponClose">閉じる</button></div></div>
 <div id="fade"></div>
 
+<script>
+/* 読み込み画面の進み具合（％）と、止まった時の案内（2026年12月24日、オーナーの依頼「読み込みが止まったときの案内：3D非対応でもエラーが出ず、待ち続けることになります。進捗%、非対応の表示、「軽量で起動」ボタンが欲しい」）。
+   ゲーム本体より先に読み、古いブラウザで本体が動かない時にも案内が出るよう古い書き方で書く。
+   BOOT.set(％,文字) で進める（％が null なら「動いている」の印だけ）。15秒進まなければ「止まっている」案内、エラーのあと4秒進まなければ「問題が起きました」の案内（どちらも進み出したら消す）。
+   起動の流れそのものが止まった時（BOOT.fail('fatal')）と3D非対応は、消えない案内。タイトルまで来たら、どの案内も消す。
+   3D表示（WebGL）が使えない端末は、すぐに非対応の案内。「軽量で起動」は画質を軽量にして読み込み直す */
+(function(){
+  var pct=0,txt='起動中…',last=Date.now(),done=false,kind='',err='',STALL=+window.__bootStallMs||15000,iv=0;
+  function $(i){return document.getElementById(i);}
+  function draw(){var a=$('loadtx'),b=$('loadpct'),c=$('loadbar');if(a)a.textContent=txt;if(b)b.textContent=pct+'%';if(c&&c.firstChild)c.firstChild.style.width=pct+'%';}
+  function hard(){return kind==='webgl'||kind==='three'||kind==='fatal';}/* 消さない案内（進んでも直らない） */
+  function show(k){if(done)return;if(hard())return;kind=k;var h=$('boothelp');if(!h)return;var hd='',tx='';
+    if(k==='webgl'){hd='3D表示（WebGL）が使えません';tx='この端末・ブラウザでは3D表示（WebGL）が使えないため、ゲームを始められません。<ul><li>Chrome・Safari・Edge を新しい版にしてください</li><li>パソコンは、ブラウザの設定で「ハードウェア アクセラレーション」をオンにしてください</li><li>省電力モードを切り、ほかのアプリやタブを閉じてから、もう一度お試しください</li></ul>';}
+    else if(k==='three'){hd='3Dエンジンを読み込めませんでした';tx='通信状況を確かめてから、読み込み直してください。';}
+    else if(k==='error'||k==='fatal'){hd='読み込み中に問題が起きました（'+pct+'%）';tx='画質を下げた「軽量で起動」か、「読み込み直す」をお試しください。';}
+    else{hd='読み込みが止まっているようです（'+pct+'%・'+txt.replace(/…$/,'')+'）';tx='通信の良い場所で「読み込み直す」か、画質を下げた「軽量で起動」をお試しください。そのまま待つと、進み出すこともあります。';}
+    if(k==='webgl'||k==='three'){var l=$('loading');if(l)l.style.display='none';}/* 進まないので％は消す */
+    $('boothd').textContent=hd;$('boottx').innerHTML=tx;$('booterr').textContent=err?'詳しい内容：'+err:'';h.style.display='block';
+    try{h.scrollIntoView({block:'nearest'});}catch(e){try{h.scrollIntoView(false);}catch(e2){}}}/* 小さい画面でも案内が見えるところまで送る */
+  function hide(all){if(hard()&&!all)return;kind='';var h=$('boothelp');if(h)h.style.display='none';}
+  function webgl(){try{var c=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl')));}catch(e){return false;}}
+  window.BOOT={
+    set:function(p,t){if(done)return;last=Date.now();if(t)txt=t;if(p!=null){p=Math.round(p);if(p>pct)pct=Math.min(99,p);}draw();if(kind==='stall'||kind==='error')hide();},/* 止まった・関係のないエラーの案内は、進み出したら消す */
+    fail:function(k,e){if(e&&!err)err=String(e).slice(0,160);show(k);},
+    done:function(){if(done)return;pct=100;draw();hide(true);done=true;clearInterval(iv);}};/* タイトルまで来たら、どの案内も消す */
+  window.addEventListener('error',function(e){if(!done&&!err)err=String(e&&e.message||'error').slice(0,160);});
+  window.addEventListener('unhandledrejection',function(e){if(!done&&!err){var r=e&&e.reason;err=String(r&&r.message||r||'error').slice(0,160);}});
+  $('bBootLite').onclick=function(){try{localStorage.setItem('nakasu_q','0');}catch(e){}location.reload();};
+  $('bBootRe').onclick=function(){location.reload();};
+  draw();if(!webgl())show('webgl');
+  var tk=Date.now();/* 時計が2秒以上遅れて来た時は、本体が計算で忙しかった（止まってはいない）ので、進んだことにする */
+  iv=setInterval(function(){var n=Date.now();if(n-tk>2000)last=n;tk=n;if(done||kind)return;var t=n-last;if(err&&t>4000)show('error');else if(t>STALL)show('stall');},500);
+})();
+</script>
 <script src="lib/three/three.min.js"></script>
 <script src="lib/three/loaders/GLTFLoader.js"></script>
 <script src="lib/three/utils/SkeletonUtils.js"></script>
@@ -461,11 +500,12 @@ const lerpAng=(a,b,t)=>a+angDiff(a,b)*t;
 const fmt=n=>'¥'+Math.floor(n).toLocaleString('ja-JP');
 
 // ================= RENDERER =================
-if(!window.THREE){document.body.innerHTML='<p style="padding:30px;color:#fff">3Dエンジンを読み込めませんでした。通信状況を確認して再読み込みしてください。</p>';throw new Error('three missing');}
+if(!window.THREE){if(window.BOOT)BOOT.fail('three');else document.body.innerHTML='<p style="padding:30px;color:#fff">3Dエンジンを読み込めませんでした。通信状況を確認して再読み込みしてください。</p>';throw new Error('three missing');}
+if(window.BOOT)BOOT.set(4,'起動中…');
 const Q_BOOT=(()=>{try{const v=+localStorage.getItem('nakasu_q');if(v===0||v===1||v===2)return v;}catch(e){}return matchMedia('(pointer:coarse)').matches?1:2;})();
 /* 軽くする（2026年12月12日、オーナーの指示「端末がとても熱くなる」）：標準・高画質は後処理（ブルーム）の画像に描くので、画面のアンチエイリアスは効いていなかった。
    軽量で始めた時だけ使う。GPUは 'high-performance'（2つあるPCで熱い方を使う）をやめて、ブラウザに任せる */
-const R=new THREE.WebGLRenderer({antialias:Q_BOOT===0||!THREE.EffectComposer,powerPreference:'default'});
+let R;try{R=new THREE.WebGLRenderer({antialias:Q_BOOT===0||!THREE.EffectComposer,powerPreference:'default'});}catch(e){if(window.BOOT)BOOT.fail('webgl',e&&e.message||e);throw e;}/* 3D表示が作れない端末は、非対応の案内を出して止める */
 /* 画面の描画（WebGL）が失われた時（スマホでメモリが足りなくなった時など）は、黒い画面のまま止まらないように、遊んでいる途中なら保存して読み込み直す。
    読み込み直しが1分に3回を超えたら、くり返さずにお知らせだけ出す（2026年12月13日、オーナーの報告「途中でブラウザが落ちます」） */
 R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();let n=[];try{n=JSON.parse(sessionStorage.getItem('nakasu_ctxlost')||'[]').filter(t=>Date.now()-t<60000);n.push(Date.now());sessionStorage.setItem('nakasu_ctxlost',JSON.stringify(n));}catch(_){}
@@ -1249,7 +1289,7 @@ const PSIGN={"r_signs1": [[0.127, 0.0977, 0.7656, 0.042, "#f9152c"], [0.127, 0.1
 function signPhoto(n,src){const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.drawImage(src,0,0);const names=[...TEN_N,...N_V.filter(t=>t.length>=2)];
   for(const [x,y,w,h,col] of PSIGN[n]){const X=x*c.width,Y=y*c.height,W=w*c.width,H=h*c.height;g.fillStyle=lum(col)>150?pick(['#b0141c','#1a1a1a','#5a1a7a','#1a2a6a']):'#ffffff';
     sText(g,pick(names),false,X+W*.06,Y+H*.08,W*.88,H*.84,pick([['900',SANS],['400',FONT],['700',SERIF]]),f=>f());}return c;}
-function loadPhotos(){const k=Q===0?.5:1;return Promise.all(PHOTO_N.map(n=>new Promise(res=>{const im=new Image();
+function loadPhotos(each){const k=Q===0?.5:1;return Promise.all(PHOTO_N.map(n=>new Promise(res0=>{const im=new Image(),res=()=>{if(each)each();res0();};
   im.onload=()=>{let src=im;if(k<1){const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c;}// 軽量画質では半分の大きさ
     if(PSIGN[n])src=signPhoto(n,src);
     const t=new THREE.Texture(src);t.needsUpdate=true;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.wrapS=t.wrapT=THREE.RepeatWrapping;PHOTO[n]=t;res();};
@@ -3068,8 +3108,9 @@ function pantsW(hex,fs,O){const key='wp'+hex+(fs?fs.join('_'):'')+(O?O.id:'');if
     if(O&&x>200&&y>150&&y<350&&sat<.15&&l>.25&&l<.85)return shade(patCol(O.tp,x,y,O.t,O.c2),Math.min(1.2,l/.6));
     if(k&&h>=8&&h<=32&&sat>.25&&sat<.8&&l>.12&&l<.7)return k.map(v=>Math.min(1,v*Math.min(1.2,l/.26)));return null;});}
 function matFor(orig,key,map,col){const k=key;if(RIG.tex['m'+k])return RIG.tex['m'+k];const m=orig.clone();if(map)m.map=map;if(col!==undefined)m.color.setHex(col).convertSRGBToLinear();m.userData.lin=1;return RIG.tex['m'+k]=m;}
-async function loadRig(){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;const L=new THREE.GLTFLoader();const ld=u=>new Promise((r,j)=>L.load(u,r,null,j));
-  const [man,woman,an]=await Promise.all([ld('models/man_q.glb'),ld('models/woman_q.glb'),fetch('models/anims.json').then(r=>r.json())]);
+async function loadRig(prog){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;const L=new THREE.GLTFLoader(),F=[0,0];const tell=()=>{if(prog)prog((F[0]+F[1])/2);};
+  const ld=(u,k)=>new Promise((r,j)=>L.load(u,g=>{F[k]=1;tell();r(g);},e=>{if(e&&e.total>0){F[k]=Math.min(1,e.loaded/e.total);tell();}else if(prog)prog(null);},j));
+  const [man,woman,an]=await Promise.all([ld('models/man_q.glb',0),ld('models/woman_q.glb',1),fetch('models/anims.json').then(r=>r.json())]);
   for(const [nm,gl,pre] of [['man',man,''],['woman',woman,'mixamorig']]){RIG[nm]=gl.scene;RIG.clips[nm]={};
     gl.scene.updateMatrixWorld(true);const hp=gl.scene.getObjectByName(pre+'Hips');const iq=new THREE.Quaternion();if(hp&&hp.parent)hp.parent.getWorldQuaternion(iq);iq.invert();const tq=new THREE.Quaternion();
     for(const c in an)RIG.clips[nm][c]=new THREE.AnimationClip(c,an[c].d,an[c].t.map(([bn,t,v])=>{if(bn==='Hips'){v=v.slice();for(let i=0;i<v.length;i+=4){tq.fromArray(v,i).premultiply(iq);tq.toArray(v,i);}}return new THREE.QuaternionKeyframeTrack(pre+bn+'.quaternion',t,v);}));
@@ -6749,10 +6790,12 @@ async function jailRelease(){J.busy=true;const R=ROOMS.jail;R.out=jailOutSpot();
 polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMaterial({color:0x2a6aff});
 (async()=>{try{// 看板に使う文字だけ、フォントを先に読み込む（読み込めなければ端末の文字で描く）
   const T=[...new Set([...N_V,...N_H,...Y_N,...G_N,...T_H,...TEN_N,...WLET,...FASC_N,...STAND_N,...BB.flat(),...GUIDE.flatMap(d=>[d.u[0],d.l[0],d.r[0]]),...XNAME.flat(),'テナント募集本日休業営業中つめた〜い特価激安新商品おすすめ酒処千鳥ら麺博多駅薬院呉服町天神櫛田神社宮聖福寺警固公園交番川端通商店街明太子人形うどん茶舗ぜんざい雑貨鮮魚和菓子織居酒屋ほたる焼鳥もつ鍋月光玄会員制ヨカマート中央病院屋台通りようこそ中洲へビールラーメンおでん天ぷら'].join(''))].join('');
+  BOOT.set(6,'文字を読み込み中…');
   await Promise.race([Promise.all([document.fonts.load('40px "Dela Gothic One"',T),document.fonts.load('900 40px "Noto Sans JP"',T),document.fonts.load('700 40px "Noto Sans JP"',T),document.fonts.load('700 40px "Noto Serif JP"',T)]),new Promise(r=>setTimeout(r,4000))]);}catch(e){}
-  try{await Promise.race([loadPhotos(),new Promise(r=>setTimeout(r,20000))]);}catch(e){}
-  setupPost();applyQ();buildWorld();initLights();applyQ();$('loading').textContent='人物モデルを読み込み中…';
-  try{await loadRig();}catch(e){console.warn('rig',e);RIG.ok=false;}makePlayer();startAIModels();// 車と人の3Dモデルは裏で読み込む
+  BOOT.set(12,'街の写真を読み込み中…');{let n=0;try{await Promise.race([loadPhotos(()=>{n++;BOOT.set(12+33*n/PHOTO_N.length);}),new Promise(r=>setTimeout(r,20000))]);}catch(e){}}
+  BOOT.set(46,'街を組み立て中…');await new Promise(r=>setTimeout(r,30));/* 組み立ての前に％を画面に出す */
+  setupPost();applyQ();buildWorld();initLights();applyQ();BOOT.set(70,'人物モデルを読み込み中…');
+  try{await loadRig(p=>BOOT.set(p==null?null:70+25*p));}catch(e){console.warn('rig',e);RIG.ok=false;}BOOT.set(96,'人と車を配置中…');makePlayer();startAIModels();// 車と人の3Dモデルは裏で読み込む
   for(let i=0;i<8;i++){const x=rand(46,66),z=rand(62,82);if(i<4)spawnCar(48+i*5,64,0,'car',{parked:true});}
   for(let i=0;i<3;i++)spawnCar(-58+i*0,-80-i*0,Math.PI/2,'taxi',{parked:true}).x=-60+i*5.5;
   // 停めてあるバイク（中洲・天神・薬院の歩道）
@@ -6761,8 +6804,8 @@ polR=new THREE.MeshBasicMaterial({color:0xff2020});polB=new THREE.MeshBasicMater
   for(const z of [-14,-20.5,-27,-33.5]){const c=spawnCar(-1.7,z,Math.PI,'taxi',{parked:true});c.keep=true;}// 中洲の川沿いのタクシー待ち
   initCrowd();
   for(let i=0;i<TRAFN[Q];i++){const pi=i%3;const p=PATHS[pi];const si=ri(0,p.length-1);const A=p[si],B=p[(si+1)%p.length];const t=Math.random();let fx=B[0]-A[0],fz=B[1]-A[1];const L=Math.hypot(fx,fz);fx/=L;fz/=L;const x=A[0]+(B[0]-A[0])*t+fz*3.4,z=A[1]+(B[1]-A[1])*t-fx*3.4;if(isWater(x,z))continue;spawnCar(x,z,Math.atan2(fx,fz),trafficKind(.3),{path:p,idx:(si+1)%p.length,lane:3.4,v:9});}
-  P.g.visible=true;mode='title';$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
-  if(new URLSearchParams(location.search).has('autostart'))begin(null);})();
+  P.g.visible=true;mode='title';BOOT.done();$('loading').style.display='none';$('bNew').disabled=false;if(load())$('bCont').style.display='block';Net.init();
+  if(new URLSearchParams(location.search).has('autostart'))begin(null);})().catch(e=>{console.error(e);BOOT.fail('fatal',e&&e.message||e);});/* 起動の途中で止まったら、消えない案内を出す */
 requestAnimationFrame(frame);
 window.__G={rigLook,faceFor,makeRigged,Ura,J,get TL(){return TL},jstDay,jailStart,jailResume,jailTick,jailDay,jailOpenBox,jailSolved,jailRelease,taxiGo,get URA_CARS(){return URA_CARS},uraCheck,uraNote,uraGrant,arrest,spawnActor,get dlg(){return dlg},set mission(v){mission=v},Kara,KARA,karaMove,karaSolved,kaiQuote,kaiSell,openKaitori,inKaiBay,save,REGALL,REGBOX,CHIYO,CHIYO_LM,HIGASHI,KAI,ROADS,RIVERS,PATHS,geoTile,onRoad,BSND,CARM,AISTAT,aiAvail,swapAICars,AIERR,MKC,moonL,COPG,carFree,LEAN_ST,get LEAN(){return LEAN},RIG_REF,RIG_IDLE,RIG_STAT,rigRelease,get visionTex(){return visionTex},CHIKA,CHIKA_EXITS,CHIKA_SHOPS,enterChika,chikaExitTo,chikaPop,inBld,get BLD(){return BLD},CANAL,CANAL_ESC,CANALB,CANAL_UNITS,canalEsc,canalElevator,canalElevGo,roomColsNear,get DRAWN(){return DRAWN},fpsCap,get TOUCH(){return TOUCH},LPOOL,get RL(){return RL},roomLights,enterRoom,exitRoom,rigCull,shareSkeleton,casinoFront,FM,openFullMap,closeFullMap,drawFullMap,fmAreas,fmLandmarks,get GO(){return GO},retPos,Casino,CAS,CAS_BAC,CAS_SLOT1,CAS_ISL,CASINO_DOOR,enterCasino,casinoPop,STANIM,stAnim,CUTS,ring,roomFoeOK,RAILS,railHit,roadPt,sepActors,spawnPoliceCar,addWanted,CLUT,get WET(){return WET},get CONES(){return CONES},RSRC,LCONE,scene,STAIRS,stick,R,get composer(){return composer},get CROWD(){return CROWD},managePop,busStopPop,updCrowd,KEV,updEncounter,removeCar,exitCar,kegoPop,get TRAIN(){return TRAIN},spawnCar,VENUES,enterVenue,leaveVenue,openVenueMenu,openTreat,doTreat,treatAll,openPhone,closePhone,phoneApp,addMsg,gainFollowers,FOUT,manageDealers,isDealerTime,LAMPS,FACES_M,FACES_F,FACE_PLAYER,V3:(x,y,z)=>new THREE.Vector3(x,y,z),PREM,Pay,premGrant,equip,callMyCar,openPrem,openShop,get Q(){return Q},PEDN,get mission(){return mission},dist,spawn:spawnActor,rm:removeActor,RIG,camYaw:()=>camYaw,setYaw:v=>camYaw=v,hostiles,knockOut,useMarker,markers,enterCar,POS,S,get P(){return P},actors,cars,BLD,MAINS,runMission,get mode(){return mode},set mode(v){mode=v},advance,Ref,A2HS,Net,Ads,die,btnJ,btnC,groundAt,LOWH,CROUCHP,navPath,stairGround,ROOFOBJ,Music,BGM_VOL,talkMood,talk,get AC(){return AC},FOE,treatLeft,treatAll,treatAllPaid,guests,SHOPDOORS,DOORS2,STAIRB,MALLDOORS,ROOMS,S2,S2TRY,tryDoor,nearSDoor,nearShopDoor,enterShopDoor,openGenMenu,raidDef,runMission,MALLSHOP,openMallShop,inFrontOfVision,SWORDS,openKatana,equipSword,openBag,closeBag,bagAdd,atkNow,heatNow,katanaOpen,S2CH,stairBld,doorsOf,Daily,VADS,visionAd,visionTap,loadVisionAds,get cam(){return cam},get visionMesh(){return visionMesh},ropeEdge,startRope,ROPE_ITEM,ropeN,carHalf,carBlock,carPush,exitRoom,updCtx,get ctxLabel(){return $('bX').style.display==='none'?null:$('bX').textContent},get mission(){return mission},refreshMarkers,okPt,SUBS,SUBP,enterConv,btnD,spawnBoss,FOE,ST,STP,STL,stDef,stPart,stCh,stLoc,stTitle,get CHO(){return CHO},get TMG(){return TMG},choose,timing,ALLY,toughen,SFIGHT,cleanupMission,BAR_SPOTS,YATAI_SPOTS,StripePay,askBarName,Kinko,KINKO_ITEMS,storeMockAllowed,openKinko,openTaxi,taxiGo,taxiDests,TAXI,kinkoTick,addMoney,reward,enterMyBar,exitMyBar,collectBar,useMyYatai,applyKinko,MYYATAI,SIGNGEO,barName,barRate,areaOf,isWater,outB,walkable,NISHI,POND,PIER,LUXC,LUXK,DEALER,openDealer,luxCarMesh,callMyCar,btnA,btnB,btnH,hurtPlayer,hurtActor,passOn,openPass,passCancel,passGifts,starterOffer,starterOfferDue,trialOffer,trialDue,jstMonth,passWearId,PASS_WEAR,kinkoAfter,PAY_NEXT};
 }
