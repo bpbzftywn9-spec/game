@@ -2,7 +2,8 @@
 # オーナーの指示「手配度がマックス5になった後に警察官を100人倒したら覆面パトカー8台に囲まれて唐突に逮捕されて留置所に行く裏ストーリーを作って。」
 #   「裏ストーリーを拒否するなら500円の課金をしなければならないように設定して。」「20日経ってもクリアできなかったらAでいきましょう。」
 #   「この設計で作って公開して」（設計：docs/superpowers/specs/2026-12-22-ura-ryuchijo-design.md）
-#   python3 tests/ura_check.py [kara|trigger|arrest|skip|jail|box|days|release]   （なしは全部）
+#   python3 tests/ura_check.py [look|kara|trigger|arrest|renkou|skip|jail|box|days|release]   （なしは全部）
+# - look   ：宗七のタンクトップとグレーのスウェット・芦塚刑事の顔（主人公・瀬尾弁護士・宗七と違う）と灰色の背広（12月23日）。
 # - kara   ：からくり箱のパズル画面（最短の解き方で10箱とも解ける・動けない動き・最初から・スマホの縦画面に収まり指でなぞって動く）。
 # - trigger：★5のあいだ・ミッション外で倒した警官だけ数える。手配0で0。100人で逮捕が始まる（部屋・ロープ・屋上では待つ）。
 # - arrest ：覆面パトカー8台が輪になって囲む・芦塚刑事のセリフ・選ぶ画面。車に乗ったままでも降ろされる。
@@ -360,7 +361,37 @@ async def t_release(p):
   check('ページのエラーなし（開き直し）',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
   await g.close()
 
-SECS={'kara':t_kara,'trigger':t_trigger,'arrest':t_arrest,'skip':t_skip,'jail':t_jail,'box':t_box,'days':t_days,'release':t_release}
+# look：宗七はタンクトップとグレーのスウェット、芦塚刑事は主人公と見分けられる顔と灰色の背広（2026年12月23日、オーナーの依頼「留置所にいるおじさんをタンクトップとグレーのスウェットパンツの格好にして。」「相手の刑事の顔を主人公と被らないように変更して。」）
+SAMPLE="""((lk)=>{const G=__G,g=G.makeRigged(lk),m=g.userData.rig.model;let top=null,bot=null;m.traverse(o=>{if(o.name==='Wolf3D_Outfit_Top')top=o;if(o.name==='Wolf3D_Outfit_Bottom')bot=o;});
+  const px=(mesh,want)=>{const im=mesh.material.map.image,c=im.getContext?im:(()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);return c})();
+    const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,Gm=mesh.geometry,P=Gm.attributes.position,U=Gm.attributes.uv,SI=Gm.attributes.skinIndex,SW=Gm.attributes.skinWeight,bn=mesh.skeleton.bones.map(b=>b.name);
+    const ga=(A,i,j)=>A.isInterleavedBufferAttribute?A.data.array[i*A.data.stride+A.offset+j]:A.array[i*A.itemSize+j],AR=A=>A.isInterleavedBufferAttribute?A.data.array:A.array;const nu=v=>AR(U) instanceof Uint16Array?v/65535:AR(U) instanceof Uint8Array?v/255:v,np=v=>AR(P) instanceof Int16Array?v/32767:v;let s=[0,0,0],n=0;
+    const ok=i=>{let k=0;for(let j=1;j<4;j++)if(ga(SW,i,j)>ga(SW,i,k))k=j;return want(bn[ga(SI,i,k)],np(ga(P,i,0)),np(ga(P,i,1)),np(ga(P,i,2)));},IX=Gm.index?AR(Gm.index):null,NT=IX?IX.length/3:P.count/3;
+    for(let t=0;t<NT;t++){const v=[0,1,2].map(q=>IX?IX[t*3+q]:t*3+q);if(!v.every(ok))continue;/* 三角のまん中の色（三角の境目は隣の色がにじむので見ない） */
+      const x=Math.min(c.width-1,Math.floor(v.reduce((a,i)=>a+nu(ga(U,i,0)),0)/3*c.width)),y=Math.min(c.height-1,Math.floor(v.reduce((a,i)=>a+nu(ga(U,i,1)),0)/3*c.height)),o=(y*c.width+x)*4;s[0]+=d[o];s[1]+=d[o+1];s[2]+=d[o+2];n++;}
+    return n?s.map(v=>Math.round(v/n)):null;};
+  const r={arm:px(top,b=>/ForeArm$/.test(b)),chest:px(top,(b,x,y,z)=>b==='Spine1'&&z>.1&&Math.abs(x)<.15),pants:px(bot,()=>true)};G.rigRelease&&G.rigRelease(g);return r})"""
+async def t_look(p):
+  g=await T.Game(p,w=390,h=700).open()
+  for i in range(300):
+    if await g.E("!!(__G.RIG&&__G.RIG.ok)"):break
+    await g.pg.wait_for_timeout(50)
+  sou=await g.E(SAMPLE,'soushichi');suit=await g.E(SAMPLE,'suit');sou2=await g.E(SAMPLE,'soushichi')
+  sk=[170,120,92]
+  check('宗七の袖（腕）は肌の色（むき出しの腕に見える）',sou['arm'] and all(abs(a-b)<=40 for a,b in zip(sou['arm'],sk)),sou)
+  check('宗七の胸のまん中は白いタンクトップ（R・G・B すべて200以上）',sou['chest'] and min(sou['chest'])>=200,sou)
+  pa=sou['pants'];check('宗七のズボンは明るいグレー（色みがなく、120〜175）',pa and max(pa)-min(pa)<=14 and 120<=sum(pa)/3<=175,pa)
+  check('背広の人の袖は肌の色にならない（服の絵の取り違えなし）・宗七は何度作っても同じ',suit['arm'] and not all(abs(a-b)<=40 for a,b in zip(suit['arm'],sk)) and sou2==sou,[suit,sou2])
+  f=await g.E("""(()=>{const G=__G,F=G.faceFor('keiji'),H=G.FACE_PLAYER,L=G.faceFor('lawyer'),S=G.faceFor('soushichi'),j=G.rigLook('keiji').pal.j;return {id:F.id,hair:F.hair,hc:F.hc,gl:!!F.gl,beard:F.beard||null,
+    ph:H.hair,phc:H.hc,law:L.id,sou:S.id,j:[j>>16&255,j>>8&255,j&255]}})()""")
+  gray=lambda c:((c>>16&255)+(c>>8&255)+(c&255))/3
+  check('芦塚刑事は専用の顔：短い角刈り・白髪まじり（主人公の黒いリーゼントと違う）・眼鏡もひげもなし',f['id']=='ashi' and f['hair']=='buzz' and f['hair']!=f['ph'] and gray(f['hc'])>=70 and gray(f['phc'])<40 and not f['gl'] and f['beard'] is None,f)
+  check('芦塚刑事の顔は瀬尾弁護士・宗七とも違う',f['id'] not in (f['law'],f['sou']),f)
+  check('芦塚刑事の背広は明るい灰色（各色 0x70 以上で色みが少ない）',min(f['j'])>=0x70 and max(f['j'])-min(f['j'])<=24,f['j'])
+  check('ページのエラーなし',not g.errs and not await g.E('window.__ferr||0'),g.errs[:3])
+  await g.close()
+
+SECS={'look':t_look,'kara':t_kara,'trigger':t_trigger,'arrest':t_arrest,'skip':t_skip,'jail':t_jail,'box':t_box,'days':t_days,'release':t_release}
 async def main():
   want=sys.argv[1:] or list(SECS)
   async with async_playwright() as p:
