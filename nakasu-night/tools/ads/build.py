@@ -143,18 +143,21 @@ AD={
  # 逮捕編：入る条件はぼかし、警官を倒す場面は映さない。選ぶ画面（¥500）は映さない
  'arrest':(dict(music='tension'),[
    play('ura_walk',4,70,[('a_hook',.15,2.1)]),
-   play('ura_ring',0,84,[('a_2',.25,2.7)]),
-   play('ura_arrest',0,66),
-   card('ura_tori',30,2.0,[('a_title',.1,2.0)]),
+   play('ura_ring',12,84,[('a_2',.2,2.35)]),
+   play('ura_arrest',6,60),
+   play('ura_renkou',55,100),  # 連行（後ろ手に手錠・芦塚刑事が腕をつかむ。2026年12月23日）
+   play('ura_drive',6,45),  # 覆面パトカーが走り去る
+   card('ura_tori',30,1.8,[('a_title',.1,1.8)]),
    play('ura_tori',4,64,[('a_3',.1,1.9)]),
    play('ura_cell',0,75,[('a_4',.1,2.4)]),
-   play('ura_box1',24,113,[('a_5',.15,2.9)]),
+   play('ura_box1',24,104,[('a_5',.15,2.6)]),
    play('ura_box10',0,72,[('a_6',.1,2.3)]),
    end('ura_cell',40)]),
  # 脱出編：進め方を STEP 1〜4 で。一の箱は 113 コマ目までがパズルの画面（114 から留置室）
  'escape':(dict(music='talk_warm'),[
    play('ura_ring',14,84,[('e_hook',.15,2.2)]),
    play('ura_arrest',6,66,[('e_1',.1,1.9)]),
+   play('ura_renkou',50,95),  # 連行（2026年12月23日）
    play('ura_tenko',0,54,[('e_2',.1,1.75)]),
    play('ura_box1',10,113,[('e_3',.1,3.3)]),
    play('ura_box10',0,72,[('e_4',.1,2.3)]),
