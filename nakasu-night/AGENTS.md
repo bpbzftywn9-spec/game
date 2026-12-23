@@ -565,4 +565,5 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - 決めたこと（オーナーに確かめていない）：カジノのチップは本番の決済サーバーで売っていない（`/api/products?game=nakasu` の `onSale: false`。`CASINO_CHIPS_APPROVED` が未設定）ので、価格（仮）は載せず「現在は販売していません（準備中）」と、両替所でゲームの中のお金と1枚＝1円で替えられること・現実のお金や景品に換えられないことを書いた。販売を始める時に、価格と枚数をページに足す。値段はどれも変えていない。
   - テスト：`tests/boot_check.py`（18項目。`pct`・`nogl`・`nogl1`・`stall`・`resume`・`softerr`・`fatal`。ソフトで描くテストの機械では、止まる・進み出すの見張りを確かめる時に街を描く処理を止める）・`tests/about_price_check.py`（15項目。ページの価格をゲームの `KINKO_ITEMS`・`PREM` と突き合わせる。直す前のページは 1/15）。
   - 結果：boot_check 18/18、about_price_check 15/15、flows 15/15、car_look 37/37、people 16/16、full_playthrough 成功（`ERR` の後が空）。画面の確かめ：縦 390×780・360×640、横 900×560（案内とボタンが枠の中に入る）。
+  - 公開（2026年12月24日 06:38 JST、オーナーの承認「公開して」）：`claude/gta6-yakuza-mobile-game-yoz8wt` に反映（050deb5）。本番の確認：https://nakasu-night.com/ と https://nakasu-night.com/about が、手元の `web/index.html`・`web/about.html` と1バイトも違わず同じ（`window.BOOT=` あり、「中洲パス 月額480円」あり）。
 
