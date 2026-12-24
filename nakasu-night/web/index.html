@@ -21,6 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="中洲ナイト">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <script>
 // ホーム画面への追加（2026年12月19日）。iPhone には設定ファイル（manifest）を渡さない：
 // iPhone は設定ファイルがあるとその開始アドレスを使い、ないと追加したときのアドレス（紹介コード ?ref= 付き）を使うため。
@@ -5088,7 +5089,7 @@ function kinkoWait(orderId){return new Promise(res=>{Kinko.waitOrder=orderId;con
 const MONEY_X2=new Set(['mission','enemy','bounty','bar']);
 // 決済画面から戻ったときに立つ場所（店やカジノの中なら、その入口の外）
 function retPos(){const o=S.room&&S.room.out;return o&&!o.y?{x:o.x,z:o.z}:{x:P.x,z:P.z};}
-function addMoney(m,src){m=Math.round(m*(MONEY_X2.has(src)&&Kinko.on&&Kinko.has('shinogi_x2')?2:1));S.money+=m;return m;}
+function addMoney(m,src){m=Math.round(m*(MONEY_X2.has(src)&&Kinko.on&&Kinko.has('shinogi_x2')?2:1));S.money+=m;saveSoon();return m;}
 let shopRet=null,kinkoT=0,reviveFor=null,reviveN=0;
 const fmtDate=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();};
 function ticketTx(){const e=Kinko.ent;Kinko.count('taxi');return '残り '+(e.taxi_tickets|0)+'枚'+(e.taxi_tickets>0&&e.taxi_exp?'・早いものは '+fmtDate(e.taxi_exp)+' まで':'');}
@@ -6287,7 +6288,7 @@ const KEV={
     const th=ring(pt,2,1.3,2).map(q=>{const e=spawnActor('ped',q.x,q.z,{look:pick(['thug','host']),hp:60,name:pick(['しつこい男','ナンパ男','福博連合の下っ端'])});e.karami=true;e.m=true;e.ai=aiHarass;e.victim=v;e.money=ri(1500,3000);e.kline='「なんや、お前。関係なかろうが！」';warnMark(e,true);return e;});
     th.forEach(e=>e.kgroup=th);v.a=Math.atan2(th[0].x-v.x,th[0].z-v.z);S.rescue={v,th};toast('女性「やめてください！ 誰か…！」（近くで女性が絡まれている）',3.2);return true;}};
 function updEncounter(){
-  if(S.rescue){const R=S.rescue;if(R.th.some(e=>!e.dead&&!actors.includes(e))){dropKarami(R.th[0]);S.rescue=null;}else if(R.th.every(e=>e.dead)){S.rescue=null;if(actors.includes(R.v)){const v=R.v;v.faceP=true;setTimeout(()=>{toast('女性「ありがとうございました…！ これ、少しですけど」',3);S.money+=5000;SFX.coin();gainFollowers(ri(20,40),'人助け');
+  if(S.rescue){const R=S.rescue;if(R.th.some(e=>!e.dead&&!actors.includes(e))){dropKarami(R.th[0]);S.rescue=null;}else if(R.th.every(e=>e.dead)){S.rescue=null;if(actors.includes(R.v)){const v=R.v;v.faceP=true;setTimeout(()=>{toast('女性「ありがとうございました…！ これ、少しですけど」',3);S.money+=5000;saveSoon();SFX.coin();gainFollowers(ri(20,40),'人助け');
       post(pick(['中洲で絡まれとった女の人を助けた人がおった。かっこよすぎ','天神で男2人を一瞬で追い払った人がいた。何者？','困っとる人を助ける強面のお兄さん、博多の夜のヒーロー']),pick(HANDLES));setTimeout(()=>{if(actors.includes(v))removeActor(v);},4500);},700);}}}
   for(const a of actors.slice())if(a.karami&&!a.hostile&&!a.npc&&dist(a,P)>95)dropKarami(a);
   // 人混みを走ってぶつかると、相手が怒ることがある
@@ -6306,8 +6307,19 @@ function cleanupMission(){runToken++;stCleanup();mission=null;waiters.length=0;f
 $('bRevive').onclick=()=>{$('dead').style.display='none';cleanupMission();S.venue=null;if(P.car)exitCar(true);S.room=null;scene.fog.near=40;scene.fog.far=200;S.wanted=0;
   for(const c of cars.slice())if(c.police)removeCar(c);if(Ads.freeHosp)Ads.freeHosp=false;else S.money=Math.floor(S.money*.9);$('bAdHosp').style.display='none';P.hp=S.maxhp;P.down=false;P.downT=0;P.x=POS.hosp.x;P.z=POS.hosp.z;P.a=Math.PI/2;camYaw=P.a;mode='play';refreshMarkers();save();
   post('博多中央病院から、ガラの悪い人が退院していった','@天神OL日記');Ads.soon('hospital');};
-function save(){const d={v:2,ura:S.ura||null,tools:S.tools,bag:S.bag,swords:S.swords,luxc:S.luxc,kai:S.kai,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',cas:S.cas||null,chips:S.chips|0,chipLots:S.chipLots||[],bx:S.bx,s2:S.s2||0,s2n:S.s2n||0,st:S.st||0,raids:S.raids||0,trialC:S.trialC||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{localStorage.setItem('nakasu_night_v1',JSON.stringify(d));}catch(e){}Net.pushSave(d);}
-function load(){try{return JSON.parse(localStorage.getItem('nakasu_night_v1')||'null');}catch(e){return null;}}
+/* このタブが最後に読んだ・書いたセーブ。ほかのタブなどで書き換わっていたら、自動セーブでは上書きしない（古いタブを閉じても新しい進み具合が消えないように） */
+let lastSaveStr=null;
+function save(){const d={v:2,ura:S.ura||null,tools:S.tools,bag:S.bag,swords:S.swords,luxc:S.luxc,kai:S.kai,dailyDay:S.dailyDay||'',dailyPend:S.dailyPend||null,cineDay:S.cineDay||'',cas:S.cas||null,chips:S.chips|0,chipLots:S.chipLots||[],bx:S.bx,s2:S.s2||0,s2n:S.s2n||0,st:S.st||0,raids:S.raids||0,trialC:S.trialC||0,treatDay:S.treatDay,treatN:S.treatN,money:S.money,ch:S.ch,subs:S.subs,maxhp:S.maxhp,atk:S.atk,own:S.own,eq:S.eq,gotGrants:S.gotGrants,fol:S.followers,posts:S.posts.slice(0,30),msgs:S.msgs,ms:S.ms,savedAt:Date.now()};try{const t=JSON.stringify(d);localStorage.setItem('nakasu_night_v1',t);lastSaveStr=t;}catch(e){}Net.pushSave(d);}
+function load(){try{const t=localStorage.getItem('nakasu_night_v1');lastSaveStr=t;return JSON.parse(t||'null');}catch(e){return null;}}
+/* 自動セーブ（2026年12月24日）：お金を手に入れたら2.5秒あとにセーブし（続けて手に入っても数秒に1回まで）、アプリを裏に回した時・閉じる時にもセーブする。
+   タイトル画面・ストーリーの章の途中・倒れている間・裏ストーリーの場面などはセーブしない（章の終わり・病院・それぞれの場面でセーブされる） */
+const AUTOSAVE_MODES=new Set(['play','talk','pause','bag','phone','shop','daily']);
+const storedIsMine=()=>{try{return localStorage.getItem('nakasu_night_v1')===lastSaveStr;}catch(_){return false;}};
+const canAutoSave=()=>!mission&&AUTOSAVE_MODES.has(mode)&&storedIsMine();
+let saveSoonT=0;
+function saveSoon(){if(saveSoonT||mission)return;const t=()=>{if(mission){saveSoonT=0;return;}if(!canAutoSave()){saveSoonT=setTimeout(t,2500);return;}saveSoonT=0;save();};saveSoonT=setTimeout(t,2500);}
+function saveOnLeave(){if(canAutoSave())save();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveOnLeave();});addEventListener('pagehide',saveOnLeave);
 
 // ================= MENUS =================
 function openPause(){mode='pause';$('bKinko').style.display=Kinko.on?'block':'none';$('bPass').style.display=Kinko.on?'block':'none';$('bTaxi').style.display=Kinko.on&&!jailOn()?'block':'none';$('bMyCar').style.display=S.eq.car&&!P.car&&!S.room&&!mission?'block':'none';$('bMyBike').style.display=S.eq.bike&&!P.car&&!S.room&&!mission?'block':'none';const t=$('objt').textContent,x=$('objx').textContent;$('pobj').innerHTML='';const b=document.createElement('b');b.textContent=t||'現在の目的';$('pobj').append(b,document.createElement('br'),x||'—');$('pause').style.display='flex';Ads.onPause();}

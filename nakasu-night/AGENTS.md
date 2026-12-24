@@ -38,6 +38,7 @@ tests/
   chiyo_check.py       千代エリアと車の買取り屋（`wanted` 手配中の地下街・カジノ／`area` 千代の地理・目印・遠くで描かない／`kai` 値段・売れない車・査定のボタン・5回に1回の手配・セーブ）
   karakuri_check.py    からくり箱（10箱の並びが解けること・最短手数・1手ずつの動き・指で動かす・やり直し・途中のセーブ）
   ura_check.py         裏ストーリー「留置場の二十日」（`trigger` きっかけ／`arrest` 逮捕と覆面パトカー／`skip` 見送り¥500／`late` 後から届く購入／`jail` 留置室・電話・タクシー・セーブ／`box` 1日1箱／`days` 20日とやり直し／`release` 釈放。`python3 tests/ura_check.py [区切り…]`、なしは全部）
+  autosave_check.py    自動セーブ（お金を手に入れた数秒後・アプリを裏に回した時・閉じる時。タイトル画面・章の途中・倒れている間はしない）とタブのアイコン
 assets-source/      人物モデルの元GLBと、素材の出どころ（Higgsfieldのジョブ番号）
 docs/
   unity-appstore-plan.md  Unity版・App Store公開までの指示書（ストーリー全文、仕様、フェーズ、審査の注意）
@@ -129,7 +130,7 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
 | `tankTopMask`, `tankTopGeo`, `tankTopTex`, `FACE_ASHI` | 裏ストーリーの見た目（2026年12月23日）。色の組に `tank:[肌の色]` があると、背広の上着の形から蝶ネクタイ・バラ・ボタン・立ったえりを消し（`tankTopGeo`）、絵を骨の重みと位置で塗り分ける（`tankTopMask`：腕・肩・首・胸元＝肌、胴＝白いリブ編み、すそ＝ズボンの色）。宗七だけが使う。`FACE_ASHI` は芦塚刑事の顔（白髪まじりの短い髪・太い眉・しわ・がっしり。眼鏡とひげなし）。背広は明るい灰色 |
 | `Kara`, `KARA` | からくり箱（すべらせるブロックのパズル。4×5。大きな「鍵」の駒を下の口まで出す）。`Kara.open(i,b,moves)`・`onSolve`・`onChange`・`onClose`。最短手数は 12・20・30・40・50・60・80・88・95・120 |
 | `BOOT`（`BOOT.set`・`BOOT.fail`・`BOOT.done`）, `#loading`（`#loadtx`・`#loadpct`・`#loadbar`）, `#boothelp`, `bBootLite`, `bBootRe`, `__bootStallMs` | 読み込み画面（2026年12月24日）。three.js より前の小さな `<script>` で、古いブラウザでも動く書き方。`BOOT.set(％,文字)` で進める（文字 6%→写真 12〜45%→街 46%→人物モデル 70〜95%→配置 96%→タイトルで100%。％は戻らない。null は「動いている」の印だけ）。3D表示（WebGL）が作れない時（起動前の確かめと `new THREE.WebGLRenderer` の失敗）はすぐ非対応の案内、15秒進まなければ「止まっている」案内、エラーのあと4秒進まなければ「問題が起きました」の案内（どちらも進み出したら消す）。起動の流れそのものが止まった時（`BOOT.fail('fatal')`）と3D非対応は消えない案内。タイトルまで来たら、どの案内も消す。どの案内にも「軽量で起動」（`nakasu_q`=0 にして読み込み直す）と「読み込み直す」。本体が計算で2秒以上止まった時は「進んだ」と見なす（街の組み立て中に案内を出さないため）。`__bootStallMs` はテスト用の待ち時間 |
-| `save`, `load` | セーブ（localStorage `nakasu_night_v1`、`v:2`。購入品は `own`、装備は `eq`） |
+| `save`, `load`, `saveSoon`, `saveOnLeave`, `canAutoSave`, `AUTOSAVE_MODES`, `lastSaveStr`, `storedIsMine` | セーブ（localStorage `nakasu_night_v1`、`v:2`。購入品は `own`、装備は `eq`）。自動セーブ：`addMoney` のたびに `saveSoon`（2.5秒後に1回、続けて手に入っても数秒に1回まで）、`visibilitychange`（裏に回した時）と `pagehide`（閉じる時）に `saveOnLeave`。`mission` 中と `AUTOSAVE_MODES` 以外の画面（タイトル・倒れている間・裏ストーリーの場面など）ではしない。ほかのタブなどでセーブが書き換わっていたら（`lastSaveStr` と違う）自動セーブではしない |
 
 ## 5. 守ること
 
@@ -566,4 +567,10 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - テスト：`tests/boot_check.py`（18項目。`pct`・`nogl`・`nogl1`・`stall`・`resume`・`softerr`・`fatal`。ソフトで描くテストの機械では、止まる・進み出すの見張りを確かめる時に街を描く処理を止める）・`tests/about_price_check.py`（15項目。ページの価格をゲームの `KINKO_ITEMS`・`PREM` と突き合わせる。直す前のページは 1/15）。
   - 結果：boot_check 18/18、about_price_check 15/15、flows 15/15、car_look 37/37、people 16/16、full_playthrough 成功（`ERR` の後が空）。画面の確かめ：縦 390×780・360×640、横 900×560（案内とボタンが枠の中に入る）。
   - 公開（2026年12月24日 06:38 JST、オーナーの承認「公開して」）：`claude/gta6-yakuza-mobile-game-yoz8wt` に反映（050deb5）。本番の確認：https://nakasu-night.com/ と https://nakasu-night.com/about が、手元の `web/index.html`・`web/about.html` と1バイトも違わず同じ（`window.BOOT=` あり、「中洲パス 月額480円」あり）。
-
+- 自動セーブとタブのアイコン（2026年12月24日、オーナーの依頼「1と4を直して」。バグ探しの報告の①④）
+  - ①原因：敵を倒した時のお金（`knockOut`・川に投げた時）、売人の報奨金、人助けのお礼はセーブされず、自動セーブもアプリを閉じた時のセーブもなかった。ブラウザを閉じる・裏で閉じられる・落ちると、最後のセーブ（章の終わり・店・病院など）まで戻っていた（バグ探しで再現：¥3,000 → けんかで ¥4,221 → 読み込み直すと ¥3,000）。
+  - ①直したこと：`addMoney` と人助けのお礼のあとに `saveSoon()`（2.5秒後に1回。続けて手に入っても数秒に1回まで。サーバーへの送信は今までどおり `Net.pushSave` が1秒まとめる）。`visibilitychange`（裏に回した時）と `pagehide`（閉じる・読み込み直す時）に `saveOnLeave()`。どちらも `mission` 中と、`play`・`talk`・`pause`・`bag`・`phone`・`shop`・`daily` 以外の画面ではセーブしない（タイトル画面で前のセーブを上書きしない・章の途中は今までどおり章の終わりに・倒れている間は病院で・裏ストーリーの場面はその場面のセーブで）。画面の描画が失われた時のセーブ（`mode==='play'&&!mission`）と同じ考え方。さらに、このタブが最後に読んだ・書いたセーブ（`lastSaveStr`）と今のセーブが違う時（ほかのタブで新しくセーブした・テストで書き換えた等）は、自動セーブでは上書きしない（古いタブを閉じても新しい進み具合が消えない）。ポーズの「セーブ」や章の終わりなど、今までのセーブはそのまま上書きする。
+  - ④直したこと：`web/index.html` と `web/about.html` に `<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">`。ブラウザが `/favicon.ico` を探しに行かなくなる（本番では見つからないパスにゲーム本体 約1MB が返っていた）。
+  - テスト：`tests/autosave_check.py`（16項目。直す前は7項目が失敗することを確かめてから直した。ほかのタブの項目は、ura_check の「古いセーブ（ura なし）」が閉じる時のセーブで上書きされて失敗したことから気づき、失敗を確かめてから足した）。
+  - 結果：autosave_check 16/16、flows 15/15、store_mock 43/43、casino 24/24、combat_real 9/9、boot 18/18、about_price 15/15、home_screen 26/26、story_3_15 7/7、karakuri 28/28、subs 12/12、full_playthrough 成功（`ERR` の後が空）。ura_check は 90/91：「閉じると遊ぶ画面に戻る」（からくり箱を閉じた直後）でログインボーナスが出ていて失敗。直す前の版でも同じように失敗する（テストのセーブに `dailyDay` がなく、ログインボーナスが出る時と確かめる時が重なる。テストの待ち方の問題で、今回の直しとは関係ない）。
+  - 公開はしていない（オーナーの承認待ち）。
