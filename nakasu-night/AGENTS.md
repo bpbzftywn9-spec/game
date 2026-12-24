@@ -573,4 +573,4 @@ python tests/full_playthrough.py # 別ターミナルで serve を起動した�
   - ④直したこと：`web/index.html` と `web/about.html` に `<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">`。ブラウザが `/favicon.ico` を探しに行かなくなる（本番では見つからないパスにゲーム本体 約1MB が返っていた）。
   - テスト：`tests/autosave_check.py`（16項目。直す前は7項目が失敗することを確かめてから直した。ほかのタブの項目は、ura_check の「古いセーブ（ura なし）」が閉じる時のセーブで上書きされて失敗したことから気づき、失敗を確かめてから足した）。
   - 結果：autosave_check 16/16、flows 15/15、store_mock 43/43、casino 24/24、combat_real 9/9、boot 18/18、about_price 15/15、home_screen 26/26、story_3_15 7/7、karakuri 28/28、subs 12/12、full_playthrough 成功（`ERR` の後が空）。ura_check は 90/91：「閉じると遊ぶ画面に戻る」（からくり箱を閉じた直後）でログインボーナスが出ていて失敗。直す前の版でも同じように失敗する（テストのセーブに `dailyDay` がなく、ログインボーナスが出る時と確かめる時が重なる。テストの待ち方の問題で、今回の直しとは関係ない）。
-  - 公開はしていない（オーナーの承認待ち）。
+  - 公開（2026年12月24日 20:12 JST、オーナーの承認「公開してよい」）：`claude/gta6-yakuza-mobile-game-yoz8wt` に反映（e998a94）。本番の確認：https://nakasu-night.com/ と https://nakasu-night.com/about が、手元の `web/index.html` と `web/about.html` と1バイトも違わない。タブのアイコン https://nakasu-night.com/icons/icon-192.png も読める（200・image/png）。
